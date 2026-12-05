@@ -1,17 +1,17 @@
 'use client'
 import { useState } from 'react'
 
-type P = { code: string; name: string; usd: number }
+type P = { code: string; name: string; ars: number }
 const ars = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
 
 /** Simulación: comisión que paga hoy vs. un plan fijo de ANDÁ. No es un ahorro garantizado. */
-export default function Calculadora({ planes, cambio, inicial }: { planes: P[]; cambio: number; inicial: string }) {
+export default function Calculadora({ planes, inicial }: { planes: P[]; inicial: string }) {
   const [fact, setFact] = useState(5000000)
   const [reservas, setReservas] = useState(20)
   const [pct, setPct] = useState(15)
   const [plan, setPlan] = useState(inicial)
   const valido = fact >= 0 && fact <= 1e10 && reservas >= 1 && reservas <= 10000 && pct >= 0 && pct <= 50
-  const sus = (planes.find((p) => p.code === plan)?.usd ?? 0) * cambio
+  const sus = planes.find((p) => p.code === plan)?.ars ?? 0
   const com = (fact * pct) / 100
   const dif = com - sus
   const max = Math.max(com, sus, 1)
@@ -22,7 +22,7 @@ export default function Calculadora({ planes, cambio, inicial }: { planes: P[]; 
         <label>Facturación mensual aproximada (ARS)<input type="number" inputMode="numeric" min={0} max={1e10} step={1000} value={fact} onChange={(e) => setFact(Number(e.target.value))} /></label>
         <label>Cantidad de reservas en el mes<input type="number" inputMode="numeric" min={1} max={10000} value={reservas} onChange={(e) => setReservas(Number(e.target.value))} /></label>
         <label>Comisión que pagás hoy en otras plataformas (%)<input type="number" inputMode="decimal" min={0} max={50} step={0.5} value={pct} onChange={(e) => setPct(Number(e.target.value))} /><span className="ayuda">Si no sabés el número exacto, 15% es una referencia habitual.</span></label>
-        <label>Plan de ANDÁ<select value={plan} onChange={(e) => setPlan(e.target.value)}>{planes.map((p) => <option key={p.code} value={p.code}>{p.name} · USD {p.usd} (aprox. {ars.format(p.usd * cambio)})</option>)}</select></label>
+        <label>Plan de ANDÁ<select value={plan} onChange={(e) => setPlan(e.target.value)}>{planes.map((p) => <option key={p.code} value={p.code}>{p.name} · {ars.format(p.ars)} por mes</option>)}</select></label>
         {!valido && <p className="aviso error" role="alert">Revisá los números: reservas entre 1 y 10.000 y comisión entre 0% y 50%.</p>}
       </form>
       <div style={{ display: 'grid', gap: 14 }} aria-live="polite">

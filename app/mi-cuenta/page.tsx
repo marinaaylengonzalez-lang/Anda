@@ -5,22 +5,26 @@ import Encabezado from '@/components/Encabezado'
 import Pie from '@/components/Pie'
 import Formulario from '@/components/Formulario'
 import { usuarioActual } from '@/lib/supabase'
-import { ars, ESTADOS, fecha, noches } from '@/lib/formato'
-import { cancelarReserva, guardarPerfil } from './acciones'
+import { ars, ESTADOS, fecha, hoyAR, noches } from '@/lib/formato'
+import { cancelarReserva, dejarOpinion, guardarPerfil } from './acciones'
 import { salir } from '../(cuenta)/acciones'
 
 export const metadata: Metadata = { title: 'Mis reservas', robots: { index: false } }
 
-type Fila = { code: string; check_in: string; check_out: string; status: string; total_ars: number | null; adults: number; children: number; establishments: { name: string; slug: string } | null }
+type Fila = { id: string; code: string; check_in: string; check_out: string; status: string; total_ars: number | null; adults: number; children: number; establishments: { name: string; slug: string } | null }
 
 export default async function MiCuenta() {
   const { sb, user } = await usuarioActual()
   if (!user) redirect('/login?volver=/mi-cuenta')
   const [{ data: perfil }, { data }] = await Promise.all([
     sb.from('profiles').select('full_name, phone, account_type, marketing_consent').eq('id', user.id).maybeSingle(),
-    sb.from('reservations').select('code, check_in, check_out, status, total_ars, adults, children, establishments(name, slug)').eq('traveler_id', user.id).order('check_in', { ascending: false }).limit(50),
+    sb.from('reservations').select('id, code, check_in, check_out, status, total_ars, adults, children, establishments(name, slug)').eq('traveler_id', user.id).order('check_in', { ascending: false }).limit(50),
   ])
   const reservas = (data ?? []) as unknown as Fila[]
+  const hoy = hoyAR()
+  const { data: hechas } = reservas.length ? await sb.from('reviews').select('reservation_id').eq('traveler_id', user.id) : { data: [] }
+  const opinadas = new Set((hechas ?? []).map((o) => o.reservation_id))
+  const paraOpinar = reservas.filter((r) => !opinadas.has(r.id) && (r.status === 'finalizada' || (['confirmada', 'parcialmente_pagada', 'pagada', 'check_in'].includes(r.status) && r.check_out <= hoy)))
 
   return (
     <>
@@ -55,6 +59,24 @@ export default async function MiCuenta() {
                 </tr>
               ))}</tbody>
             </table></div>
+          )}
+
+          {paraOpinar.length > 0 && (
+            <section className="tarjeta" aria-labelledby="t-op" style={{ display: 'grid', gap: 16 }}>
+              <h2 id="t-op" className="subtitulo">Contá cómo te fue</h2>
+              {paraOpinar.map((r) => (
+                <Formulario key={r.code} accion={dejarOpinion} boton="Publicar opinión">
+                  <input type="hidden" name="codigo" value={r.code} />
+                  <p style={{ margin: 0 }}><b>{r.establishments?.name}</b> · {fecha(r.check_in)} al {fecha(r.check_out)}</p>
+                  <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+                    <legend className="chica" style={{ marginBottom: 6 }}>Puntaje</legend>
+                    {[5, 4, 3, 2, 1].map((n) => <label key={n} className="check"><input type="radio" name="puntaje" value={n} required /> {n} {n === 1 ? 'estrella' : 'estrellas'}</label>)}
+                  </fieldset>
+                  <label>Comentario (opcional)<textarea name="comentario" maxLength={1500} style={{ minHeight: 70 }} /></label>
+                </Formulario>
+              ))}
+              <p className="chica" style={{ margin: 0 }}>Tu opinión se publica con tu primer nombre. El alojamiento puede responderla.</p>
+            </section>
           )}
 
           <details className="caja">

@@ -6,6 +6,7 @@ import { contextoNegocio, COOKIE_EST } from '@/lib/negocio'
 import { supabaseServidor } from '@/lib/supabase'
 import { campo, esFecha } from '@/lib/formato'
 import { mensajeError, type Estado } from '@/lib/errores'
+import { totalSugerido } from '@/lib/reservas'
 
 const UUID = /^[0-9a-f-]{36}$/
 const num = (fd: FormData, k: string) => {
@@ -130,7 +131,7 @@ export async function crearReservaManual(_: Estado, fd: FormData): Promise<Estad
   const entrada = campo(fd, 'check_in', 10), salida = campo(fd, 'check_out', 10)
   const adultos = Number(fd.get('adults')), ninos = Number(fd.get('children') || 0)
   const nombre = campo(fd, 'guest_name', 120)
-  const total = num(fd, 'total_ars')
+  let total = num(fd, 'total_ars')
   const estado = campo(fd, 'status', 30)
   const origen = campo(fd, 'source', 20)
   if (!UUID.test(room)) return { error: 'Elegí la habitación.' }
@@ -140,6 +141,7 @@ export async function crearReservaManual(_: Estado, fd: FormData): Promise<Estad
   if (total != null && (isNaN(total) || total < 0)) return { error: 'Revisá el total.' }
   if (!['pendiente', 'sena_pendiente', 'confirmada'].includes(estado)) return { error: 'Elegí el estado inicial.' }
   if (!['manual', 'whatsapp', 'telefono', 'otro'].includes(origen)) return { error: 'Elegí por dónde llegó la reserva.' }
+  if (total == null) total = await totalSugerido(sb, room, entrada, salida)
 
   const { data: huesped, error: e1 } = await sb.from('guests').insert({
     establishment_id: est.id, full_name: nombre, email: campo(fd, 'guest_email', 160).toLowerCase() || null,
@@ -155,7 +157,26 @@ export async function crearReservaManual(_: Estado, fd: FormData): Promise<Estad
     return { error: mensajeError(error) }
   }
   revalidatePath('/business', 'layout')
-  return { ok: `Reserva ${data.code} cargada.` }
+  return { ok: `Reserva ${data.code} cargada${total != null ? ` por ${new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(total)}` : ''}.` }
+}
+
+export async function editarReserva(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const id = campo(fd, 'id', 40), room = campo(fd, 'room_id', 40)
+  const entrada = campo(fd, 'check_in', 10), salida = campo(fd, 'check_out', 10)
+  const adultos = Number(fd.get('adults')), ninos = Number(fd.get('children') || 0)
+  let total = num(fd, 'total_ars')
+  if (!UUID.test(id) || !UUID.test(room)) return { error: 'Elegí la habitación.' }
+  if (!esFecha(entrada) || !esFecha(salida) || salida <= entrada) return { error: 'La salida tiene que ser después de la entrada.' }
+  if (!Number.isInteger(adultos) || adultos < 1 || !Number.isInteger(ninos) || ninos < 0) return { error: 'Indicá cuántas personas son.' }
+  if (total != null && (isNaN(total) || total < 0)) return { error: 'Revisá el total.' }
+  if (total == null || fd.get('recalcular') === 'si') total = await totalSugerido(sb, room, entrada, salida)
+  const { error } = await sb.from('reservations').update({
+    room_id: room, check_in: entrada, check_out: salida, adults: adultos, children: ninos, total_ars: total, notes: campo(fd, 'notes', 2000) || null,
+  }).eq('id', id).eq('establishment_id', est.id)
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business', 'layout')
+  return { ok: 'Reserva actualizada.' }
 }
 
 const ESTADOS_VALIDOS = ['pendiente', 'sena_pendiente', 'confirmada', 'parcialmente_pagada', 'pagada', 'check_in', 'finalizada', 'cancelada']
@@ -181,8 +202,23 @@ export async function registrarPago(_: Estado, fd: FormData): Promise<Estado> {
   if (!esFecha(dia)) return { error: 'Revisá la fecha del pago.' }
   const { error } = await sb.from('reservation_payments').insert({ reservation_id: id, amount_ars: monto, kind: tipo, method: medio, paid_on: dia, notes: campo(fd, 'notes', 500) || null })
   if (error) return { error: mensajeError(error) }
+
+  // El estado acompaña lo cobrado, salvo que la estadía ya haya empezado o esté cerrada.
+  const [{ data: r }, { data: pagos }] = await Promise.all([
+    sb.from('reservations').select('status, total_ars').eq('id', id).single(),
+    sb.from('reservation_payments').select('amount_ars').eq('reservation_id', id),
+  ])
+  let aviso = 'Pago registrado.'
+  if (r && r.total_ars != null && !['check_in', 'finalizada', 'cancelada'].includes(r.status)) {
+    const cobrado = (pagos ?? []).reduce((t, p) => t + Number(p.amount_ars), 0)
+    const nuevo = cobrado >= Number(r.total_ars) ? 'pagada' : 'parcialmente_pagada'
+    if (nuevo !== r.status) {
+      const { error: e2 } = await sb.from('reservations').update({ status: nuevo }).eq('id', id)
+      aviso = e2 ? `Pago registrado, pero no pudimos cambiar el estado: ${mensajeError(e2)}` : `Pago registrado. La reserva quedó ${nuevo === 'pagada' ? 'pagada' : 'parcialmente pagada'}.`
+    }
+  }
   revalidatePath('/business', 'layout')
-  return { ok: 'Pago registrado.' }
+  return { ok: aviso }
 }
 
 // ---------- Calendario ----------
@@ -217,4 +253,55 @@ export async function pedirPlan(_: Estado, fd: FormData): Promise<Estado> {
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business/plan')
   return { ok: 'Recibimos tu pedido. Te contactamos para activarlo y coordinar el pago.' }
+}
+
+// ---------- Fotos ----------
+
+const RUTA_FOTO = /^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,120}$/
+
+export async function registrarFoto(path: string): Promise<Estado> {
+  const { sb, est } = await ctx()
+  if (typeof path !== 'string' || !RUTA_FOTO.test(path) || !path.startsWith(est.id + '/')) return { error: 'Foto inválida.' }
+  const { data: ult } = await sb.from('establishment_photos').select('sort').eq('establishment_id', est.id).order('sort', { ascending: false }).limit(1).maybeSingle()
+  const { error } = await sb.from('establishment_photos').insert({ establishment_id: est.id, path, sort: (ult?.sort ?? 0) + 1 })
+  if (error) return { error: mensajeError(error, 'No pudimos guardar la foto.') }
+  revalidatePath('/business/fotos')
+  return { ok: 'Foto guardada.' }
+}
+
+export async function borrarFoto(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const id = campo(fd, 'id', 40)
+  if (!UUID.test(id)) return { error: 'Foto inválida.' }
+  const { data: foto } = await sb.from('establishment_photos').select('path').eq('id', id).eq('establishment_id', est.id).maybeSingle()
+  if (!foto) return { error: 'Esa foto ya no está.' }
+  const { error } = await sb.from('establishment_photos').delete().eq('id', id)
+  if (error) return { error: mensajeError(error) }
+  await sb.storage.from('fotos').remove([foto.path])
+  revalidatePath('/business/fotos')
+  return { ok: 'Foto borrada.' }
+}
+
+export async function fotoDePortada(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const id = campo(fd, 'id', 40)
+  if (!UUID.test(id)) return { error: 'Foto inválida.' }
+  const { data: primera } = await sb.from('establishment_photos').select('sort').eq('establishment_id', est.id).order('sort').limit(1).maybeSingle()
+  const { error } = await sb.from('establishment_photos').update({ sort: (primera?.sort ?? 0) - 1 }).eq('id', id).eq('establishment_id', est.id)
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/fotos')
+  return { ok: 'Es la nueva portada.' }
+}
+
+// ---------- Opiniones ----------
+
+export async function responderOpinion(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb } = await ctx()
+  const id = campo(fd, 'id', 40), texto = campo(fd, 'texto', 1500)
+  if (!UUID.test(id)) return { error: 'Opinión inválida.' }
+  if (texto.length < 2) return { error: 'Escribí tu respuesta.' }
+  const { error } = await sb.rpc('responder_opinion', { p_id: id, p_texto: texto })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/opiniones')
+  return { ok: 'Respuesta publicada.' }
 }

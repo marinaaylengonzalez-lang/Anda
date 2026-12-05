@@ -1,6 +1,6 @@
-# ANDÁ · v0.1.1
+# ANDÁ · v0.2.0
 
-Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo (en USD, cobrado en pesos) y **no pagan comisión por reserva**.
+Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
 Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas y seguridad por filas). Sin librerías de diseño: CSS propio con la paleta y la tipografía de la ficha de marca.
 
@@ -11,6 +11,14 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 - `/alojamientos` Buscador con provincia, ciudad, tipo y huéspedes (datos reales de la base).
 - `/alojamiento/[slug]` Ficha pública: descripción, servicios, habitaciones, horarios, políticas, botón de WhatsApp con mensaje precargado (desde el plan Conectá) y solicitud de reserva online (desde Reservá). Incluye datos estructurados para Google.
 - `/publicar-alojamiento` Página para propietarios: cero comisiones, calculadora de ahorro, planes y comparación, herramientas.
+
+**Novedades v0.2.0**
+- Planes nuevos con precio fijo en pesos (`subscription_plans.ars_price`).
+- Catálogo inicial: 29 alojamientos conocidos (Iguazú, Bariloche, El Calafate, Salta, Mendoza) como *perfiles informativos administrados por ANDÁ*: solo datos públicos (nombre, tipo, ciudad), sin fotos, precios ni puntajes copiados de otros sitios. No se indexan en Google.
+- `/reclamar/[slug]`: el dueño pide el control de su ficha; la administración lo aprueba y pasa con el plan Aparecé gratis.
+- Fotos desde el panel (`/business/fotos`, desde Conectá) con límite por plan, portada y borrado.
+- Opiniones verificadas: solo opina quien se alojó con reserva ANDÁ; el alojamiento responde desde `/business/opiniones` (desde Reservá).
+- Gestor de reservas: buscador de disponibilidad con precio, total automático (tarifas de temporada o precio base), confirmar/rechazar, check-in/check-out, editar reserva, estado automático al registrar pagos y mensaje de confirmación por WhatsApp.
 
 **Cuentas**
 - `/login`, `/registro` (viajero), `/registro-establecimiento` (alojamiento), `/recuperar`, `/actualizar-clave`.
@@ -36,6 +44,7 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 ### 1. Base de datos
 1. En Supabase, entrá a **SQL Editor → New query**.
 2. Pegá todo el contenido de `supabase/migrations/001_base.sql` y tocá **Run**. Se corre una sola vez.
+3. En otra query, pegá `supabase/migrations/002_catalogo.sql` y tocá **Run** (carga el catálogo inicial).
 
 ### 2. Configuración de cuentas en Supabase
 En **Authentication → URL Configuration**:
@@ -83,7 +92,21 @@ where org_id = (select id from organizations where name = 'NOMBRE DEL ALOJAMIENT
 update plan_requests set status = 'resuelto' where org_id = (select id from organizations where name = 'NOMBRE DEL ALOJAMIENTO') and status = 'pendiente';
 ```
 
-**Actualizar la cotización del dólar** (se usa para mostrar los planes en pesos):
+**Aprobar el reclamo de un alojamiento del catálogo:**
+
+```sql
+-- Ver pedidos pendientes
+select c.id, e.name, c.role, c.phone, c.message, u.email, c.created_at
+from property_claims c join establishments e on e.id = c.establishment_id join auth.users u on u.id = c.user_id
+where c.status = 'pendiente' order by c.created_at;
+
+-- Aprobar (verificá antes por teléfono o email que sea el alojamiento)
+select aprobar_reclamo('ID-DEL-PEDIDO');
+```
+
+**Cambiar el precio de un plan:** `update subscription_plans set ars_price = 18000 where code = 'conecta';`
+
+**Actualizar la cotización del dólar** (solo referencia; los planes se cobran en pesos fijos):
 
 ```sql
 insert into exchange_rates (ars_per_usd, source, valid_on) values (1650, 'Dólar oficial Banco Nación, venta', current_date);
@@ -92,10 +115,10 @@ insert into exchange_rates (ars_per_usd, source, valid_on) values (1650, 'Dólar
 **Cambiar precios o funciones de un plan:** editá la tabla `subscription_plans` en el Table Editor. La web toma los cambios sola.
 
 ## Pendiente para las próximas etapas
-- Subida de fotos y videos desde el panel (Supabase Storage) con límite por plan. Hoy la portada se carga con un enlace https.
+- Subida de videos (las fotos ya están).
 - Cobro de suscripciones con Mercado Pago (necesita las credenciales de tu cuenta de Mercado Pago). Hoy el cambio de plan se pide desde el panel y lo activa la administración.
 - Emails propios con Resend (confirmación de reserva, avisos). Hoy Supabase manda los emails de cuenta.
 - Panel ANDÁ Admin en la web (hoy se administra desde Supabase).
 - Tarifas por temporada en pantalla (la tabla `room_rates` ya existe).
-- Funciones de Gestioná y Crecé: huéspedes, portal del huésped, tareas, caja, mensajes automáticos, ANDÁ AI, publicidad.
+- Funciones de Gestioná y Pro: huéspedes, portal del huésped, tareas, caja, mensajes automáticos, ANDÁ AI, publicidad.
 - Mapa en el buscador.

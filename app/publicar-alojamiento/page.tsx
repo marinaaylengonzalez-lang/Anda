@@ -7,8 +7,8 @@ import Planes from '@/components/Planes'
 import Calculadora from '@/components/Calculadora'
 import { Simbolos, Flotantes } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
-import { getCambio, getPlanes, planQueIncluye } from '@/lib/datos'
-import { enPesos } from '@/lib/formato'
+import { getCambio, getPlanes, planQueIncluye, precioArs } from '@/lib/datos'
+import { ars } from '@/lib/formato'
 
 export const metadata: Metadata = {
   title: 'Publicá tu alojamiento sin comisiones',
@@ -18,12 +18,14 @@ export const metadata: Metadata = {
 
 const HERRAMIENTAS = [
   { n: 'Botón de WhatsApp directo', f: 'whatsapp', p: 'El viajero toca un botón y te llega un WhatsApp con el nombre de tu alojamiento, las fechas y la cantidad de personas ya escritos.', e: 'Respondés desde tu celular como siempre.' },
+  { n: 'Tus fotos', f: 'fotos', p: 'Subís las fotos de tu alojamiento desde el celular y elegís cuál va de portada.', e: 'Una ficha con fotos reales recibe muchas más consultas.' },
   { n: 'Gestor de reservas y calendario', f: 'reservas', p: 'Todas tus reservas en un solo calendario, entren por ANDÁ, por WhatsApp o por teléfono. El sistema no te deja vender dos veces la misma habitación.', e: 'Chau cuaderno y planilla: ves qué está libre, quién llega mañana y quién debe saldo.' },
   { n: 'Solicitudes de reserva online', f: 'reservas_online', p: 'El viajero elige habitación y fechas desde tu ficha y vos confirmás con un toque.', e: 'Te llega solo lo que está disponible.' },
+  { n: 'Opiniones de huéspedes', f: 'responder_resenas', p: 'Solo opina quien se alojó de verdad, después de su estadía. Vos respondés cada opinión desde tu panel.', e: 'Tu respuesta queda publicada debajo, a la vista de los próximos viajeros.' },
   { n: 'Ficha de huéspedes', f: 'crm', p: 'Cada huésped queda guardado con sus estadías, preferencias y notas.', e: 'Podés avisarle tus promos si te dio permiso.' },
   { n: 'Portal digital del huésped', f: 'portal_huesped', p: 'Un enlace con su reserva, la clave del Wi-Fi, horarios, reglamento y un botón para pedir servicios.', e: 'Menos preguntas repetidas por WhatsApp.' },
   { n: 'Limpieza, equipo y caja', f: 'finanzas', p: 'Tareas de limpieza al hacer check-out, permisos por empleado, ingresos, gastos y cierre de caja.', e: 'Es una herramienta de control, no un sistema contable.' },
-  { n: 'Panel de varios alojamientos', f: 'multi', p: 'Todos tus alojamientos en un solo panel, con calendario combinado y una sola bandeja de mensajes.', e: 'Te sale menos que pagar un plan por cada uno.' },
+  { n: 'Varios alojamientos', f: 'multi', p: 'Hasta 10 alojamientos con distinta dirección en un solo panel, con calendario combinado y una sola bandeja de mensajes.', e: 'Te sale menos que pagar un plan por cada uno.' },
   { n: 'Herramientas para cadenas', f: 'tarifas_en_bloque', p: 'Cambiás tarifas y bloqueos de todos a la vez y comparás ocupación e ingresos entre alojamientos.', e: 'Incluye una página de tu marca en ANDÁ.' },
 ]
 
@@ -32,8 +34,7 @@ const escena = (bg: string, fg: string, ac: string) => ({ ['--bg-e' as string]: 
 export default async function PublicarAlojamiento() {
   const sb = await supabaseServidor()
   const [planes, cambio] = await Promise.all([getPlanes(sb), getCambio(sb)])
-  const tc = cambio?.ars_per_usd ?? 0
-  const pagos = planes.filter((p) => Number(p.usd_price) > 0)
+  const pagos = planes.filter((p) => precioArs(p, cambio) > 0)
   const base = planQueIncluye(planes, 'reservas')
 
   return (
@@ -50,7 +51,7 @@ export default async function PublicarAlojamiento() {
               <p className="chica" style={{ margin: '4px 0 14px' }}>Ejemplo ilustrativo con $5.000.000 de facturación</p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                 <div style={{ background: '#F3E2DC', borderRadius: 18, padding: 14 }}><small style={{ fontWeight: 600 }}>Comisión del 15%</small><strong style={{ display: 'block', fontSize: 'clamp(21px,5.6vw,30px)', fontWeight: 900, whiteSpace: 'nowrap' }}>$750.000</strong></div>
-                <div style={{ background: '#D9F1EA', borderRadius: 18, padding: 14 }}><small style={{ fontWeight: 600 }}>ANDÁ, plan {base?.name ?? 'Reservá'}</small><strong style={{ display: 'block', fontSize: 'clamp(21px,5.6vw,30px)', fontWeight: 900, whiteSpace: 'nowrap' }}>{base && tc ? enPesos(base.usd_price, tc) : `USD ${base?.usd_price ?? ''}`}</strong></div>
+                <div style={{ background: '#D9F1EA', borderRadius: 18, padding: 14 }}><small style={{ fontWeight: 600 }}>ANDÁ, plan {base?.name ?? 'Reservá'}</small><strong style={{ display: 'block', fontSize: 'clamp(21px,5.6vw,30px)', fontWeight: 900, whiteSpace: 'nowrap' }}>{base ? ars(precioArs(base, cambio)) : ''}</strong></div>
               </div>
               <p style={{ display: 'flex', justifyContent: 'space-between', margin: '12px 0 0' }}><span>Comisión de ANDÁ por esas 20 reservas</span><b style={{ color: 'var(--exito)' }}>$0</b></p>
             </div>
@@ -68,17 +69,17 @@ export default async function PublicarAlojamiento() {
             <ul style={{ margin: 0, paddingLeft: '1.1em', display: 'grid', gap: 10 }}>
               <li><b>Cero comisiones, siempre.</b> Sin porcentaje sobre ventas, sin cargo por noche ni por huésped.</li>
               <li><b>Contacto directo con el viajero.</b> El cliente queda en tu agenda, no en la de un intermediario.</li>
-              <li><b>Precio en dólares, pago en pesos.</b> Sabés cuánto cuesta tu plan aunque se mueva el dólar.</li>
+              <li><b>Precio fijo en pesos.</b> Sabés desde el primer día cuánto pagás por mes.</li>
               <li><b>Empezás gratis.</b> Subís de plan cuando lo necesitás y cancelás cuando quieras.</li>
             </ul>
           </div>
         </section>
 
-        {pagos.length > 0 && tc > 0 && (
+        {pagos.length > 0 && (
           <section className="banda banda-e" id="calculadora" data-bg="#F4F6F5" data-fg="#25332F" style={escena('#F4F6F5', '#25332F', '#43B99B')} aria-labelledby="t2">
             <div className="ancho">
               <div className="cabeza"><div><h2 id="t2" className="titulo">Calculá cuánto te queda con ANDÁ</h2><p>Poné tus números de un mes y compará la comisión que pagás hoy con un plan fijo.</p></div></div>
-              <Calculadora planes={pagos.map((p) => ({ code: p.code, name: p.name, usd: Number(p.usd_price) }))} cambio={tc} inicial={base?.code ?? pagos[0].code} />
+              <Calculadora planes={pagos.map((p) => ({ code: p.code, name: p.name, ars: precioArs(p, cambio) }))} inicial={base?.code ?? pagos[0].code} />
             </div>
           </section>
         )}

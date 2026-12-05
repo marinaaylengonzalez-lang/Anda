@@ -177,3 +177,20 @@ details.caja > div { padding: 0 20px 20px }
   .lateral { position: static; height: auto }
   .lateral nav { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
+
+/* v0.2.0 — gestor de reservas, fotos, opiniones */
+.rapido { display: contents }
+.rapido > div { display: inline }
+.rapido .aviso { flex-basis: 100% }
+.libres { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px }
+.libres li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--gris) }
+.galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px }
+.galeria figure { margin: 0; display: grid; gap: 6px }
+.galeria img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 14px; background: var(--gris) }
+.galeria .acciones { display: flex; flex-wrap: wrap; gap: 6px }
+.fotos-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 24px }
+.fotos-ficha img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 18px }
+.estrellas { color: var(--ambar); letter-spacing: 2px }
+.opinion { display: grid; gap: 6px; padding: 16px 0; border-top: 1px solid rgba(0,0,0,.08) }
+.opinion .respuesta { margin: 4px 0 0 14px; padding-left: 12px; border-left: 3px solid var(--turquesa) }
+.sello { display: inline-block; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--gris); color: var(--petroleo) }

@@ -45,3 +45,5 @@ export const ESTADOS: Record<string, string> = {
 /** Arma el enlace oficial de WhatsApp con el mensaje precargado. */
 export const enlaceWhatsApp = (numero: string, texto: string) =>
   `https://wa.me/${numero.replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`
+
+export const estrellas = (n: number) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n))

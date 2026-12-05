@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!url || !clave) return fijas
   try {
     const sb = createClient(url, clave, { auth: { persistSession: false } })
-    const { data } = await sb.from('establishments').select('slug, updated_at').eq('status', 'publicado').is('deleted_at', null).limit(5000)
+    const { data } = await sb.from('establishments').select('slug, updated_at').eq('status', 'publicado').eq('claimed', true).is('deleted_at', null).limit(5000)
     return [...fijas, ...(data ?? []).map((e) => ({ url: `${sitio}/alojamiento/${e.slug}`, lastModified: e.updated_at }))]
   } catch {
     return fijas

@@ -26,3 +26,15 @@ export async function guardarPerfil(_: Estado, fd: FormData): Promise<Estado> {
   if (error) return { error: mensajeError(error) }
   return { ok: 'Datos guardados.' }
 }
+
+export async function dejarOpinion(_: Estado, fd: FormData): Promise<Estado> {
+  const codigo = campo(fd, 'codigo', 12)
+  const puntaje = Number(fd.get('puntaje'))
+  if (!/^[A-F0-9]{8}$/.test(codigo)) return { error: 'Código inválido.' }
+  if (!Number.isInteger(puntaje) || puntaje < 1 || puntaje > 5) return { error: 'Elegí de 1 a 5 estrellas.' }
+  const sb = await supabaseServidor()
+  const { error } = await sb.rpc('dejar_opinion', { p_code: codigo, p_rating: puntaje, p_comment: campo(fd, 'comentario', 1500) })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/mi-cuenta')
+  return { ok: '¡Gracias! Tu opinión ya está publicada.' }
+}

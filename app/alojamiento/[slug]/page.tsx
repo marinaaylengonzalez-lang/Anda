@@ -6,7 +6,8 @@ import Pie from '@/components/Pie'
 import Formulario from '@/components/Formulario'
 import { Paisaje } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
-import { ars, enlaceWhatsApp, esFecha, fechaLarga, hoyAR, sumarDias } from '@/lib/formato'
+import { ars, enlaceWhatsApp, esFecha, estrellas, fecha, fechaLarga, hoyAR, sumarDias } from '@/lib/formato'
+import { urlFoto } from '@/lib/fotos'
 import { solicitarReserva } from './acciones'
 
 type Habitacion = { id: string; name: string; capacity: number; beds: string | null; description: string | null; price: number | null }
@@ -16,6 +17,8 @@ type Ficha = {
   check_in_time: string | null; check_out_time: string | null; lat: number | null; lng: number | null
   whatsapp: string | null; phone: string | null; email: string | null; website: string | null
   reserva_online: boolean; rooms: Habitacion[]
+  informativo: boolean; source_url: string | null; photos: string[]; puntaje: number | null; opiniones: number
+  reviews: { author: string; rating: number; comment: string | null; response: string | null; date: string }[]
 }
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }
 
@@ -36,7 +39,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${f.name}${lugar ? ` · ${lugar}` : ''}`,
     description: (f.description ?? `${f.type_name ?? 'Alojamiento'} en ${lugar}. Reservá directo, sin comisiones.`).slice(0, 160),
     alternates: { canonical: `/alojamiento/${f.slug}` },
-    openGraph: { title: f.name, images: f.cover_url ? [f.cover_url] : undefined },
+    openGraph: { title: f.name, images: f.photos?.[0] ? [urlFoto(f.photos[0])] : f.cover_url ? [f.cover_url] : undefined },
+    robots: f.informativo ? { index: false } : undefined,
   }
 }
 
@@ -58,9 +62,10 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
   const sitio = process.env.NEXT_PUBLIC_SITE_URL || ''
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'LodgingBusiness', name: f.name, description: f.description ?? undefined,
-    url: `${sitio}/alojamiento/${f.slug}`, image: f.cover_url ?? undefined,
+    url: `${sitio}/alojamiento/${f.slug}`, image: f.photos[0] ? urlFoto(f.photos[0]) : f.cover_url ?? undefined,
     address: { '@type': 'PostalAddress', streetAddress: f.address ?? undefined, addressLocality: f.city ?? undefined, addressRegion: f.province ?? undefined, addressCountry: 'AR' },
     geo: f.lat && f.lng ? { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } : undefined,
+    aggregateRating: f.opiniones > 0 && f.puntaje ? { '@type': 'AggregateRating', ratingValue: f.puntaje, reviewCount: f.opiniones, bestRating: 5 } : undefined,
     telephone: f.phone ?? undefined, amenityFeature: f.amenities.map((a) => ({ '@type': 'LocationFeatureSpecification', name: a, value: true })),
   }
 
@@ -76,11 +81,28 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
               <p className="chica" style={{ margin: 0 }}>{f.type_name}</p>
               <h1 className="titulo">{f.name}</h1>
               <p style={{ margin: '.5em 0 0' }}>{[f.address, lugar].filter(Boolean).join(' · ')}</p>
+              {f.opiniones > 0 && f.puntaje != null && <p style={{ margin: '.5em 0 0' }}><span className="estrellas" aria-hidden="true">{estrellas(f.puntaje)}</span> <strong>{Number(f.puntaje).toLocaleString('es-AR')}</strong> de 5 · <a href="#opiniones">{f.opiniones} {f.opiniones === 1 ? 'opinión' : 'opiniones'}</a></p>}
+              {f.informativo && <p className="sello" style={{ marginTop: 12 }}>Perfil informativo · Administrado por ANDÁ</p>}
             </div>
-            {f.cover_url
+            {f.photos[0]
+              ? <img src={urlFoto(f.photos[0])} alt={`Foto de ${f.name}`} style={{ width: '100%', borderRadius: 'var(--radio)', aspectRatio: '16/10', objectFit: 'cover' }} />
+              : f.cover_url
               ? <img src={f.cover_url} alt={`Foto de ${f.name}`} style={{ width: '100%', borderRadius: 'var(--radio)', aspectRatio: '16/10', objectFit: 'cover' }} />
               : <Paisaje semilla={f.slug} className="foto" />}
           </header>
+
+          {f.photos.length > 1 && (
+            <div className="fotos-ficha">{f.photos.slice(1).map((p, i) => <img key={p} src={urlFoto(p)} alt={`Foto ${i + 2} de ${f.name}`} loading="lazy" width={440} height={330} />)}</div>
+          )}
+
+          {f.informativo && (
+            <section className="tarjeta" style={{ background: 'var(--gris)', display: 'grid', gap: 10 }} aria-labelledby="t-reclamo">
+              <h2 id="t-reclamo" className="subtitulo" style={{ fontSize: 20 }}>¿Sos propietario o administrador de {f.name}?</h2>
+              <p style={{ margin: 0 }}>Este perfil lo armó ANDÁ con datos públicos para que los viajeros lo encuentren. Reclamalo gratis y sumá tus fotos, habitaciones, precios y tu WhatsApp. Sin comisiones por reserva.</p>
+              <div><Link className="btn ambar" href={`/reclamar/${f.slug}`}>Reclamar este alojamiento</Link></div>
+              {f.source_url && <p className="chica" style={{ margin: 0 }}>Más información: <a href={f.source_url} target="_blank" rel="noopener noreferrer nofollow">sitio externo</a></p>}
+            </section>
+          )}
 
           <div className="dos">
             <section style={{ display: 'grid', gap: 20 }}>
@@ -98,6 +120,16 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                   </table></div>
                 </div>
               )}
+              <div id="opiniones">
+                <h2 className="subtitulo">Opiniones de huéspedes</h2>
+                {f.reviews.length === 0 ? <p className="chica">Todavía no hay opiniones. Solo pueden opinar quienes se alojaron con una reserva por ANDÁ.</p> : f.reviews.map((o, i) => (
+                  <div key={i} className="opinion">
+                    <p style={{ margin: 0 }}><span className="estrellas" aria-label={`${o.rating} de 5 estrellas`}>{estrellas(o.rating)}</span> <b>{o.author}</b> · <span className="chica">{fecha(o.date)}</span></p>
+                    {o.comment && <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{o.comment}</p>}
+                    {o.response && <p className="respuesta"><b>Respuesta del alojamiento:</b> {o.response}</p>}
+                  </div>
+                ))}
+              </div>
               {f.lat && f.lng && <p><a href={`https://www.google.com/maps/search/?api=1&query=${f.lat},${f.lng}`} target="_blank" rel="noopener noreferrer">Ver ubicación en el mapa</a></p>}
             </section>
 
@@ -106,7 +138,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                 <h2 className="subtitulo">Contactá directo</h2>
                 {f.whatsapp ? (
                   <a className="btn" style={{ background: '#25D366', color: '#0B3B1F' }} href={enlaceWhatsApp(f.whatsapp, mensaje)} target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
-                ) : <p className="aviso info">Este alojamiento todavía no tiene contacto directo en ANDÁ.</p>}
+                ) : <p className="aviso info">{f.informativo ? 'Este es un perfil informativo: el alojamiento todavía no se sumó a ANDÁ.' : 'Este alojamiento todavía no tiene contacto directo en ANDÁ.'}</p>}
                 {f.phone && <p style={{ margin: 0 }}>Teléfono: <a href={`tel:${f.phone.replace(/[^0-9+]/g, '')}`}>{f.phone}</a></p>}
                 {f.email && <p style={{ margin: 0 }}>Email: <a href={`mailto:${f.email}`}>{f.email}</a></p>}
                 {f.website && <p style={{ margin: 0 }}><a href={f.website} target="_blank" rel="noopener noreferrer nofollow">Sitio web del alojamiento</a></p>}

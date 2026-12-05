@@ -1,8 +1,8 @@
 import Formulario from '@/components/Formulario'
 import Planes from '@/components/Planes'
 import { contextoNegocio } from '@/lib/negocio'
-import { getCambio, getPlanes } from '@/lib/datos'
-import { fechaLarga, usd } from '@/lib/formato'
+import { getCambio, getPlanes, precioArs } from '@/lib/datos'
+import { ars, fechaLarga } from '@/lib/formato'
 import { pedirPlan } from '../acciones'
 
 const ESTADO: Record<string, string> = { activa: 'Activa', pendiente_pago: 'Pago pendiente', vencida: 'Vencida', cancelada: 'Cancelada' }
@@ -23,7 +23,7 @@ export default async function MiPlan() {
       <header><div><h1>Mi plan</h1><p style={{ margin: '.4em 0 0' }}>Comisión por reserva: <strong>$0</strong> en todos los planes.</p></div></header>
       <div className="kpis">
         <div className="kpi"><span>Plan vigente</span><strong>{plan?.name}</strong></div>
-        <div className="kpi"><span>Precio</span><strong>{plan ? usd(plan.usd_price) : '—'}</strong></div>
+        <div className="kpi"><span>Precio</span><strong>{plan ? (precioArs(plan, cambio) ? ars(precioArs(plan, cambio)) : 'Gratis') : '—'}</strong></div>
         <div className="kpi"><span>Estado</span><strong>{sus ? ESTADO[sus.status] : 'Activa'}</strong></div>
         <div className="kpi"><span>Alojamientos</span><strong>{usados} de {plan?.max_establishments ?? 1}</strong></div>
       </div>
@@ -35,7 +35,7 @@ export default async function MiPlan() {
         <p style={{ marginTop: 0 }}>El pago online con Mercado Pago se habilita en la próxima etapa. Mientras tanto, pedí el plan que querés y te contactamos para activarlo y coordinar el pago en pesos.</p>
         <Formulario accion={pedirPlan} boton="Pedir este plan">
           <div className="fila">
-            <label>Plan<select name="plan" required defaultValue="">{[<option key="" value="" disabled>Elegí</option>, ...otros.map((p) => <option key={p.code} value={p.code}>{p.name} · {usd(p.usd_price)}</option>)]}</select></label>
+            <label>Plan<select name="plan" required defaultValue="">{[<option key="" value="" disabled>Elegí</option>, ...otros.map((p) => <option key={p.code} value={p.code}>{p.name} · {precioArs(p, cambio) ? `${ars(precioArs(p, cambio))} por mes` : 'Gratis'}</option>)]}</select></label>
             <label>Comentario (opcional)<input name="notes" maxLength={500} placeholder="Mejor horario para llamarte, dudas…" /></label>
           </div>
         </Formulario>

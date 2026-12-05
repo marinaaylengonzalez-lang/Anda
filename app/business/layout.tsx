@@ -40,9 +40,11 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
   const items = [
     { href: '/business', texto: 'Inicio' },
     { href: '/business/alojamiento', texto: 'Mi alojamiento' },
+    { href: '/business/fotos', texto: 'Fotos', candado: desde('fotos') },
     { href: '/business/reservas', texto: 'Reservas', candado: desde('reservas') },
     { href: '/business/calendario', texto: 'Calendario', candado: desde('reservas') },
     { href: '/business/habitaciones', texto: 'Habitaciones', candado: desde('reservas') },
+    { href: '/business/opiniones', texto: 'Opiniones', candado: desde('responder_resenas') },
     { href: '/business/plan', texto: 'Mi plan' },
   ]
 

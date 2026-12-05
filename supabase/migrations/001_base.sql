@@ -1,5 +1,5 @@
 -- =====================================================================
--- ANDÁ · Migración 001 · Base de datos inicial · v1.0
+-- ANDÁ · Migración 001 · Base de datos inicial · v1.1
 -- Pegar completo en Supabase → SQL Editor → Run. Se puede correr una sola vez.
 -- Incluye: catálogos, planes en USD, cuentas, organizaciones, alojamientos,
 -- habitaciones, huéspedes, reservas sin superposición, pagos, bloqueos,
@@ -643,13 +643,6 @@ insert into public.establishment_types (code, name, sort) values
  ('glamping','Glamping',13),('complejo','Complejo turístico',14),('resort','Resort',15),('rural','Alojamiento rural',16),
  ('otro','Otros',17);
 
-insert into public.subscription_plans (code, name, tagline, usd_price, max_establishments, max_photos, max_videos, max_users, sort, features) values
- ('aparece','Aparecé','Que te encuentren',0,1,1,0,1,1,'{}'),
- ('conecta','Conectá','Que te escriban',15,1,15,0,1,2,'{whatsapp,contacto,promociones,estadisticas_basicas}'),
- ('reserva','Reservá','Que te reserven',30,1,30,1,2,3,'{whatsapp,contacto,promociones,estadisticas_basicas,reservas,reservas_online,chat_basico,estadisticas_reservas}'),
- ('gestiona','Gestioná','Que manejes todo',50,3,60,3,10,4,'{whatsapp,contacto,promociones,estadisticas_basicas,reservas,reservas_online,chat_basico,estadisticas_reservas,chat_completo,crm,portal_huesped,tareas,finanzas,automatizaciones,web_propia,multi,reportes_ocupacion}'),
- ('crece','Crecé','Que manejes tu cadena',100,10,null,null,null,5,'{whatsapp,contacto,promociones,estadisticas_basicas,reservas,reservas_online,chat_basico,estadisticas_reservas,chat_completo,crm,portal_huesped,tareas,finanzas,automatizaciones,web_propia,multi,reportes_ocupacion,destacado,publicidad,ai,tarifas_en_bloque,reportes_comparados,pagina_marca,grupos,soporte_prioritario}');
-
 insert into public.exchange_rates (ars_per_usd, source, valid_on) values (1640, 'Dólar oficial Banco Nación, venta', '2026-12-02');
 
 -- ---------------------------------------------------------------------
@@ -692,3 +685,237 @@ alter table public.plan_requests enable row level security;
 create policy ver on public.plan_requests for select using (is_member(org_id) or is_admin());
 create policy pedir on public.plan_requests for insert with check (is_member(org_id) and created_by = auth.uid());
 create policy admin on public.plan_requests for update using (is_admin()) with check (is_admin());
+
+-- =====================================================================
+-- Ampliación v1.1: planes en pesos, fotos, opiniones, perfiles informativos y reclamos
+-- =====================================================================
+
+-- Precio fijo en pesos (si está cargado, manda sobre el precio en USD)
+alter table public.subscription_plans add column ars_price numeric(12,2) check (ars_price is null or ars_price >= 0);
+
+insert into public.subscription_plans (code, name, tagline, usd_price, ars_price, max_establishments, max_photos, max_videos, max_users, sort, features) values
+ ('aparece','Aparecé','Que te encuentren',0,0,1,0,0,1,1,'{}'),
+ ('conecta','Conectá','Que te escriban',9,15000,1,15,0,1,2,'{whatsapp,contacto,fotos,promociones,estadisticas_basicas}'),
+ ('reserva','Reservá','Que te reserven',18,30000,1,30,0,2,3,'{whatsapp,contacto,fotos,promociones,estadisticas_basicas,reservas,reservas_online,responder_resenas,chat_basico,estadisticas_reservas}'),
+ ('gestiona','Gestioná','Que manejes todo',30,50000,1,60,3,10,4,'{whatsapp,contacto,fotos,promociones,estadisticas_basicas,reservas,reservas_online,responder_resenas,chat_basico,estadisticas_reservas,chat_completo,crm,portal_huesped,tareas,finanzas,automatizaciones,web_propia,reportes_ocupacion}'),
+ ('pro','Pro','Varios alojamientos, un solo panel',49,80000,10,null,null,null,5,'{whatsapp,contacto,fotos,promociones,estadisticas_basicas,reservas,reservas_online,responder_resenas,chat_basico,estadisticas_reservas,chat_completo,crm,portal_huesped,tareas,finanzas,automatizaciones,web_propia,reportes_ocupacion,multi,destacado,publicidad,ai,tarifas_en_bloque,reportes_comparados,pagina_marca,grupos,soporte_prioritario}');
+
+-- Perfiles informativos (catálogo de ANDÁ) que el dueño puede reclamar
+alter table public.establishments add column claimed boolean not null default true;
+alter table public.establishments add column source text check (char_length(source) <= 200);
+alter table public.establishments add column source_url text check (source_url is null or source_url ~* '^https?://');
+alter table public.establishments add column verified_on date;
+
+-- Organización interna que contiene los perfiles informativos (sin miembros; la administra el admin)
+insert into public.organizations (id, name) values ('00000000-0000-0000-0000-00000000a0da', 'ANDÁ · Catálogo');
+insert into public.subscriptions (org_id, plan_code, status) values ('00000000-0000-0000-0000-00000000a0da', 'aparece', 'activa');
+
+-- ---------------------------------------------------------------------
+-- Fotos (Supabase Storage, carpeta por alojamiento) con límite por plan
+-- ---------------------------------------------------------------------
+create table public.establishment_photos (
+  id uuid primary key default gen_random_uuid(),
+  establishment_id uuid not null references public.establishments(id) on delete cascade,
+  path text not null unique check (path ~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]{1,120}$'),
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index on public.establishment_photos (establishment_id, sort);
+
+create or replace function public.puede_subir_foto(p_est text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare v_est uuid; v_org uuid; v_max int; v_n int;
+begin
+  if p_est !~ '^[0-9a-f-]{36}$' then return false; end if;
+  v_est := p_est::uuid;
+  v_org := est_org(v_est);
+  if v_org is null or not is_member(v_org) or not org_has_feature(v_org, 'fotos') then return false; end if;
+  v_max := (effective_plan(v_org)).max_photos;
+  if v_max is null then return true; end if;
+  select count(*) into v_n from establishment_photos where establishment_id = v_est;
+  return v_n < v_max;
+end $$;
+
+alter table public.establishment_photos enable row level security;
+create policy publicas on public.establishment_photos for select using (
+  exists (select 1 from establishments e where e.id = establishment_id and e.status = 'publicado' and e.deleted_at is null));
+create policy equipo on public.establishment_photos for select using (is_member(est_org(establishment_id)) or is_admin());
+create policy subir on public.establishment_photos for insert with check (
+  puede_subir_foto(establishment_id::text) and split_part(path, '/', 1) = establishment_id::text);
+create policy ordenar on public.establishment_photos for update using (is_member(est_org(establishment_id)))
+  with check (is_member(est_org(establishment_id)));
+create policy borrar on public.establishment_photos for delete using (is_member(est_org(establishment_id)) or is_admin());
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fotos', 'fotos', true, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+
+create policy "anda fotos subir" on storage.objects for insert to authenticated
+  with check (bucket_id = 'fotos' and public.puede_subir_foto((storage.foldername(name))[1]));
+create policy "anda fotos borrar" on storage.objects for delete to authenticated
+  using (bucket_id = 'fotos' and (storage.foldername(name))[1] ~ '^[0-9a-f-]{36}$'
+         and public.is_member(public.est_org(((storage.foldername(name))[1])::uuid)));
+
+-- ---------------------------------------------------------------------
+-- Opiniones verificadas: solo de huéspedes con estadía terminada; el alojamiento responde
+-- ---------------------------------------------------------------------
+create table public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  establishment_id uuid not null references public.establishments(id) on delete cascade,
+  reservation_id uuid not null unique references public.reservations(id) on delete cascade,
+  traveler_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null check (char_length(author_name) between 1 and 60),
+  rating smallint not null check (rating between 1 and 5),
+  comment text check (char_length(comment) <= 1500),
+  response text check (char_length(response) <= 1500),
+  responded_at timestamptz,
+  status text not null default 'publicada' check (status in ('publicada','oculta')),
+  created_at timestamptz not null default now()
+);
+create index on public.reviews (establishment_id, created_at desc);
+alter table public.reviews enable row level security;
+create policy publicas on public.reviews for select using (status = 'publicada');
+create policy equipo on public.reviews for select using (is_member(est_org(establishment_id)) or is_admin());
+create policy admin on public.reviews for update using (is_admin()) with check (is_admin());
+
+create or replace function public.dejar_opinion(p_code text, p_rating int, p_comment text) returns void
+language plpgsql security definer set search_path = public as $$
+declare r reservations; v_nombre text;
+begin
+  select * into r from reservations where code = p_code and traveler_id = auth.uid();
+  if not found then raise exception 'No encontramos esa reserva en tu cuenta.' using errcode = 'P0001'; end if;
+  if not (r.status = 'finalizada' or (r.status in ('confirmada','parcialmente_pagada','pagada','check_in')
+          and r.check_out <= (now() at time zone 'America/Argentina/Buenos_Aires')::date)) then
+    raise exception 'Podés opinar cuando termine tu estadía.' using errcode = 'P0001'; end if;
+  if p_rating not between 1 and 5 then raise exception 'Elegí de 1 a 5 estrellas.' using errcode = 'P0001'; end if;
+  if exists (select 1 from reviews where reservation_id = r.id) then
+    raise exception 'Ya dejaste tu opinión sobre esta estadía.' using errcode = 'P0001'; end if;
+  select coalesce(nullif(split_part(trim(full_name), ' ', 1), ''), 'Huésped') into v_nombre from profiles where id = auth.uid();
+  insert into reviews (establishment_id, reservation_id, traveler_id, author_name, rating, comment)
+  values (r.establishment_id, r.id, auth.uid(), left(coalesce(v_nombre, 'Huésped'), 60), p_rating, nullif(left(trim(p_comment), 1500), ''));
+end $$;
+
+create or replace function public.responder_opinion(p_id uuid, p_texto text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_org uuid;
+begin
+  select est_org(establishment_id) into v_org from reviews where id = p_id;
+  if v_org is null or not is_member(v_org) then raise exception 'No tenés permiso para responder esta opinión.' using errcode = 'P0001'; end if;
+  if not org_has_feature(v_org, 'responder_resenas') then
+    raise exception 'Responder opiniones está incluido desde el plan Reservá.' using errcode = 'P0001'; end if;
+  update reviews set response = nullif(left(trim(p_texto), 1500), ''), responded_at = now() where id = p_id;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Reclamos de perfiles informativos
+-- ---------------------------------------------------------------------
+create table public.property_claims (
+  id uuid primary key default gen_random_uuid(),
+  establishment_id uuid not null references public.establishments(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  role text not null check (role in ('propietario','administrador','gerente','otro')),
+  phone text not null check (phone ~ '^[0-9+ ()-]{6,25}$'),
+  message text check (char_length(message) <= 1000),
+  status text not null default 'pendiente' check (status in ('pendiente','aprobado','rechazado')),
+  created_at timestamptz not null default now(),
+  resolved_at timestamptz
+);
+create unique index on public.property_claims (establishment_id, user_id) where status = 'pendiente';
+alter table public.property_claims enable row level security;
+create policy propios on public.property_claims for select using (user_id = auth.uid() or is_admin());
+create policy reclamar on public.property_claims for insert with check (
+  user_id = auth.uid() and exists (select 1 from establishments e where e.id = establishment_id and not e.claimed));
+create policy admin on public.property_claims for update using (is_admin()) with check (is_admin());
+
+-- El admin aprueba: el alojamiento pasa a la cuenta de quien lo reclamó, con plan gratis
+create or replace function public.aprobar_reclamo(p_claim uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare c property_claims; v_org uuid; v_nombre text;
+begin
+  if not is_admin() then raise exception 'Solo la administración de ANDÁ puede aprobar reclamos.' using errcode = 'P0001'; end if;
+  select * into c from property_claims where id = p_claim and status = 'pendiente';
+  if not found then raise exception 'El reclamo no existe o ya fue resuelto.' using errcode = 'P0001'; end if;
+  select org_id into v_org from organization_members where user_id = c.user_id order by created_at limit 1;
+  if v_org is null then
+    select name into v_nombre from establishments where id = c.establishment_id;
+    insert into organizations (name) values (v_nombre) returning id into v_org;
+    insert into organization_members (org_id, user_id, role) values (v_org, c.user_id, 'owner');
+    insert into subscriptions (org_id, plan_code, status) values (v_org, 'aparece', 'activa');
+    update profiles set account_type = 'alojamiento' where id = c.user_id;
+  end if;
+  update establishments set org_id = v_org, claimed = true, source = coalesce(source, '') || ' · reclamado' where id = c.establishment_id;
+  update property_claims set status = 'aprobado', resolved_at = now() where id = p_claim;
+  update property_claims set status = 'rechazado', resolved_at = now() where establishment_id = c.establishment_id and status = 'pendiente';
+  return (select slug from establishments where id = c.establishment_id);
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Funciones públicas actualizadas (fotos, opiniones, perfiles informativos)
+-- ---------------------------------------------------------------------
+drop function public.buscar_alojamientos(smallint, text, text, int, int, int);
+create function public.buscar_alojamientos(
+  p_provincia smallint default null, p_ciudad text default null, p_tipo text default null,
+  p_huespedes int default null, p_limite int default 24, p_desde int default 0)
+returns table (slug text, name text, type_name text, province text, city text, resumen text,
+               cover_url text, foto text, desde_ars numeric, whatsapp boolean, reserva_online boolean,
+               destacado boolean, informativo boolean, puntaje numeric, opiniones int)
+language sql stable security definer set search_path = public as $$
+  select e.slug, e.name, t.name, p.name, e.city, left(e.description, 180), e.cover_url,
+         (select f.path from establishment_photos f where f.establishment_id = e.id order by f.sort, f.created_at limit 1),
+         (select min(r.base_price_ars) from rooms r where r.establishment_id = e.id and r.active
+            and (p_huespedes is null or r.capacity >= p_huespedes)),
+         org_has_feature(e.org_id, 'whatsapp') and e.whatsapp is not null,
+         org_has_feature(e.org_id, 'reservas_online'),
+         org_has_feature(e.org_id, 'destacado'),
+         not e.claimed,
+         (select round(avg(v.rating)::numeric, 1) from reviews v where v.establishment_id = e.id and v.status = 'publicada'),
+         (select count(*)::int from reviews v where v.establishment_id = e.id and v.status = 'publicada')
+  from establishments e
+  left join establishment_types t on t.code = e.type_code
+  left join provinces p on p.id = e.province_id
+  where e.status = 'publicado' and e.deleted_at is null
+    and (p_provincia is null or e.province_id = p_provincia)
+    and (p_ciudad is null or extensions.unaccent(lower(e.city)) like '%' || extensions.unaccent(lower(p_ciudad)) || '%')
+    and (p_tipo is null or e.type_code = p_tipo)
+    and (p_huespedes is null or exists (select 1 from rooms r where r.establishment_id = e.id and r.active and r.capacity >= p_huespedes)
+         or not exists (select 1 from rooms r where r.establishment_id = e.id))
+  order by org_has_feature(e.org_id, 'destacado') desc, e.claimed desc, e.updated_at desc
+  limit least(greatest(p_limite, 1), 48) offset greatest(p_desde, 0)
+$$;
+
+create or replace function public.ficha_publica(p_slug text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare e establishments; v jsonb; v_wa boolean; v_ct boolean;
+begin
+  select * into e from establishments where slug = p_slug and status = 'publicado' and deleted_at is null;
+  if not found then return null; end if;
+  v_wa := org_has_feature(e.org_id, 'whatsapp');
+  v_ct := org_has_feature(e.org_id, 'contacto');
+  select jsonb_build_object(
+    'id', e.id, 'slug', e.slug, 'name', e.name, 'description', e.description, 'city', e.city, 'address', e.address,
+    'lat', e.lat, 'lng', e.lng, 'cover_url', e.cover_url, 'amenities', e.amenities, 'policies', e.policies,
+    'check_in_time', e.check_in_time, 'check_out_time', e.check_out_time,
+    'type_name', (select name from establishment_types where code = e.type_code),
+    'province', (select name from provinces where id = e.province_id),
+    'whatsapp', case when v_wa then e.whatsapp end,
+    'phone', case when v_ct then e.phone end,
+    'email', case when v_ct then e.email end,
+    'website', case when v_ct then e.website end,
+    'informativo', not e.claimed,
+    'source_url', case when not e.claimed then e.source_url end,
+    'reserva_online', org_has_feature(e.org_id, 'reservas_online'),
+    'puntaje', (select round(avg(v.rating)::numeric, 1) from reviews v where v.establishment_id = e.id and v.status = 'publicada'),
+    'opiniones', (select count(*) from reviews v where v.establishment_id = e.id and v.status = 'publicada'),
+    'photos', coalesce((select jsonb_agg(f.path order by f.sort, f.created_at) from establishment_photos f where f.establishment_id = e.id), '[]'::jsonb),
+    'reviews', coalesce((select jsonb_agg(jsonb_build_object('author', v.author_name, 'rating', v.rating, 'comment', v.comment,
+                 'response', v.response, 'date', v.created_at::date) order by v.created_at desc)
+               from (select * from reviews where establishment_id = e.id and status = 'publicada' order by created_at desc limit 30) v), '[]'::jsonb),
+    'rooms', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'name', r.name, 'capacity', r.capacity,
+                 'beds', r.beds, 'description', r.description, 'price', r.base_price_ars) order by r.base_price_ars nulls last, r.name)
+               from rooms r where r.establishment_id = e.id and r.active), '[]'::jsonb)
+  ) into v;
+  return v;
+end $$;
+
+grant execute on function public.buscar_alojamientos, public.ficha_publica to anon, authenticated;
+grant execute on function public.dejar_opinion, public.responder_opinion, public.puede_subir_foto to authenticated;

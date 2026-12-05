@@ -5,6 +5,7 @@ export type Plan = {
   name: string
   tagline: string | null
   usd_price: number
+  ars_price: number | null
   max_establishments: number
   max_photos: number | null
   max_videos: number | null
@@ -43,3 +44,7 @@ export async function getTipos(sb: SupabaseClient) {
 
 /** Primer plan (el más barato) que incluye una función. Sale de la base, no está escrito a mano. */
 export const planQueIncluye = (planes: Plan[], funcion: string) => planes.find((p) => p.features.includes(funcion)) ?? null
+
+/** Precio mensual en pesos: fijo si está cargado; si no, el de referencia en dólares por el cambio. */
+export const precioArs = (p: Plan, cambio?: Cambio) =>
+  p.ars_price != null ? Number(p.ars_price) : cambio ? Math.round(Number(p.usd_price) * cambio.ars_per_usd) : 0
