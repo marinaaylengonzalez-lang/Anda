@@ -1,0 +1,47 @@
+import Formulario from '@/components/Formulario'
+import Planes from '@/components/Planes'
+import { contextoNegocio } from '@/lib/negocio'
+import { getCambio, getPlanes } from '@/lib/datos'
+import { fechaLarga, usd } from '@/lib/formato'
+import { pedirPlan } from '../acciones'
+
+const ESTADO: Record<string, string> = { activa: 'Activa', pendiente_pago: 'Pago pendiente', vencida: 'Vencida', cancelada: 'Cancelada' }
+
+export default async function MiPlan() {
+  const { sb, est, plan, establecimientos } = await contextoNegocio()
+  if (!est) return null
+  const [planes, cambio, { data: sus }, { data: pedidos }] = await Promise.all([
+    getPlanes(sb), getCambio(sb),
+    sb.from('subscriptions').select('plan_code, status, current_period_end, grace_days').eq('org_id', est.org_id).maybeSingle(),
+    sb.from('plan_requests').select('plan_code, status, created_at').eq('org_id', est.org_id).order('created_at', { ascending: false }).limit(5),
+  ])
+  const usados = establecimientos.filter((e) => e.org_id === est.org_id).length
+  const otros = planes.filter((p) => p.code !== plan?.code)
+
+  return (
+    <>
+      <header><div><h1>Mi plan</h1><p style={{ margin: '.4em 0 0' }}>Comisión por reserva: <strong>$0</strong> en todos los planes.</p></div></header>
+      <div className="kpis">
+        <div className="kpi"><span>Plan vigente</span><strong>{plan?.name}</strong></div>
+        <div className="kpi"><span>Precio</span><strong>{plan ? usd(plan.usd_price) : '—'}</strong></div>
+        <div className="kpi"><span>Estado</span><strong>{sus ? ESTADO[sus.status] : 'Activa'}</strong></div>
+        <div className="kpi"><span>Alojamientos</span><strong>{usados} de {plan?.max_establishments ?? 1}</strong></div>
+      </div>
+      {sus?.current_period_end && <p style={{ margin: 0 }}>Período pago hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Si no se renueva, tenés {sus.grace_days} días de gracia; después se pausan las funciones pagas y tus datos quedan guardados.</p>}
+      {sus && sus.plan_code !== plan?.code && <p className="aviso info">Tu suscripción al plan pago venció: por ahora funcionás con el plan {plan?.name}. Renovala para recuperar todas las funciones. Tus datos están intactos.</p>}
+
+      <section className="tarjeta">
+        <h2 className="subtitulo" style={{ fontSize: 22, marginBottom: 8 }}>Cambiar de plan</h2>
+        <p style={{ marginTop: 0 }}>El pago online con Mercado Pago se habilita en la próxima etapa. Mientras tanto, pedí el plan que querés y te contactamos para activarlo y coordinar el pago en pesos.</p>
+        <Formulario accion={pedirPlan} boton="Pedir este plan">
+          <div className="fila">
+            <label>Plan<select name="plan" required defaultValue="">{[<option key="" value="" disabled>Elegí</option>, ...otros.map((p) => <option key={p.code} value={p.code}>{p.name} · {usd(p.usd_price)}</option>)]}</select></label>
+            <label>Comentario (opcional)<input name="notes" maxLength={500} placeholder="Mejor horario para llamarte, dudas…" /></label>
+          </div>
+        </Formulario>
+        {(pedidos ?? []).length > 0 && <ul className="chica">{(pedidos ?? []).map((p, i) => <li key={i}>{fechaLarga(p.created_at.slice(0, 10))}: pediste {planes.find((x) => x.code === p.plan_code)?.name} · {p.status}</li>)}</ul>}
+      </section>
+      <Planes planes={planes} cambio={cambio} actual={plan?.code} />
+    </>
+  )
+}

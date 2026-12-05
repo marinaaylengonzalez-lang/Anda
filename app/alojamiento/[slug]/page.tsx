@@ -1,0 +1,155 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import Encabezado from '@/components/Encabezado'
+import Pie from '@/components/Pie'
+import Formulario from '@/components/Formulario'
+import { Paisaje } from '@/components/Dibujos'
+import { supabaseServidor } from '@/lib/supabase'
+import { ars, enlaceWhatsApp, esFecha, fechaLarga, hoyAR, sumarDias } from '@/lib/formato'
+import { solicitarReserva } from './acciones'
+
+type Habitacion = { id: string; name: string; capacity: number; beds: string | null; description: string | null; price: number | null }
+type Ficha = {
+  slug: string; name: string; description: string | null; city: string | null; address: string | null; province: string | null
+  type_name: string | null; cover_url: string | null; amenities: string[]; policies: string | null
+  check_in_time: string | null; check_out_time: string | null; lat: number | null; lng: number | null
+  whatsapp: string | null; phone: string | null; email: string | null; website: string | null
+  reserva_online: boolean; rooms: Habitacion[]
+}
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }
+
+async function cargar(slug: string) {
+  if (!/^[a-z0-9-]{3,90}$/.test(slug)) return null
+  const sb = await supabaseServidor()
+  const { data } = await sb.rpc('ficha_publica', { p_slug: slug })
+  return { sb, ficha: data as Ficha | null }
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params
+  const r = await cargar(slug)
+  if (!r?.ficha) return { title: 'Alojamiento no encontrado' }
+  const f = r.ficha
+  const lugar = [f.city, f.province].filter(Boolean).join(', ')
+  return {
+    title: `${f.name}${lugar ? ` · ${lugar}` : ''}`,
+    description: (f.description ?? `${f.type_name ?? 'Alojamiento'} en ${lugar}. Reservá directo, sin comisiones.`).slice(0, 160),
+    alternates: { canonical: `/alojamiento/${f.slug}` },
+    openGraph: { title: f.name, images: f.cover_url ? [f.cover_url] : undefined },
+  }
+}
+
+export default async function FichaAlojamiento({ params, searchParams }: Props) {
+  const { slug } = await params
+  const sp = await searchParams
+  const r = await cargar(slug)
+  if (!r?.ficha) notFound()
+  const f = r.ficha
+  const { data: auth } = await r.sb.auth.getUser()
+  const hoy = hoyAR()
+  const entrada = esFecha(sp.entrada) && sp.entrada >= hoy ? sp.entrada : ''
+  const salida = esFecha(sp.salida) && entrada && sp.salida > entrada ? sp.salida : ''
+  const huespedes = Math.min(Math.max(Number(sp.huespedes) || 2, 1), 30)
+  const lugar = [f.city, f.province].filter(Boolean).join(', ')
+
+  const mensaje = `Hola, vi ${f.name} en ANDÁ y quería consultar disponibilidad` +
+    (entrada && salida ? ` del ${fechaLarga(entrada)} al ${fechaLarga(salida)}` : '') + ` para ${huespedes} ${huespedes === 1 ? 'persona' : 'personas'}.`
+  const sitio = process.env.NEXT_PUBLIC_SITE_URL || ''
+  const jsonLd = {
+    '@context': 'https://schema.org', '@type': 'LodgingBusiness', name: f.name, description: f.description ?? undefined,
+    url: `${sitio}/alojamiento/${f.slug}`, image: f.cover_url ?? undefined,
+    address: { '@type': 'PostalAddress', streetAddress: f.address ?? undefined, addressLocality: f.city ?? undefined, addressRegion: f.province ?? undefined, addressCountry: 'AR' },
+    geo: f.lat && f.lng ? { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } : undefined,
+    telephone: f.phone ?? undefined, amenityFeature: f.amenities.map((a) => ({ '@type': 'LocationFeatureSpecification', name: a, value: true })),
+  }
+
+  return (
+    <>
+      <Encabezado />
+      <main className="banda" style={{ paddingTop: 24 }}>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+        <article className="ancho" style={{ display: 'grid', gap: 28 }}>
+          <nav className="chica" aria-label="Ruta"><Link href="/alojamientos">Alojamientos</Link>{f.province && <> · {f.province}</>}{f.city && <> · {f.city}</>}</nav>
+          <header className="dos">
+            <div>
+              <p className="chica" style={{ margin: 0 }}>{f.type_name}</p>
+              <h1 className="titulo">{f.name}</h1>
+              <p style={{ margin: '.5em 0 0' }}>{[f.address, lugar].filter(Boolean).join(' · ')}</p>
+            </div>
+            {f.cover_url
+              ? <img src={f.cover_url} alt={`Foto de ${f.name}`} style={{ width: '100%', borderRadius: 'var(--radio)', aspectRatio: '16/10', objectFit: 'cover' }} />
+              : <Paisaje semilla={f.slug} className="foto" />}
+          </header>
+
+          <div className="dos">
+            <section style={{ display: 'grid', gap: 20 }}>
+              {f.description && <div><h2 className="subtitulo">Sobre el alojamiento</h2><p style={{ whiteSpace: 'pre-line' }}>{f.description}</p></div>}
+              {f.amenities.length > 0 && <div><h2 className="subtitulo">Servicios</h2><ul className="sellos" style={{ listStyle: 'none', padding: 0 }}>{f.amenities.map((a) => <li key={a} className="sello dir">{a}</li>)}</ul></div>}
+              {(f.check_in_time || f.check_out_time) && <p><strong>Horarios:</strong> {f.check_in_time && `entrada desde las ${f.check_in_time.slice(0, 5)}`}{f.check_in_time && f.check_out_time && ' · '}{f.check_out_time && `salida hasta las ${f.check_out_time.slice(0, 5)}`}</p>}
+              {f.policies && <div><h2 className="subtitulo">Políticas</h2><p style={{ whiteSpace: 'pre-line' }}>{f.policies}</p></div>}
+              {f.rooms.length > 0 && (
+                <div><h2 className="subtitulo">Habitaciones</h2>
+                  <div className="tabla" style={{ marginTop: 12 }}><table>
+                    <thead><tr><th>Habitación</th><th>Capacidad</th><th className="num">Por noche</th></tr></thead>
+                    <tbody>{f.rooms.map((h) => (
+                      <tr key={h.id}><td><strong>{h.name}</strong>{h.beds && <><br /><span className="chica">{h.beds}</span></>}</td><td>{h.capacity} {h.capacity === 1 ? 'persona' : 'personas'}</td><td className="num">{h.price != null ? ars(h.price) : 'Consultar'}</td></tr>
+                    ))}</tbody>
+                  </table></div>
+                </div>
+              )}
+              {f.lat && f.lng && <p><a href={`https://www.google.com/maps/search/?api=1&query=${f.lat},${f.lng}`} target="_blank" rel="noopener noreferrer">Ver ubicación en el mapa</a></p>}
+            </section>
+
+            <aside style={{ display: 'grid', gap: 16, position: 'sticky', top: 90 }}>
+              <div className="tarjeta" style={{ display: 'grid', gap: 12 }}>
+                <h2 className="subtitulo">Contactá directo</h2>
+                {f.whatsapp ? (
+                  <a className="btn" style={{ background: '#25D366', color: '#0B3B1F' }} href={enlaceWhatsApp(f.whatsapp, mensaje)} target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
+                ) : <p className="aviso info">Este alojamiento todavía no tiene contacto directo en ANDÁ.</p>}
+                {f.phone && <p style={{ margin: 0 }}>Teléfono: <a href={`tel:${f.phone.replace(/[^0-9+]/g, '')}`}>{f.phone}</a></p>}
+                {f.email && <p style={{ margin: 0 }}>Email: <a href={`mailto:${f.email}`}>{f.email}</a></p>}
+                {f.website && <p style={{ margin: 0 }}><a href={f.website} target="_blank" rel="noopener noreferrer nofollow">Sitio web del alojamiento</a></p>}
+                <p className="chica" style={{ margin: 0 }}>ANDÁ no cobra comisión: lo que pagás va completo al alojamiento.</p>
+              </div>
+
+              {f.reserva_online && f.rooms.length > 0 && (
+                <div className="tarjeta">
+                  <h2 className="subtitulo" style={{ marginBottom: 12 }}>Pedí tu reserva</h2>
+                  {auth.user ? (
+                    <Formulario accion={solicitarReserva} boton="Enviar solicitud de reserva">
+                      <input type="hidden" name="slug" value={f.slug} />
+                      <label>Habitación<select name="habitacion" required defaultValue="">
+                        <option value="" disabled>Elegí una</option>
+                        {f.rooms.map((h) => <option key={h.id} value={h.id}>{h.name} · hasta {h.capacity}{h.price != null ? ` · ${ars(h.price)} por noche` : ''}</option>)}
+                      </select></label>
+                      <div className="fila">
+                        <label>Entrada<input type="date" name="entrada" required min={hoy} defaultValue={entrada} /></label>
+                        <label>Salida<input type="date" name="salida" required min={sumarDias(hoy, 1)} defaultValue={salida} /></label>
+                      </div>
+                      <div className="fila">
+                        <label>Adultos<input type="number" name="adultos" required min={1} max={30} defaultValue={huespedes} /></label>
+                        <label>Niños<input type="number" name="ninos" min={0} max={30} defaultValue={0} /></label>
+                      </div>
+                      <label>Nombre y apellido<input name="nombre" required minLength={2} maxLength={120} autoComplete="name" /></label>
+                      <label>Teléfono<input name="telefono" type="tel" maxLength={25} autoComplete="tel" pattern="[0-9+ ()\-]{6,25}" /></label>
+                      <label>Comentarios para el alojamiento<textarea name="notas" maxLength={1000} /></label>
+                      <label className="check"><input type="checkbox" name="acepto" value="si" required /> Acepto las políticas del alojamiento. La reserva queda firme cuando el alojamiento la confirma.</label>
+                    </Formulario>
+                  ) : (
+                    <div style={{ display: 'grid', gap: 10 }}>
+                      <p style={{ margin: 0 }}>Ingresá a tu cuenta para pedir la reserva. Es gratis y te avisa cuando el alojamiento la confirma.</p>
+                      <Link className="btn oscuro" href={`/login?volver=${encodeURIComponent(`/alojamiento/${f.slug}`)}`}>Ingresar para reservar</Link>
+                      <Link className="chica" href="/registro">No tengo cuenta: crear una</Link>
+                    </div>
+                  )}
+                </div>
+              )}
+            </aside>
+          </div>
+        </article>
+      </main>
+      <Pie />
+    </>
+  )
+}

@@ -1,0 +1,47 @@
+const ZONA = 'America/Argentina/Buenos_Aires'
+
+const fmtArs = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
+const fmtFecha = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const fmtFechaLarga = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+export const ars = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : fmtArs.format(Number(n)))
+export const usd = (n: number | string) => (Number(n) === 0 ? 'Gratis' : `USD ${Number(n).toLocaleString('es-AR')}`)
+/** Convierte USD a pesos con la cotización cargada, redondeado a centenas. */
+export const enPesos = (usdMonto: number | string, cambio: number | null | undefined) =>
+  cambio ? ars(Math.round((Number(usdMonto) * cambio) / 100) * 100) : null
+
+/** Fechas tipo date (YYYY-MM-DD) se muestran sin correrse de día. */
+export const fecha = (d: string) => fmtFecha.format(new Date(d + 'T00:00:00Z'))
+export const fechaLarga = (d: string) => fmtFechaLarga.format(new Date(d + 'T00:00:00Z'))
+
+/** Hoy en Argentina, como YYYY-MM-DD. */
+export const hoyAR = () => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date())
+
+export const sumarDias = (d: string, n: number) => {
+  const f = new Date(d + 'T00:00:00Z')
+  f.setUTCDate(f.getUTCDate() + n)
+  return f.toISOString().slice(0, 10)
+}
+
+export const noches = (desde: string, hasta: string) =>
+  Math.round((Date.parse(hasta + 'T00:00:00Z') - Date.parse(desde + 'T00:00:00Z')) / 864e5)
+
+export const esFecha = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v))
+
+/** Lee un campo de texto de un formulario, recortado y con largo máximo. */
+export const campo = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim().slice(0, max)
+
+export const ESTADOS: Record<string, string> = {
+  pendiente: 'Pendiente',
+  sena_pendiente: 'Seña pendiente',
+  confirmada: 'Confirmada',
+  parcialmente_pagada: 'Parcialmente pagada',
+  pagada: 'Pagada',
+  check_in: 'Check-in realizado',
+  finalizada: 'Finalizada',
+  cancelada: 'Cancelada',
+}
+
+/** Arma el enlace oficial de WhatsApp con el mensaje precargado. */
+export const enlaceWhatsApp = (numero: string, texto: string) =>
+  `https://wa.me/${numero.replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`
