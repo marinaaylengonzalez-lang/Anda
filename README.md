@@ -1,4 +1,4 @@
-# ANDÁ · v0.1.0
+# ANDÁ · v0.1.1
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo (en USD, cobrado en pesos) y **no pagan comisión por reserva**.
 
