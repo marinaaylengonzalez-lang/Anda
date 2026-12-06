@@ -1,4 +1,4 @@
--- ANDÁ · Datos de Cabañas El Manantial de Iguazú · v1.0
+-- ANDÁ · Datos de Cabañas El Manantial de Iguazú · v1.1 (correr después de 004)
 -- Fuente: datos que dio el complejo para su web (actualizados al 19/11/2026).
 
 -- 1) Ficha completa y publicada
@@ -6,7 +6,7 @@ update public.establishments set
   type_code = 'cabana', province_id = 14, city = 'Puerto Iguazú',
   address = 'Montecarlo 38', postal_code = '3370',
   whatsapp = '5493757548838', phone = '+54 9 3757 548838',
-  check_in_time = '14:00', check_out_time = '11:00',
+  check_in_time = '14:00', check_out_time = '11:00', kids_free_under = 6,
   amenities = array['Wi-Fi','Piscina','Estacionamiento','Aire acondicionado','Cocina','Parrilla','Ropa de cama','Toallas','TV','Jardín','Quincho','Juegos para niños'],
   policies = $p$Check-in desde las 14:00 y check-out hasta las 11:00.
 La reserva se confirma con una seña.
@@ -23,25 +23,34 @@ Hay tres tipos de cabañas, de ladrillo visto y techo verde:
 • Deluxe, para 4 o 5 personas: dos habitaciones y sala con aire frío/calor, cocina y horno eléctricos, parrilla propia y cochera techada privada.
 
 Todas tienen ropa de cama, wifi, TV, heladera, vajilla completa, pava eléctrica, agua fría y caliente, y estacionamiento gratis frente a la cabaña. Los menores de 6 años no pagan.$d$,
-  status = 'publicado'
+  cover_url = null, status = 'publicado'
 where name ilike 'Cabañas El Manantial%' and deleted_at is null;
 
--- 2) Plan Reservá para el cliente (fotos, WhatsApp, gestor de reservas y opiniones). Cambiá el plazo si querés.
-update public.subscriptions set plan_code = 'reserva', status = 'activa', current_period_end = now() + interval '30 days'
+-- 2) Plan Reservá en modo prueba por 30 días (fotos, WhatsApp, gestor de reservas y opiniones). Al vencer vuelve solo al plan gratis.
+update public.subscriptions set plan_code = 'reserva', status = 'prueba', current_period_end = now() + interval '30 days'
 where org_id = (select org_id from public.establishments where name ilike 'Cabañas El Manantial%' and deleted_at is null limit 1);
 
--- 3) Tipos de cabaña con precio desde (tarifas a partir del 16/12)
-insert into public.rooms (establishment_id, name, capacity, beds, description, base_price_ars)
-select e.id, r.nombre, r.cap, r.camas, r.texto, r.precio
+-- 3) Tipos de cabaña: precio por noche hasta N personas + adicional por persona (tarifas a partir del 16/12)
+insert into public.rooms (establishment_id, name, capacity, beds, description, base_price_ars, price_mode, included_guests, extra_person_ars)
+select e.id, r.nombre, r.cap, r.camas, r.texto, r.precio, 'base_extra', r.incl, r.extra
 from public.establishments e,
 (values
-  ('Cabaña monoambiente', 3, null, 'Para 2 o 3 personas. Cocina a gas, horno eléctrico y aire acondicionado. $70.000 por noche para 2 personas y $75.000 para 3.', 70000),
-  ('Cabaña familiar', 6, 'Dos plantas, dos habitaciones', 'Para 3 a 6 personas, en dos plantas. Cocina y horno a gas, aire frío/calor en la sala y en la habitación de arriba, ventilador en la de abajo. Por noche: $90.000 (3 personas), $100.000 (4), $110.000 (5) y $120.000 (6).', 90000),
-  ('Cabaña deluxe', 5, 'Dos habitaciones', 'Para 4 o 5 personas. Dos habitaciones y sala con aire frío/calor, cocina y horno eléctricos, parrilla propia y cochera techada privada. Por noche: $120.000 (4 personas) y $130.000 (5).', 120000)
-) as r(nombre, cap, camas, texto, precio)
+  ('Cabaña monoambiente', 3, null, 'Para 2 o 3 personas. Cocina a gas, horno eléctrico y aire acondicionado.', 70000, 2, 5000),
+  ('Cabaña familiar', 6, 'Dos plantas, dos habitaciones', 'Para 3 a 6 personas, en dos plantas. Cocina y horno a gas, aire frío/calor en la sala y en la habitación de arriba, ventilador en la de abajo.', 90000, 3, 10000),
+  ('Cabaña deluxe', 5, 'Dos habitaciones', 'Para 4 o 5 personas. Dos habitaciones y sala con aire frío/calor, cocina y horno eléctricos, parrilla propia y cochera techada privada.', 120000, 4, 10000)
+) as r(nombre, cap, camas, texto, precio, incl, extra)
 where e.name ilike 'Cabañas El Manantial%' and e.deleted_at is null
   and not exists (select 1 from public.rooms x where x.establishment_id = e.id and x.name = r.nombre);
 
--- Control: tiene que mostrar la ficha publicada, el plan y 3 cabañas
-select e.slug, e.status, (effective_plan(e.org_id)).name as plan, (select count(*) from rooms where establishment_id = e.id) as cabanas
-from public.establishments e where e.name ilike 'Cabañas El Manantial%';
+-- Si las cabañas ya estaban cargadas, les pone el precio por cantidad de personas
+update public.rooms r set price_mode = 'base_extra', included_guests = v.incl, extra_person_ars = v.extra, base_price_ars = v.precio
+from public.establishments e,
+(values ('Cabaña monoambiente', 70000, 2, 5000), ('Cabaña familiar', 90000, 3, 10000), ('Cabaña deluxe', 120000, 4, 10000)) as v(nombre, precio, incl, extra)
+where r.establishment_id = e.id and e.name ilike 'Cabañas El Manantial%' and r.name = v.nombre;
+
+-- Control: ficha publicada, plan Reservá y precios por cantidad de personas (1 noche)
+select r.name, precio_estadia(r.id, current_date, current_date + 1, 2, 0) as "2 pers", precio_estadia(r.id, current_date, current_date + 1, 3, 0) as "3 pers",
+       precio_estadia(r.id, current_date, current_date + 1, 4, 0) as "4 pers", precio_estadia(r.id, current_date, current_date + 1, 5, 1) as "5 + 1 niño",
+       (effective_plan(e.org_id)).name as plan, e.status
+from public.rooms r join public.establishments e on e.id = r.establishment_id
+where e.name ilike 'Cabañas El Manantial%' order by r.base_price_ars;

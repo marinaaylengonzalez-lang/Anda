@@ -63,10 +63,12 @@ export async function guardarAlojamiento(_: Estado, fd: FormData): Promise<Estad
   const web = campo(fd, 'website', 200)
   const portada = campo(fd, 'cover_url', 500)
   const lat = num(fd, 'lat'), lng = num(fd, 'lng')
+  const ninosGratis = num(fd, 'kids_free_under')
+  if (ninosGratis != null && (!Number.isInteger(ninosGratis) || ninosGratis < 1 || ninosGratis > 17)) return { error: 'La edad de niños sin cargo va de 1 a 17 años.' }
   if (campo(fd, 'name', 120).length < 2) return { error: 'El nombre tiene que tener al menos 2 letras.' }
   if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) return { error: 'Revisá el WhatsApp: con código de país y área, solo números. Ej.: 5493757123456.' }
   if (web && !/^https?:\/\//i.test(web)) return { error: 'El sitio web tiene que empezar con https://' }
-  if (portada && !/^https:\/\//i.test(portada)) return { error: 'La foto de portada tiene que ser un enlace https://' }
+  if (portada && !/^https:\/\/[^/]+\/.+/i.test(portada)) return { error: 'La foto de portada tiene que ser el enlace directo a una imagen (https://…/foto.jpg), no a una página web. Si tu plan incluye fotos, subilas desde Fotos.' }
   if ((lat != null && (isNaN(lat) || lat < -90 || lat > 90)) || (lng != null && (isNaN(lng) || lng < -180 || lng > 180))) return { error: 'Revisá las coordenadas del mapa.' }
   const { error } = await sb.from('establishments').update({
     name: campo(fd, 'name', 120), type_code: campo(fd, 'type_code', 40) || null,
@@ -75,7 +77,7 @@ export async function guardarAlojamiento(_: Estado, fd: FormData): Promise<Estad
     lat, lng, description: campo(fd, 'description', 5000) || null, policies: campo(fd, 'policies', 4000) || null,
     whatsapp: whatsapp || null, phone: campo(fd, 'phone', 25) || null, email: campo(fd, 'email', 160).toLowerCase() || null,
     website: web || null, cover_url: portada || null,
-    check_in_time: campo(fd, 'check_in_time', 5) || null, check_out_time: campo(fd, 'check_out_time', 5) || null,
+    check_in_time: campo(fd, 'check_in_time', 5) || null, check_out_time: campo(fd, 'check_out_time', 5) || null, kids_free_under: ninosGratis,
     amenities: fd.getAll('amenities').map(String).filter((a) => a.length <= 40).slice(0, 40),
   }).eq('id', est.id)
   if (error) return { error: mensajeError(error) }
@@ -108,12 +110,20 @@ export async function guardarHabitacion(_: Estado, fd: FormData): Promise<Estado
   const id = campo(fd, 'id', 40)
   const capacidad = Number(fd.get('capacity'))
   const precio = num(fd, 'base_price_ars')
+  const modo = campo(fd, 'price_mode', 20) || 'habitacion'
+  const incluidas = num(fd, 'included_guests'), extra = num(fd, 'extra_person_ars')
   if (campo(fd, 'name', 80).length < 1) return { error: 'Poné un nombre a la habitación.' }
   if (!Number.isInteger(capacidad) || capacidad < 1 || capacidad > 30) return { error: 'La capacidad va de 1 a 30 personas.' }
   if (precio != null && (isNaN(precio) || precio < 0)) return { error: 'Revisá el precio por noche.' }
+  if (!['habitacion', 'persona', 'base_extra'].includes(modo)) return { error: 'Elegí cómo cobrás la habitación.' }
+  if (modo === 'base_extra') {
+    if (incluidas == null || !Number.isInteger(incluidas) || incluidas < 1 || incluidas > capacidad) return { error: `Indicá para cuántas personas es el precio base (de 1 a ${capacidad}).` }
+    if (extra == null || isNaN(extra) || extra < 0) return { error: 'Indicá cuánto cobrás por cada persona adicional.' }
+  }
   const datos = {
     name: campo(fd, 'name', 80), capacity: capacidad, beds: campo(fd, 'beds', 120) || null,
     description: campo(fd, 'description', 1500) || null, base_price_ars: precio, active: fd.get('active') !== 'no',
+    price_mode: modo, included_guests: modo === 'base_extra' ? incluidas : null, extra_person_ars: modo === 'base_extra' ? extra : null,
   }
   const { error } = id
     ? (UUID.test(id) ? await sb.from('rooms').update(datos).eq('id', id).eq('establishment_id', est.id) : { error: { message: 'id' } })
@@ -141,7 +151,7 @@ export async function crearReservaManual(_: Estado, fd: FormData): Promise<Estad
   if (total != null && (isNaN(total) || total < 0)) return { error: 'Revisá el total.' }
   if (!['pendiente', 'sena_pendiente', 'confirmada'].includes(estado)) return { error: 'Elegí el estado inicial.' }
   if (!['manual', 'whatsapp', 'telefono', 'otro'].includes(origen)) return { error: 'Elegí por dónde llegó la reserva.' }
-  if (total == null) total = await totalSugerido(sb, room, entrada, salida)
+  if (total == null) total = await totalSugerido(sb, room, entrada, salida, adultos, ninos)
 
   const { data: huesped, error: e1 } = await sb.from('guests').insert({
     establishment_id: est.id, full_name: nombre, email: campo(fd, 'guest_email', 160).toLowerCase() || null,
@@ -170,7 +180,7 @@ export async function editarReserva(_: Estado, fd: FormData): Promise<Estado> {
   if (!esFecha(entrada) || !esFecha(salida) || salida <= entrada) return { error: 'La salida tiene que ser después de la entrada.' }
   if (!Number.isInteger(adultos) || adultos < 1 || !Number.isInteger(ninos) || ninos < 0) return { error: 'Indicá cuántas personas son.' }
   if (total != null && (isNaN(total) || total < 0)) return { error: 'Revisá el total.' }
-  if (total == null || fd.get('recalcular') === 'si') total = await totalSugerido(sb, room, entrada, salida)
+  if (total == null || fd.get('recalcular') === 'si') total = await totalSugerido(sb, room, entrada, salida, adultos, ninos)
   const { error } = await sb.from('reservations').update({
     room_id: room, check_in: entrada, check_out: salida, adults: adultos, children: ninos, total_ars: total, notes: campo(fd, 'notes', 2000) || null,
   }).eq('id', id).eq('establishment_id', est.id)

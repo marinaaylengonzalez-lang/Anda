@@ -5,7 +5,7 @@ import { getCambio, getPlanes, precioArs } from '@/lib/datos'
 import { ars, fechaLarga } from '@/lib/formato'
 import { pedirPlan } from '../acciones'
 
-const ESTADO: Record<string, string> = { activa: 'Activa', pendiente_pago: 'Pago pendiente', vencida: 'Vencida', cancelada: 'Cancelada' }
+const ESTADO: Record<string, string> = { activa: 'Activa', prueba: 'Prueba gratis', pendiente_pago: 'Pago pendiente', vencida: 'Vencida', cancelada: 'Cancelada' }
 
 export default async function MiPlan() {
   const { sb, est, plan, establecimientos } = await contextoNegocio()
@@ -27,7 +27,8 @@ export default async function MiPlan() {
         <div className="kpi"><span>Estado</span><strong>{sus ? ESTADO[sus.status] : 'Activa'}</strong></div>
         <div className="kpi"><span>Alojamientos</span><strong>{usados} de {plan?.max_establishments ?? 1}</strong></div>
       </div>
-      {sus?.current_period_end && <p style={{ margin: 0 }}>Período pago hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Si no se renueva, tenés {sus.grace_days} días de gracia; después se pausan las funciones pagas y tus datos quedan guardados.</p>}
+      {sus?.status === 'prueba' && sus.current_period_end ? <p className="aviso info" style={{ margin: 0 }}>Estás probando el plan {plan?.name} gratis hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Después seguís con el plan gratis, sin perder nada de lo que cargaste. Si querés seguir con {plan?.name}, pedilo abajo.</p>
+      : sus?.current_period_end && <p style={{ margin: 0 }}>Período pago hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Si no se renueva, tenés {sus.grace_days} días de gracia; después se pausan las funciones pagas y tus datos quedan guardados.</p>}
       {sus && sus.plan_code !== plan?.code && <p className="aviso info">Tu suscripción al plan pago venció: por ahora funcionás con el plan {plan?.name}. Renovala para recuperar todas las funciones. Tus datos están intactos.</p>}
 
       <section className="tarjeta">

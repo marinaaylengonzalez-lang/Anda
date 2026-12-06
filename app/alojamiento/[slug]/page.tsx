@@ -8,16 +8,17 @@ import { Paisaje } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
 import { ars, enlaceWhatsApp, esFecha, estrellas, fecha, fechaLarga, hoyAR, sumarDias } from '@/lib/formato'
 import { urlFoto } from '@/lib/fotos'
+import { textoPrecio, type ModoPrecio } from '@/lib/reservas'
 import { solicitarReserva } from './acciones'
 
-type Habitacion = { id: string; name: string; capacity: number; beds: string | null; description: string | null; price: number | null }
+type Habitacion = { id: string; name: string; capacity: number; beds: string | null; description: string | null; price: number | null; modo: ModoPrecio; incluidas: number; extra: number | null }
 type Ficha = {
   slug: string; name: string; description: string | null; city: string | null; address: string | null; province: string | null
   type_name: string | null; cover_url: string | null; amenities: string[]; policies: string | null
   check_in_time: string | null; check_out_time: string | null; lat: number | null; lng: number | null
   whatsapp: string | null; phone: string | null; email: string | null; website: string | null
   reserva_online: boolean; rooms: Habitacion[]
-  informativo: boolean; source_url: string | null; photos: string[]; puntaje: number | null; opiniones: number
+  informativo: boolean; source_url: string | null; ninos_gratis_hasta: number | null; photos: string[]; puntaje: number | null; opiniones: number
   reviews: { author: string; rating: number; comment: string | null; response: string | null; date: string }[]
 }
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }
@@ -115,7 +116,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                   <div className="tabla" style={{ marginTop: 12 }}><table>
                     <thead><tr><th>Habitación</th><th>Capacidad</th><th className="num">Por noche</th></tr></thead>
                     <tbody>{f.rooms.map((h) => (
-                      <tr key={h.id}><td><strong>{h.name}</strong>{h.beds && <><br /><span className="chica">{h.beds}</span></>}</td><td>{h.capacity} {h.capacity === 1 ? 'persona' : 'personas'}</td><td className="num">{h.price != null ? ars(h.price) : 'Consultar'}</td></tr>
+                      <tr key={h.id}><td><strong>{h.name}</strong>{h.beds && <><br /><span className="chica">{h.beds}</span></>}</td><td>{h.capacity} {h.capacity === 1 ? 'persona' : 'personas'}</td><td className="num">{textoPrecio(h, ars)}</td></tr>
                     ))}</tbody>
                   </table></div>
                 </div>
@@ -153,7 +154,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                       <input type="hidden" name="slug" value={f.slug} />
                       <label>Habitación<select name="habitacion" required defaultValue="">
                         <option value="" disabled>Elegí una</option>
-                        {f.rooms.map((h) => <option key={h.id} value={h.id}>{h.name} · hasta {h.capacity}{h.price != null ? ` · ${ars(h.price)} por noche` : ''}</option>)}
+                        {f.rooms.map((h) => <option key={h.id} value={h.id}>{h.name} · hasta {h.capacity}{h.price != null ? ` · ${textoPrecio(h, ars)}` : ''}</option>)}
                       </select></label>
                       <div className="fila">
                         <label>Entrada<input type="date" name="entrada" required min={hoy} defaultValue={entrada} /></label>
@@ -161,7 +162,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                       </div>
                       <div className="fila">
                         <label>Adultos<input type="number" name="adultos" required min={1} max={30} defaultValue={huespedes} /></label>
-                        <label>Niños<input type="number" name="ninos" min={0} max={30} defaultValue={0} /></label>
+                        <label>{f.ninos_gratis_hasta ? `Niños menores de ${f.ninos_gratis_hasta} (no pagan)` : 'Niños'}<input type="number" name="ninos" min={0} max={30} defaultValue={0} /></label>
                       </div>
                       <label>Nombre y apellido<input name="nombre" required minLength={2} maxLength={120} autoComplete="name" /></label>
                       <label>Teléfono<input name="telefono" type="tel" maxLength={25} autoComplete="tel" pattern="[0-9+ ()\-]{6,25}" /></label>

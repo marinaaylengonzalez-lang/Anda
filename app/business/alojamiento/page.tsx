@@ -46,7 +46,7 @@ export default async function MiAlojamiento() {
         </div>
         <MapaUbicacion lat={e?.lat ?? null} lng={e?.lng ?? null} />
         <label>Descripción<textarea name="description" maxLength={5000} defaultValue={e?.description ?? ''} /><span className="ayuda">Contá qué hace especial a tu alojamiento. Mínimo 40 caracteres para publicar.</span></label>
-        <label>Foto de portada (enlace)<input name="cover_url" type="url" maxLength={500} defaultValue={e?.cover_url ?? ''} placeholder="https://…" /><span className="ayuda">Opcional. Si tu plan incluye fotos, subilas desde la sección Fotos: la primera queda de portada.</span></label>
+        <label>Foto de portada (enlace)<input name="cover_url" type="url" maxLength={500} defaultValue={e?.cover_url ?? ''} placeholder="https://…" /><span className="ayuda">Opcional: enlace directo a una imagen, no a tu página web. Si tu plan incluye fotos, mejor subilas desde la sección Fotos: la primera queda de portada.</span></label>
 
         <h2 className="subtitulo" style={{ fontSize: 22, marginTop: 8 }}>Servicios</h2>
         <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(190px,1fr))', gap: 8 }}>
@@ -58,6 +58,7 @@ export default async function MiAlojamiento() {
         <div className="fila">
           <label>Entrada desde<input name="check_in_time" type="time" defaultValue={e?.check_in_time?.slice(0, 5) ?? ''} /></label>
           <label>Salida hasta<input name="check_out_time" type="time" defaultValue={e?.check_out_time?.slice(0, 5) ?? ''} /></label>
+          <label>Niños sin cargo hasta los<input name="kids_free_under" type="number" min={1} max={17} defaultValue={e?.kids_free_under ?? ''} placeholder="Ej.: 6" /><span className="ayuda">Años (menores de esa edad no pagan). Vacío: pagan como adultos.</span></label>
         </div>
         <label>Políticas (cancelación, seña, mascotas, horarios de silencio)<textarea name="policies" maxLength={4000} defaultValue={e?.policies ?? ''} /></label>
 

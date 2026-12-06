@@ -1,4 +1,4 @@
-# ANDÁ · v0.2.3
+# ANDÁ · v0.3.0
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
@@ -46,6 +46,7 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 2. Pegá todo el contenido de `supabase/migrations/001_base.sql` y tocá **Run**. Se corre una sola vez.
 3. En otra query, pegá `supabase/migrations/002_catalogo.sql` y tocá **Run** (carga el catálogo inicial).
 4. En otra query, pegá `supabase/migrations/003_permisos.sql` y tocá **Run** (permisos de la API; sin esto la web no lee nada).
+5. En otra query, pegá `supabase/migrations/004_precios_y_prueba.sql` y tocá **Run** (precios por habitación, por persona o con adicional; planes de prueba).
 
 ### 2. Configuración de cuentas en Supabase
 En **Authentication → URL Configuration**:
@@ -103,6 +104,13 @@ where c.status = 'pendiente' order by c.created_at;
 
 -- Aprobar (verificá antes por teléfono o email que sea el alojamiento)
 select aprobar_reclamo('ID-DEL-PEDIDO');
+```
+
+**Dar un plan de prueba** (todas las funciones del plan hasta la fecha; después vuelve solo al plan gratis):
+
+```sql
+update subscriptions set plan_code = 'reserva', status = 'prueba', current_period_end = now() + interval '30 days'
+where org_id = (select org_id from establishments where name ilike 'NOMBRE DEL ALOJAMIENTO%' limit 1);
 ```
 
 **Cambiar el precio de un plan:** `update subscription_plans set ars_price = 18000 where code = 'conecta';`
