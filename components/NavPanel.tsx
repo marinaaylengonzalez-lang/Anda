@@ -2,10 +2,25 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-type Item = { href: string; texto: string; candado?: string }
+export type Item = { href: string; texto: string; candado?: string; aviso?: number }
+export type Grupo = { titulo: string; items: Item[]; siempreAbierto?: boolean } | Item
 
-export default function NavPanel({ items, alojamientos, actual, elegir }: {
-  items: Item[]
+// La portada de cada panel (/business, /admin) solo se marca cuando estás justo ahí
+const activo = (ruta: string, href: string) => (href.split('/').length <= 2 ? ruta === href : ruta === href || ruta.startsWith(href + '/'))
+
+function Enlace({ i, ruta }: { i: Item; ruta: string }) {
+  return (
+    <Link href={i.href} aria-current={activo(ruta, i.href) ? 'page' : undefined}>
+      <span>{i.texto}</span>
+      {i.aviso ? <span className="aviso-num" aria-label={`${i.aviso} por atender`}>{i.aviso}</span> : null}
+      {i.candado && <span className="candado">{i.candado}</span>}
+    </Link>
+  )
+}
+
+/** Menú del panel: lo diario arriba; la configuración del alojamiento agrupada en submenús que se abren y cierran. */
+export default function NavPanel({ grupos, alojamientos, actual, elegir }: {
+  grupos: Grupo[]
   alojamientos: { id: string; name: string }[]
   actual?: string
   elegir: (fd: FormData) => Promise<void>
@@ -21,12 +36,13 @@ export default function NavPanel({ items, alojamientos, actual, elegir }: {
           </select>
         </form>
       )}
-      <nav aria-label="Panel">
-        {items.map((i) => (
-          <Link key={i.href} href={i.href} aria-current={ruta === i.href ? 'page' : undefined}>
-            {i.texto}{i.candado && <span className="candado">{i.candado}</span>}
-          </Link>
-        ))}
+      <nav aria-label="Panel" className="nav-panel">
+        {grupos.map((g) => 'items' in g ? (
+          <details key={g.titulo} className="grupo" open={g.siempreAbierto || g.items.some((i) => activo(ruta, i.href)) || undefined}>
+            <summary>{g.titulo}</summary>
+            <div>{g.items.map((i) => <Enlace key={i.href} i={i} ruta={ruta} />)}</div>
+          </details>
+        ) : <Enlace key={g.href} i={g} ruta={ruta} />)}
       </nav>
     </>
   )

@@ -25,7 +25,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
     <div className="panel">
       <aside className="lateral">
         <Logo href="/admin" negativo />
-        <NavPanel items={items} alojamientos={[]} elegir={nada} />
+        <NavPanel grupos={items} alojamientos={[]} elegir={nada} />
         <div className="pie-lat">
           <span>Administración</span>
           <Link href="/business">Panel de alojamiento</Link>

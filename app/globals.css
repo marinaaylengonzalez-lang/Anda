@@ -150,10 +150,18 @@ tr.grupo th { background: var(--gris); font-weight: 800; font-size: 14px }
 .panel { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100svh; background: var(--gris) }
 .lateral { background: var(--petroleo); color: var(--gris); padding: 20px 16px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100svh; overflow-y: auto }
 .lateral .logo img { height: 34px }
-.lateral nav { display: grid; gap: 2px }
-.lateral nav a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 12px; border-radius: 12px; text-decoration: none; font-weight: 500 }
-.lateral nav a:hover, .lateral nav a[aria-current="page"] { background: rgba(8, 119, 184,.18) }
-.lateral nav a .candado { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(255, 138, 0, .22); color: #FFD5A3 }
+.lateral nav { display: grid; gap: 4px }
+.lateral nav a { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; text-decoration: none; font-weight: 500 }
+.lateral nav a > span:first-child { flex: 1 }
+.lateral nav a:hover { background: rgba(255, 255, 255, .08) }
+.lateral nav a[aria-current="page"] { background: rgba(255, 255, 255, .14); box-shadow: inset 3px 0 0 var(--ambar); font-weight: 600 }
+.lateral nav a .candado { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(255, 138, 0, .22); color: #FFD5A3; white-space: nowrap }
+.lateral .aviso-num { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--ambar); color: var(--petroleo); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center }
+.lateral .grupo summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 14px 12px 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8FCBEF; border-radius: 10px }
+.lateral .grupo summary::-webkit-details-marker { display: none }
+.lateral .grupo summary::after { content: '+'; font-size: 16px; line-height: 1 }
+.lateral .grupo[open] summary::after { content: '–' }
+.lateral .grupo > div { display: grid; gap: 2px }
 .lateral .pie-lat { margin-top: auto; font-size: 14px; display: grid; gap: 8px }
 .lateral select { width: 100%; min-height: 44px; border-radius: 12px; border: 0; padding: 0 10px; font: 500 15px var(--fuente), sans-serif }
 .contenido { padding: clamp(20px, 3vw, 40px); display: grid; gap: 24px; align-content: start }
@@ -185,7 +193,7 @@ details.caja > div { padding: 0 20px 20px }
 @media (max-width: 900px) {
   .panel { grid-template-columns: minmax(0, 1fr) }
   .lateral { position: static; height: auto }
-  .lateral nav { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .lateral nav { gap: 2px }
 }
 
 /* v0.2.0 — gestor de reservas, fotos, opiniones */
@@ -227,3 +235,10 @@ details.caja > div { padding: 0 20px 20px }
 .pin-caja { background: none; border: 0 }
 .pin-precio { display: inline-block; transform: translate(-50%, -100%); white-space: nowrap; padding: 5px 10px; border-radius: 999px; background: var(--blanco); color: var(--petroleo); font: 700 13px/1.2 inherit; border: 1.5px solid var(--petroleo); box-shadow: 0 2px 6px rgba(7, 59, 104, .25) }
 .leaflet-marker-icon:focus .pin-precio, .pin-caja:hover .pin-precio { background: var(--petroleo); color: var(--blanco) }
+
+/* Panel · Hoy */
+.hoy { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start }
+.lista-hoy { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.fila-hoy { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--linea) }
+.fila-hoy:last-child { border-bottom: 0; padding-bottom: 0 }
+.cuenta-hoy { min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; background: var(--hielo); color: var(--petroleo); font-size: 14px; display: inline-grid; place-items: center }

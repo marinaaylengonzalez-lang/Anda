@@ -37,18 +37,28 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
 
   const planes = await getPlanes(sb)
   const desde = (f: string) => (tiene(f) ? undefined : `Desde ${planQueIncluye(planes, f)?.name ?? 'otro plan'}`)
-  const items = [
-    { href: '/business', texto: 'Inicio' },
-    { href: '/business/alojamiento', texto: 'Mi alojamiento' },
-    { href: '/business/fotos', texto: 'Fotos', candado: desde('fotos') },
-    { href: '/business/reservas', texto: 'Reservas', candado: desde('reservas') },
-    { href: '/business/calendario', texto: 'Calendario', candado: desde('reservas') },
-    { href: '/business/habitaciones', texto: 'Habitaciones', candado: desde('reservas') },
-    { href: '/business/tarifas', texto: 'Tarifas y promociones', candado: desde('tarifas') },
-    { href: '/business/canales', texto: 'Booking, Airbnb y otros', candado: desde('canales') },
-    { href: '/business/opiniones', texto: 'Opiniones', candado: desde('responder_resenas') },
-    { href: '/business/huespedes', texto: 'Huéspedes', candado: desde('crm') },
-    { href: '/business/estadisticas', texto: 'Estadísticas', candado: desde('estadisticas_basicas') },
+  // Solicitudes sin responder: se ven en el menú para no perder ninguna
+  const { count: pendientes } = tiene('reservas')
+    ? await sb.from('reservations').select('id', { count: 'exact', head: true }).eq('establishment_id', est.id).in('status', ['pendiente', 'sena_pendiente'])
+    : { count: 0 }
+  const grupos = [
+    { href: '/business', texto: 'Hoy' },
+    { titulo: 'Reservas', siempreAbierto: true, items: [
+      { href: '/business/reservas', texto: 'Reservas', candado: desde('reservas'), aviso: pendientes ?? 0 },
+      { href: '/business/calendario', texto: 'Calendario', candado: desde('reservas') },
+      { href: '/business/huespedes', texto: 'Huéspedes', candado: desde('crm') },
+    ] },
+    { titulo: 'Mi alojamiento', items: [
+      { href: '/business/alojamiento', texto: 'Datos y servicios' },
+      { href: '/business/habitaciones', texto: 'Habitaciones', candado: desde('reservas') },
+      { href: '/business/fotos', texto: 'Fotos', candado: desde('fotos') },
+      { href: '/business/tarifas', texto: 'Tarifas y promociones', candado: desde('tarifas') },
+      { href: '/business/canales', texto: 'Booking, Airbnb y otros', candado: desde('canales') },
+    ] },
+    { titulo: 'Resultados', items: [
+      { href: '/business/estadisticas', texto: 'Estadísticas', candado: desde('estadisticas_basicas') },
+      { href: '/business/opiniones', texto: 'Opiniones', candado: desde('responder_resenas') },
+    ] },
     { href: '/business/plan', texto: 'Mi plan' },
   ]
 
@@ -56,7 +66,7 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
     <div className="panel">
       <aside className="lateral">
         <Logo href="/business" negativo />
-        <NavPanel items={items} alojamientos={establecimientos.map(({ id, name }) => ({ id, name }))} actual={est.id} elegir={elegirAlojamiento} />
+        <NavPanel grupos={grupos} alojamientos={establecimientos.map(({ id, name }) => ({ id, name }))} actual={est.id} elegir={elegirAlojamiento} />
         <div className="pie-lat">
           <span>Plan {plan?.name ?? '—'} · {est.status === 'publicado' ? 'Publicado' : est.status === 'suspendido' ? 'Suspendido' : 'Borrador'}</span>
           {est.status === 'publicado' && <Link href={`/alojamiento/${est.slug}`} target="_blank">Ver mi ficha pública</Link>}
