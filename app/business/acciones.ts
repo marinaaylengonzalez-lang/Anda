@@ -105,32 +105,88 @@ export async function guardarEmpresa(_: Estado, fd: FormData): Promise<Estado> {
 
 // ---------- Habitaciones ----------
 
-export async function guardarHabitacion(_: Estado, fd: FormData): Promise<Estado> {
-  const { sb, est } = await ctx()
-  const id = campo(fd, 'id', 40)
+/** Lee y valida los datos compartidos de un tipo de habitación. */
+function datosTipo(fd: FormData): { error: string } | { datos: Record<string, unknown>; unidades: string[] } {
   const capacidad = Number(fd.get('capacity'))
   const precio = num(fd, 'base_price_ars')
   const modo = campo(fd, 'price_mode', 20) || 'habitacion'
-  const incluidas = num(fd, 'included_guests'), extra = num(fd, 'extra_person_ars')
-  if (campo(fd, 'name', 80).length < 1) return { error: 'Poné un nombre a la habitación.' }
+  const incluidas = num(fd, 'included_guests'), extra = num(fd, 'extra_person_ars'), m2 = num(fd, 'size_m2')
+  const minimo = Number(fd.get('min_nights') || 1)
+  const nombre = campo(fd, 'type_name', 80)
+  const unidades = [...new Set(String(fd.get('unidades') ?? '').split('\n').map((x) => x.trim().slice(0, 80)).filter(Boolean))]
+  if (nombre.length < 1) return { error: 'Poné un nombre al tipo de habitación.' }
+  if (unidades.length < 1) return { error: 'Escribí al menos una unidad (una por línea).' }
+  if (unidades.length > 60) return { error: 'Hasta 60 unidades por tipo.' }
   if (!Number.isInteger(capacidad) || capacidad < 1 || capacidad > 30) return { error: 'La capacidad va de 1 a 30 personas.' }
   if (precio != null && (isNaN(precio) || precio < 0)) return { error: 'Revisá el precio por noche.' }
+  if (m2 != null && (!Number.isInteger(m2) || m2 < 5 || m2 > 2000)) return { error: 'El tamaño va de 5 a 2000 m².' }
+  if (!Number.isInteger(minimo) || minimo < 1 || minimo > 60) return { error: 'La estadía mínima va de 1 a 60 noches.' }
   if (!['habitacion', 'persona', 'base_extra'].includes(modo)) return { error: 'Elegí cómo cobrás la habitación.' }
   if (modo === 'base_extra') {
     if (incluidas == null || !Number.isInteger(incluidas) || incluidas < 1 || incluidas > capacidad) return { error: `Indicá para cuántas personas es el precio base (de 1 a ${capacidad}).` }
     if (extra == null || isNaN(extra) || extra < 0) return { error: 'Indicá cuánto cobrás por cada persona adicional.' }
   }
-  const datos = {
-    name: campo(fd, 'name', 80), capacity: capacidad, beds: campo(fd, 'beds', 120) || null,
-    description: campo(fd, 'description', 1500) || null, base_price_ars: precio, active: fd.get('active') !== 'no',
-    price_mode: modo, included_guests: modo === 'base_extra' ? incluidas : null, extra_person_ars: modo === 'base_extra' ? extra : null,
+  return {
+    unidades,
+    datos: {
+      type_name: nombre, capacity: capacidad, beds: campo(fd, 'beds', 120) || null, description: campo(fd, 'description', 1500) || null,
+      base_price_ars: precio, active: fd.get('active') !== 'no', size_m2: m2, min_nights: minimo,
+      room_amenities: fd.getAll('room_amenities').map(String).filter((a) => a.length <= 40).slice(0, 40),
+      price_mode: modo, included_guests: modo === 'base_extra' ? incluidas : null, extra_person_ars: modo === 'base_extra' ? extra : null,
+    },
   }
-  const { error } = id
-    ? (UUID.test(id) ? await sb.from('rooms').update(datos).eq('id', id).eq('establishment_id', est.id) : { error: { message: 'id' } })
-    : await sb.from('rooms').insert({ ...datos, establishment_id: est.id })
+}
+
+export async function guardarTipo(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const r = datosTipo(fd)
+  if ('error' in r) return r
+  const tipo = campo(fd, 'type_id', 40)
+  if (tipo && !UUID.test(tipo)) return { error: 'Tipo inválido.' }
+
+  if (!tipo) {
+    const type_id = crypto.randomUUID()
+    const { error } = await sb.from('rooms').insert(r.unidades.map((name) => ({ ...r.datos, name, type_id, establishment_id: est.id })))
+    if (error) return { error: mensajeError(error) }
+    revalidatePath('/business', 'layout')
+    return { ok: `Tipo creado con ${r.unidades.length} ${r.unidades.length === 1 ? 'unidad' : 'unidades'}.` }
+  }
+
+  const { data: actuales } = await sb.from('rooms').select('id, name').eq('establishment_id', est.id).eq('type_id', tipo)
+  if (!actuales?.length) return { error: 'Ese tipo de habitación ya no existe.' }
+  const quitar = actuales.filter((u) => !r.unidades.includes(u.name))
+  const sumar = r.unidades.filter((n) => !actuales.some((u) => u.name === n))
+
+  const { error } = await sb.from('rooms').update(r.datos).eq('establishment_id', est.id).eq('type_id', tipo)
   if (error) return { error: mensajeError(error) }
-  revalidatePath('/business/habitaciones')
-  return { ok: id ? 'Habitación actualizada.' : 'Habitación creada.' }
+  if (sumar.length) {
+    const { error: e2 } = await sb.from('rooms').insert(sumar.map((name) => ({ ...r.datos, name, type_id: tipo, establishment_id: est.id })))
+    if (e2) return { error: mensajeError(e2) }
+  }
+  const trabadas: string[] = []
+  for (const u of quitar) {
+    const { error: e3 } = await sb.from('rooms').delete().eq('id', u.id)
+    if (e3) trabadas.push(u.name)
+  }
+  revalidatePath('/business', 'layout')
+  return trabadas.length
+    ? { error: `Guardamos los cambios, pero no pudimos quitar ${trabadas.join(', ')} porque tiene reservas. Movelas a otra unidad o pausá el tipo.` }
+    : { ok: `Tipo actualizado${sumar.length ? ` · ${sumar.length} ${sumar.length === 1 ? 'unidad nueva' : 'unidades nuevas'}` : ''}${quitar.length ? ` · ${quitar.length} quitada${quitar.length === 1 ? '' : 's'}` : ''}.` }
+}
+
+export async function duplicarTipo(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const tipo = campo(fd, 'type_id', 40)
+  if (!UUID.test(tipo)) return { error: 'Tipo inválido.' }
+  const { data: base } = await sb.from('rooms')
+    .select('type_name, capacity, beds, description, base_price_ars, active, price_mode, included_guests, extra_person_ars, size_m2, room_amenities, min_nights')
+    .eq('establishment_id', est.id).eq('type_id', tipo).limit(1).maybeSingle()
+  if (!base) return { error: 'Ese tipo de habitación ya no existe.' }
+  const nombre = `${base.type_name} (copia)`.slice(0, 80)
+  const { error } = await sb.from('rooms').insert({ ...base, type_name: nombre, name: `${nombre} 1`.slice(0, 80), type_id: crypto.randomUUID(), establishment_id: est.id })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business', 'layout')
+  return { ok: `Creamos "${nombre}". Abrilo abajo para cambiarle el nombre, las unidades y el precio.` }
 }
 
 // ---------- Reservas ----------

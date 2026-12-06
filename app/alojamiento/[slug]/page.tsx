@@ -11,7 +11,8 @@ import { urlFoto } from '@/lib/fotos'
 import { textoPrecio, type ModoPrecio } from '@/lib/reservas'
 import { solicitarReserva } from './acciones'
 
-type Habitacion = { id: string; name: string; capacity: number; beds: string | null; description: string | null; price: number | null; modo: ModoPrecio; incluidas: number; extra: number | null }
+type Habitacion = { id: string; name: string; capacity: number; beds: string | null; description: string | null; price: number | null; modo: ModoPrecio; incluidas: number; extra: number | null
+  size: number | null; amenities: string[]; min_noches: number; unidades: number }
 type Ficha = {
   slug: string; name: string; description: string | null; city: string | null; address: string | null; province: string | null
   type_name: string | null; cover_url: string | null; amenities: string[]; policies: string | null
@@ -116,7 +117,10 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                   <div className="tabla" style={{ marginTop: 12 }}><table>
                     <thead><tr><th>Habitación</th><th>Capacidad</th><th className="num">Por noche</th></tr></thead>
                     <tbody>{f.rooms.map((h) => (
-                      <tr key={h.id}><td><strong>{h.name}</strong>{h.beds && <><br /><span className="chica">{h.beds}</span></>}</td><td>{h.capacity} {h.capacity === 1 ? 'persona' : 'personas'}</td><td className="num">{textoPrecio(h, ars)}</td></tr>
+                      <tr key={h.id}><td><strong>{h.name}</strong>
+                        {[h.beds, h.size ? `${h.size} m²` : null, h.min_noches > 1 ? `mínimo ${h.min_noches} noches` : null].some(Boolean) && <><br /><span className="chica">{[h.beds, h.size ? `${h.size} m²` : null, h.min_noches > 1 ? `mínimo ${h.min_noches} noches` : null].filter(Boolean).join(' · ')}</span></>}
+                        {h.amenities?.length > 0 && <><br /><span className="chica">{h.amenities.join(' · ')}</span></>}
+                      </td><td>{h.capacity} {h.capacity === 1 ? 'persona' : 'personas'}</td><td className="num">{textoPrecio(h, ars)}</td></tr>
                     ))}</tbody>
                   </table></div>
                 </div>

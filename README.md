@@ -1,4 +1,4 @@
-# ANDÁ · v0.3.0
+# ANDÁ · v0.4.0
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
@@ -47,6 +47,7 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 3. En otra query, pegá `supabase/migrations/002_catalogo.sql` y tocá **Run** (carga el catálogo inicial).
 4. En otra query, pegá `supabase/migrations/003_permisos.sql` y tocá **Run** (permisos de la API; sin esto la web no lee nada).
 5. En otra query, pegá `supabase/migrations/004_precios_y_prueba.sql` y tocá **Run** (precios por habitación, por persona o con adicional; planes de prueba).
+6. En otra query, pegá `supabase/migrations/005_tipos_de_habitacion.sql` y tocá **Run** (tipos de habitación con varias unidades, tamaño, servicios y estadía mínima).
 
 ### 2. Configuración de cuentas en Supabase
 En **Authentication → URL Configuration**:
