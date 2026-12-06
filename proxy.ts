@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-const PRIVADAS = ['/business', '/mi-cuenta', '/actualizar-clave']
+const PRIVADAS = ['/business', '/mi-cuenta', '/actualizar-clave', '/admin']
 
 /** Refresca la sesión de Supabase en cada pedido y protege las rutas privadas. */
 export async function proxy(request: NextRequest) {

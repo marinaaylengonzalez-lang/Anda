@@ -6,7 +6,8 @@ import Buscador from '@/components/Buscador'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
 import { Simbolos, Flotantes, Llave, Montana, Cabana } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
-import { getProvincias, getTipos } from '@/lib/datos'
+import { getCambio, getProvincias, getTipos } from '@/lib/datos'
+import { textos, tipoEn } from '@/lib/idioma'
 
 
 const DESTINOS = [
@@ -20,10 +21,12 @@ const escena = (bg: string, fg: string, ac: string) => ({ ['--bg-e' as string]: 
 
 export default async function Inicio() {
   const sb = await supabaseServidor()
-  const [provincias, tipos, destacados] = await Promise.all([
+  const { l, t } = await textos()
+  const [provincias, tipos, destacados, cambio] = await Promise.all([
     getProvincias(sb),
     getTipos(sb),
     sb.rpc('buscar_alojamientos', { p_limite: 8 }).then((r) => (r.data ?? []) as Resultado[]),
+    getCambio(sb),
   ])
   const idProv = (nombre: string) => provincias.find((p) => p.name === nombre)?.id
 
@@ -46,10 +49,10 @@ export default async function Inicio() {
           </div>
           <div className="info">
             <div>
-              <h1 id="t1" style={{ fontSize: 'clamp(34px,4.8vw,56px)', fontWeight: 800, fontStretch: '112%' }}>Reservá directo con el alojamiento. Sin comisiones de por medio.</h1>
-              <p style={{ fontSize: 'clamp(18px,1.6vw,21px)', opacity: 0.88 }}>Descubrí. Viajá. Reservá.</p>
+              <h1 id="t1" style={{ fontSize: 'clamp(34px,4.8vw,56px)', fontWeight: 800, fontStretch: '112%' }}>{t({ es: 'Reservá directo con el alojamiento. Sin comisiones de por medio.', en: 'Book directly with your host. No commissions in between.', pt: 'Reserve direto com a hospedagem. Sem comissões no meio.' })}</h1>
+              <p style={{ fontSize: 'clamp(18px,1.6vw,21px)', opacity: 0.88 }}>{t({ es: 'Descubrí. Viajá. Reservá.', en: 'Discover. Travel. Book.', pt: 'Descubra. Viaje. Reserve.' })}</p>
             </div>
-            <p>Las grandes plataformas le cobran cerca del 15% de cada reserva al alojamiento, y ese costo suele terminar en tu tarifa. En ANDÁ no existe esa comisión: hablás directo con quien te recibe y le pagás a él, por eso puede darte su mejor precio.</p>
+            <p>{t({ es: 'Las grandes plataformas le cobran cerca del 15% de cada reserva al alojamiento, y ese costo suele terminar en tu tarifa. En ANDÁ no existe esa comisión: hablás directo con quien te recibe y le pagás a él, por eso puede darte su mejor precio.', en: 'Big booking sites charge hosts around 15% of every booking, and that cost usually ends up in your rate. ANDÁ charges no commission: you talk directly to your host and pay them, so they can give you their best price.', pt: 'As grandes plataformas cobram da hospedagem cerca de 15% de cada reserva, e esse custo costuma ir parar na sua tarifa. Na ANDÁ não existe essa comissão: você fala direto com quem te recebe e paga a ele, por isso ele pode te dar o melhor preço.' })}</p>
             <Buscador provincias={provincias} tipos={tipos} />
           </div>
         </section>
@@ -57,13 +60,13 @@ export default async function Inicio() {
         <section className="banda banda-e" id="por-que" data-bg="#F4F6F5" data-fg="#25332F" style={escena('#F4F6F5', '#25332F', '#43B99B')} aria-labelledby="tpq">
           <div className="ancho">
             <div className="cabeza"><div>
-              <h2 id="tpq" className="titulo">¿Por qué en ANDÁ puede salirte más barato?</h2>
-              <p>Porque nadie se queda con una parte de tu reserva. Los alojamientos le pagan a ANDÁ un plan fijo por mes, no un porcentaje de lo que vos pagás.</p>
+              <h2 id="tpq" className="titulo">{t({ es: '¿Por qué en ANDÁ puede salirte más barato?', en: 'Why can ANDÁ be cheaper?', pt: 'Por que na ANDÁ pode sair mais barato?' })}</h2>
+              <p>{t({ es: 'Porque nadie se queda con una parte de tu reserva. Los alojamientos le pagan a ANDÁ un plan fijo por mes, no un porcentaje de lo que vos pagás.', en: 'Because nobody takes a cut of your booking. Hosts pay ANDÁ a fixed monthly plan, not a percentage of what you pay.', pt: 'Porque ninguém fica com uma parte da sua reserva. As hospedagens pagam à ANDÁ um plano mensal fixo, não uma porcentagem do que você paga.' })}</p>
             </div></div>
             <div className="planes">
-              <article className="tarjeta"><p className="titulo" style={{ margin: 0 }}>0%</p><h3 className="subtitulo">Sin comisión por reserva</h3><p>El alojamiento cobra el 100% de lo que pagás. No tiene que inflar la tarifa para cubrir a un intermediario.</p></article>
-              <article className="tarjeta"><p className="titulo" style={{ margin: 0 }}>1 a 1</p><h3 className="subtitulo">Contacto directo</h3><p>Escribile por WhatsApp a quien te recibe: preguntás, consultás y acordás sin pasar por un call center.</p></article>
-              <article className="tarjeta"><p className="titulo" style={{ margin: 0 }}>24</p><h3 className="subtitulo">Todo el país</h3><p>Alojamientos de las 23 provincias y la Ciudad de Buenos Aires, de la cabaña rural al hotel boutique.</p></article>
+              <article className="tarjeta"><p className="titulo" style={{ margin: 0 }}>0%</p><h3 className="subtitulo">{t({ es: 'Sin comisión por reserva', en: 'No booking commission', pt: 'Sem comissão por reserva' })}</h3><p>{t({ es: 'El alojamiento cobra el 100% de lo que pagás. No tiene que inflar la tarifa para cubrir a un intermediario.', en: 'Your host receives 100% of what you pay. No need to inflate the rate to cover a middleman.', pt: 'A hospedagem recebe 100% do que você paga. Não precisa inflar a tarifa para cobrir um intermediário.' })}</p></article>
+              <article className="tarjeta"><p className="titulo" style={{ margin: 0 }}>1 a 1</p><h3 className="subtitulo">{t({ es: 'Contacto directo', en: 'Direct contact', pt: 'Contato direto' })}</h3><p>{t({ es: 'Escribile por WhatsApp a quien te recibe: preguntás, consultás y acordás sin pasar por un call center.', en: 'Message your host on WhatsApp: ask, check and agree on details without any call center.', pt: 'Fale pelo WhatsApp com quem te recebe: pergunte, consulte e combine sem passar por call center.' })}</p></article>
+              <article className="tarjeta"><p className="titulo" style={{ margin: 0 }}>24</p><h3 className="subtitulo">{t({ es: 'Todo el país', en: 'All of Argentina', pt: 'Toda a Argentina' })}</h3><p>{t({ es: 'Alojamientos de las 23 provincias y la Ciudad de Buenos Aires, de la cabaña rural al hotel boutique.', en: 'Places in all 23 provinces and Buenos Aires City, from country cabins to boutique hotels.', pt: 'Hospedagens nas 23 províncias e na Cidade de Buenos Aires, do chalé rural ao hotel boutique.' })}</p></article>
             </div>
           </div>
         </section>
@@ -80,10 +83,10 @@ export default async function Inicio() {
           </div>
           <div className="info">
             <div>
-              <h2 id="t2" className="titulo">Un país entero para recorrer</h2>
-              <p>De las Cataratas a la Patagonia, de la Quebrada a la costa atlántica: buscá por provincia o ciudad y encontrá dónde dormir en cada parada del viaje.</p>
+              <h2 id="t2" className="titulo">{t({ es: 'Un país entero para recorrer', en: 'A whole country to explore', pt: 'Um país inteiro para percorrer' })}</h2>
+              <p>{t({ es: 'De las Cataratas a la Patagonia, de la Quebrada a la costa atlántica: buscá por provincia o ciudad y encontrá dónde dormir en cada parada del viaje.', en: 'From Iguazú Falls to Patagonia, from the Quebrada to the Atlantic coast: search by province or city and find a place for every stop of your trip.', pt: 'Das Cataratas à Patagônia, da Quebrada ao litoral atlântico: busque por província ou cidade e encontre onde dormir em cada parada da viagem.' })}</p>
             </div>
-            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: 0, padding: 0, listStyle: 'none' }} aria-label="Destinos populares">
+            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: 0, padding: 0, listStyle: 'none' }} aria-label={t({ es: 'Destinos populares', en: 'Popular destinations', pt: 'Destinos populares' })}>
               {DESTINOS.map((d) => {
                 const q = new URLSearchParams({ ...(idProv(d.p) ? { provincia: String(idProv(d.p)) } : {}), ...(d.c ? { ciudad: d.c } : {}) })
                 return (
@@ -108,12 +111,12 @@ export default async function Inicio() {
           </div>
           <div className="info">
             <div>
-              <h2 id="t3" className="titulo">Del hotel boutique al glamping en la montaña</h2>
-              <p>Elegí cómo querés quedarte y te mostramos solo lo que coincide.</p>
+              <h2 id="t3" className="titulo">{t({ es: 'Del hotel boutique al glamping en la montaña', en: 'From boutique hotels to mountain glamping', pt: 'Do hotel boutique ao glamping na montanha' })}</h2>
+              <p>{t({ es: 'Elegí cómo querés quedarte y te mostramos solo lo que coincide.', en: 'Choose how you want to stay and we’ll show you only what fits.', pt: 'Escolha como quer se hospedar e mostramos só o que combina.' })}</p>
             </div>
-            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: 0, padding: 0, listStyle: 'none' }} aria-label="Buscar por tipo de alojamiento">
-              {tipos.slice(0, 12).map((t) => (
-                <li key={t.code}><Link className="btn linea chico" href={`/alojamientos?tipo=${t.code}`}>{t.name}</Link></li>
+            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: 0, padding: 0, listStyle: 'none' }} aria-label={t({ es: 'Buscar por tipo de alojamiento', en: 'Search by type of stay', pt: 'Buscar por tipo de hospedagem' })}>
+              {tipos.slice(0, 12).map((x) => (
+                <li key={x.code}><Link className="btn linea chico" href={`/alojamientos?tipo=${x.code}`}>{tipoEn(l, x.code)}</Link></li>
               ))}
             </ul>
           </div>
@@ -121,10 +124,10 @@ export default async function Inicio() {
 
         <section className="banda banda-e" data-bg="#FFFFFF" data-fg="#25332F" style={escena('#FFFFFF', '#25332F', '#43B99B')} aria-labelledby="t4">
           <div className="ancho">
-            <div className="cabeza"><div><h2 id="t4" className="titulo">Alojamientos en ANDÁ</h2><p>Los últimos alojamientos que se sumaron. Los destacados están marcados como tales.</p></div>
-              <Link className="btn oscuro" href="/alojamientos">Ver todos</Link></div>
+            <div className="cabeza"><div><h2 id="t4" className="titulo">{t({ es: 'Alojamientos en ANDÁ', en: 'Places on ANDÁ', pt: 'Hospedagens na ANDÁ' })}</h2><p>{t({ es: 'Los últimos alojamientos que se sumaron. Los destacados están marcados como tales.', en: 'The latest places to join. Featured ones are labeled.', pt: 'As últimas hospedagens que entraram. As em destaque estão marcadas.' })}</p></div>
+              <Link className="btn oscuro" href="/alojamientos">{t({ es: 'Ver todos', en: 'See all', pt: 'Ver todas' })}</Link></div>
             {destacados.length ? (
-              <div className="grilla">{destacados.map((a) => <TarjetaAlojamiento key={a.slug} a={a} />)}</div>
+              <div className="grilla">{destacados.map((a) => <TarjetaAlojamiento key={a.slug} a={a} l={l} cambio={cambio?.ars_per_usd} />)}</div>
             ) : (
               <div className="vacio"><h3 className="subtitulo">Estamos sumando los primeros alojamientos</h3><p>Muy pronto vas a encontrar acá hoteles, cabañas y departamentos de todo el país. ¿Tenés uno? Podés ser de los primeros.</p><Link className="btn oscuro" href="/publicar-alojamiento">Sumá tu alojamiento</Link></div>
             )}
@@ -133,16 +136,16 @@ export default async function Inicio() {
 
         <section className="banda banda-e" id="beneficios" data-bg="#153A37" data-fg="#F4F6F5" style={escena('#153A37', '#F4F6F5', '#E3A65A')} aria-labelledby="tben">
           <div className="ancho" style={{ display: 'grid', gap: 24 }}>
-            <div className="cabeza"><div><h2 id="tben" className="titulo">Reservá como quieras. Con cuenta, pagás menos.</h2>
-              <p>Podés pedir tu reserva sin registrarte: alcanza con tu nombre, email y teléfono. Con tu cuenta ANDÁ gratis sumás beneficios.</p></div>
-              <Link className="btn ambar" href="/registro">Crear mi cuenta gratis</Link></div>
+            <div className="cabeza"><div><h2 id="tben" className="titulo">{t({ es: 'Reservá como quieras. Con cuenta, pagás menos.', en: 'Book however you like. With an account, you pay less.', pt: 'Reserve como quiser. Com conta, você paga menos.' })}</h2>
+              <p>{t({ es: 'Podés pedir tu reserva sin registrarte: alcanza con tu nombre, email y teléfono. Con tu cuenta ANDÁ gratis sumás beneficios.', en: 'You can request a booking without signing up: just your name, email and phone. A free ANDÁ account adds perks.', pt: 'Você pode pedir sua reserva sem se cadastrar: basta nome, e-mail e telefone. Com sua conta ANDÁ grátis, você ganha benefícios.' })}</p></div>
+              <Link className="btn ambar" href="/registro">{t({ es: 'Crear mi cuenta gratis', en: 'Create my free account', pt: 'Criar minha conta grátis' })}</Link></div>
             <ul className="beneficios">
-              <li><b>Descuentos exclusivos</b>Muchos alojamientos le hacen un precio especial a quien reserva con cuenta ANDÁ. Buscá el sello en cada tarjeta.</li>
-              <li><b>Todas tus reservas juntas</b>Seguí el estado de cada pedido y escribile al alojamiento desde un solo lugar.</li>
-              <li><b>Opiniones verificadas</b>Después de tu estadía contás cómo te fue. Solo opina quien se alojó de verdad.</li>
-              <li><b>Sin comisiones</b>Lo que pagás va completo al alojamiento: por eso en ANDÁ suele salir más barato.</li>
+              <li><b>{t({ es: 'Descuentos exclusivos', en: 'Exclusive discounts', pt: 'Descontos exclusivos' })}</b>{t({ es: 'Muchos alojamientos le hacen un precio especial a quien reserva con cuenta ANDÁ. Buscá el sello en cada tarjeta.', en: 'Many hosts give a special price to guests booking with an ANDÁ account. Look for the badge on each card.', pt: 'Muitas hospedagens dão preço especial a quem reserva com conta ANDÁ. Procure o selo em cada card.' })}</li>
+              <li><b>{t({ es: 'Todas tus reservas juntas', en: 'All your bookings in one place', pt: 'Todas as suas reservas juntas' })}</b>{t({ es: 'Seguí el estado de cada pedido y escribile al alojamiento desde un solo lugar.', en: 'Track every request and message your hosts from one place.', pt: 'Acompanhe cada pedido e fale com a hospedagem de um só lugar.' })}</li>
+              <li><b>{t({ es: 'Opiniones verificadas', en: 'Verified reviews', pt: 'Avaliações verificadas' })}</b>{t({ es: 'Después de tu estadía contás cómo te fue. Solo opina quien se alojó de verdad.', en: 'After your stay, tell others how it went. Only real guests can review.', pt: 'Depois da estadia, conte como foi. Só avalia quem se hospedou de verdade.' })}</li>
+              <li><b>{t({ es: 'Sin comisiones', en: 'No commissions', pt: 'Sem comissões' })}</b>{t({ es: 'Lo que pagás va completo al alojamiento: por eso en ANDÁ suele salir más barato.', en: 'Everything you pay goes to your host: that’s why ANDÁ is often cheaper.', pt: 'Tudo o que você paga vai para a hospedagem: por isso na ANDÁ costuma sair mais barato.' })}</li>
             </ul>
-            <p className="chica" style={{ margin: 0 }}>¿Reservaste sin cuenta? <Link href="/mi-reserva">Seguí tu reserva con el código</Link>. Si después creás tu cuenta con el mismo email, aparece sola.</p>
+            <p className="chica" style={{ margin: 0 }}>{t({ es: '¿Reservaste sin cuenta?', en: 'Booked without an account?', pt: 'Reservou sem conta?' })} <Link href="/mi-reserva">{t({ es: 'Seguí tu reserva con el código', en: 'Track it with your code', pt: 'Acompanhe com o código' })}</Link>{t({ es: '. Si después creás tu cuenta con el mismo email, aparece sola.', en: '. If you later create an account with the same email, it shows up automatically.', pt: '. Se depois criar sua conta com o mesmo e-mail, ela aparece sozinha.' })}</p>
           </div>
         </section>
 

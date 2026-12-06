@@ -47,3 +47,16 @@ export const enlaceWhatsApp = (numero: string, texto: string) =>
   `https://wa.me/${numero.replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`
 
 export const estrellas = (n: number) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n))
+
+/** Desglose de una reserva para la factura: alojamiento, limpieza e IVA según cómo publica sus precios el alojamiento. */
+export function desglose(total: number | null, limpieza: number | null, iva: number | null, modo: string | null) {
+  if (total == null || !modo) return null
+  const l = Number(limpieza ?? 0), i = Number(iva ?? 0), t = Number(total)
+  const aloj = t - l - (modo === 'mas_iva' ? i : 0)
+  const partes = [`Alojamiento ${ars(aloj)}`]
+  if (l > 0) partes.push(`Limpieza ${ars(l)}`)
+  if (modo === 'mas_iva') partes.push(`IVA 21 % ${ars(i)}`)
+  else if (modo === 'incluido' && i > 0) partes.push(`IVA incluido ${ars(i)}`)
+  else if (modo === 'no_aplica') partes.push('Sin IVA')
+  return partes
+}

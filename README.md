@@ -1,4 +1,4 @@
-# ANDÁ · v0.5.1
+# ANDÁ · v0.7.0
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
@@ -49,6 +49,10 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 5. En otra query, pegá `supabase/migrations/004_precios_y_prueba.sql` y tocá **Run** (precios por habitación, por persona o con adicional; planes de prueba).
 6. En otra query, pegá `supabase/migrations/005_tipos_de_habitacion.sql` y tocá **Run** (tipos de habitación con varias unidades, tamaño, servicios y estadía mínima).
 7. En otra query, pegá `supabase/migrations/006_tarifas_y_canales.sql` y tocá **Run** (tarifas, promociones, descuento ANDÁ, reserva sin cuenta y canales iCal).
+8. En otra query, pegá `supabase/migrations/007_admin.sql` y tocá **Run** (panel de administración en `/admin`, solo para cuentas con `is_admin = true`).
+9. En otra query, pegá `supabase/migrations/008_iva_y_limpieza.sql` y tocá **Run** (IVA, limpieza, bonificación de IVA a extranjeros y desglose en cada reserva).
+
+**Idiomas:** la parte pública (inicio, buscador, fichas, reserva y seguimiento) está en castellano, inglés y portugués. El idioma se elige arriba (ES · EN · PT) y la primera vez se toma del navegador. Las descripciones que escribe cada alojamiento se muestran como las cargó. El panel de alojamientos y la administración quedan en castellano.
 
 ### Sincronización automática de canales (Booking, Airbnb…)
 - Vercel llama una vez por día a `/api/canales/sync` (está en `vercel.json`).

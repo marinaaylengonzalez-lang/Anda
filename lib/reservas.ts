@@ -23,9 +23,13 @@ export async function disponibles(sb: SupabaseClient, est: string, entrada: stri
 }
 
 /** Texto corto de cómo cobra una habitación, para la ficha y el panel. */
-export function textoPrecio(h: { price: number | null; modo?: ModoPrecio; incluidas?: number; extra?: number | null }, ars: (n: number) => string) {
-  if (h.price == null) return 'Consultar'
-  if (h.modo === 'persona') return `${ars(h.price)} por persona por noche`
-  if (h.modo === 'base_extra') return `${ars(h.price)} por noche hasta ${h.incluidas} ${h.incluidas === 1 ? 'persona' : 'personas'}${h.extra ? ` · ${ars(h.extra)} por persona adicional` : ''}`
-  return `${ars(h.price)} por noche`
+export function textoPrecio(h: { price: number | null; modo?: ModoPrecio; incluidas?: number; extra?: number | null }, ars: (n: number) => string, l: 'es' | 'en' | 'pt' = 'es') {
+  const t = (x: { es: string; en: string; pt: string }) => x[l]
+  if (h.price == null) return t({ es: 'Consultar', en: 'Ask', pt: 'Consultar' })
+  if (h.modo === 'persona') return `${ars(h.price)} ${t({ es: 'por persona por noche', en: 'per person per night', pt: 'por pessoa por noite' })}`
+  if (h.modo === 'base_extra') {
+    const pers = h.incluidas === 1 ? t({ es: 'persona', en: 'guest', pt: 'pessoa' }) : t({ es: 'personas', en: 'guests', pt: 'pessoas' })
+    return `${ars(h.price)} ${t({ es: 'por noche hasta', en: 'per night up to', pt: 'por noite até' })} ${h.incluidas} ${pers}${h.extra ? ` · ${ars(h.extra)} ${t({ es: 'por persona adicional', en: 'per extra guest', pt: 'por pessoa adicional' })}` : ''}`
+  }
+  return `${ars(h.price)} ${t({ es: 'por noche', en: 'per night', pt: 'por noite' })}`
 }

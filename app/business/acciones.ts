@@ -65,6 +65,9 @@ export async function guardarAlojamiento(_: Estado, fd: FormData): Promise<Estad
   const portada = campo(fd, 'cover_url', 500)
   const lat = num(fd, 'lat'), lng = num(fd, 'lng')
   const ninosGratis = num(fd, 'kids_free_under')
+  const iva = campo(fd, 'vat_mode', 20) || 'incluido', limpieza = num(fd, 'cleaning_fee_ars') ?? 0
+  if (!['incluido', 'mas_iva', 'no_aplica'].includes(iva)) return { error: 'Elegí cómo publicás tus precios respecto del IVA.' }
+  if (isNaN(limpieza) || limpieza < 0) return { error: 'Revisá el cargo de limpieza.' }
   if (ninosGratis != null && (!Number.isInteger(ninosGratis) || ninosGratis < 1 || ninosGratis > 17)) return { error: 'La edad de niños sin cargo va de 1 a 17 años.' }
   if (campo(fd, 'name', 120).length < 2) return { error: 'El nombre tiene que tener al menos 2 letras.' }
   if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) return { error: 'Revisá el WhatsApp: con código de país y área, solo números. Ej.: 5493757123456.' }
@@ -79,6 +82,7 @@ export async function guardarAlojamiento(_: Estado, fd: FormData): Promise<Estad
     whatsapp: whatsapp || null, phone: campo(fd, 'phone', 25) || null, email: campo(fd, 'email', 160).toLowerCase() || null,
     website: web || null, cover_url: portada || null,
     check_in_time: campo(fd, 'check_in_time', 5) || null, check_out_time: campo(fd, 'check_out_time', 5) || null, kids_free_under: ninosGratis,
+    vat_mode: iva, cleaning_fee_ars: limpieza, foreign_vat_refund: fd.get('foreign_vat_refund') === 'si',
     amenities: fd.getAll('amenities').map(String).filter((a) => a.length <= 40).slice(0, 40),
   }).eq('id', est.id)
   if (error) return { error: mensajeError(error) }
@@ -216,7 +220,11 @@ export async function crearReservaManual(_: Estado, fd: FormData): Promise<Estad
   if (total != null && (isNaN(total) || total < 0)) return { error: 'Revisá el total.' }
   if (!['pendiente', 'sena_pendiente', 'confirmada'].includes(estado)) return { error: 'Elegí el estado inicial.' }
   if (!['manual', 'whatsapp', 'telefono', 'otro'].includes(origen)) return { error: 'Elegí por dónde llegó la reserva.' }
-  if (total == null) total = await totalSugerido(sb, room, entrada, salida, adultos, ninos, plan || null)
+  let desglose: { limpieza?: number; iva?: number; iva_modo?: string } = {}
+  if (total == null) {
+    const { data: cot } = await sb.rpc('cotizar_estadia', { p_room: room, p_in: entrada, p_out: salida, p_adultos: adultos, p_ninos: ninos, p_plan: plan || null })
+    if (cot) { total = Number(cot.total); desglose = cot }
+  }
   const { data: tarifa } = plan ? await sb.from('rate_plans').select('id, name').eq('id', plan).eq('establishment_id', est.id).maybeSingle() : { data: null }
 
   const { data: huesped, error: e1 } = await sb.from('guests').insert({
@@ -228,6 +236,7 @@ export async function crearReservaManual(_: Estado, fd: FormData): Promise<Estad
     establishment_id: est.id, room_id: room, guest_id: huesped.id, check_in: entrada, check_out: salida,
     adults: adultos, children: ninos, status: estado, source: origen, total_ars: total, notes: campo(fd, 'notes', 2000) || null,
     rate_plan_id: tarifa?.id ?? null, rate_plan_name: tarifa?.name ?? null,
+    cleaning_ars: desglose.limpieza ?? null, vat_ars: desglose.iva ?? null, vat_mode: desglose.iva_modo ?? null,
   }).select('code').single()
   if (error) {
     await sb.from('guests').delete().eq('id', huesped.id)

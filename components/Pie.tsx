@@ -1,33 +1,35 @@
 import Link from 'next/link'
+import { textos } from '@/lib/idioma'
 
-export default function Pie() {
+export default async function Pie() {
+  const { t } = await textos()
   return (
     <footer className="pie">
       <div className="grid">
         <div>
           <Link className="logo" href="/">ANDÁ</Link>
-          <p style={{ margin: '.6em 0 0', maxWidth: '34ch' }}>Reservá directo, sin comisiones. Alojamientos de toda la Argentina.</p>
+          <p style={{ margin: '.6em 0 0', maxWidth: '34ch' }}>{t({ es: 'Reservá directo, sin comisiones. Alojamientos de toda la Argentina.', en: 'Book direct, no commissions. Places to stay all over Argentina.', pt: 'Reserve direto, sem comissões. Hospedagens em toda a Argentina.' })}</p>
         </div>
-        <div><h3>Viajeros</h3><ul>
-          <li><Link href="/alojamientos">Buscar alojamiento</Link></li>
-          <li><Link href="/#por-que">Por qué es más barato</Link></li>
-          <li><Link href="/mi-cuenta">Mis reservas</Link></li>
-          <li><Link href="/mi-reserva">Seguí tu reserva sin cuenta</Link></li>
-          <li><Link href="/#beneficios">Beneficios de tu cuenta</Link></li>
+        <div><h3>{t({ es: 'Viajeros', en: 'Travelers', pt: 'Viajantes' })}</h3><ul>
+          <li><Link href="/alojamientos">{t({ es: 'Buscar alojamiento', en: 'Find a stay', pt: 'Buscar hospedagem' })}</Link></li>
+          <li><Link href="/#por-que">{t({ es: 'Por qué es más barato', en: 'Why it costs less', pt: 'Por que é mais barato' })}</Link></li>
+          <li><Link href="/mi-cuenta">{t({ es: 'Mis reservas', en: 'My bookings', pt: 'Minhas reservas' })}</Link></li>
+          <li><Link href="/mi-reserva">{t({ es: 'Seguí tu reserva sin cuenta', en: 'Track a booking (no account)', pt: 'Acompanhe sua reserva sem conta' })}</Link></li>
+          <li><Link href="/#beneficios">{t({ es: 'Beneficios de tu cuenta', en: 'Account benefits', pt: 'Benefícios da conta' })}</Link></li>
         </ul></div>
-        <div><h3>Alojamientos</h3><ul>
+        <div><h3>{t({ es: 'Alojamientos', en: 'For hosts (Spanish)', pt: 'Para anfitriões (espanhol)' })}</h3><ul>
           <li><Link href="/publicar-alojamiento">Sumá tu alojamiento</Link></li>
           <li><Link href="/publicar-alojamiento#calculadora">Calculadora</Link></li>
           <li><Link href="/publicar-alojamiento#planes">Planes</Link></li>
           <li><Link href="/business">Panel del alojamiento</Link></li>
         </ul></div>
-        <div><h3>Cuenta</h3><ul>
-          <li><Link href="/login">Ingresar</Link></li>
-          <li><Link href="/registro">Crear cuenta de viajero</Link></li>
+        <div><h3>{t({ es: 'Cuenta', en: 'Account', pt: 'Conta' })}</h3><ul>
+          <li><Link href="/login">{t({ es: 'Ingresar', en: 'Sign in', pt: 'Entrar' })}</Link></li>
+          <li><Link href="/registro">{t({ es: 'Crear cuenta de viajero', en: 'Create a traveler account', pt: 'Criar conta de viajante' })}</Link></li>
           <li><Link href="/registro-establecimiento">Registrar mi alojamiento</Link></li>
         </ul></div>
       </div>
-      <div className="final"><span>© {new Date().getFullYear()} ANDÁ. Los alojamientos se quedan con el 100% de sus reservas.</span><span>Descubrí. Viajá. Reservá.</span></div>
+      <div className="final"><span>© {new Date().getFullYear()} ANDÁ. {t({ es: 'Los alojamientos se quedan con el 100% de sus reservas.', en: 'Hosts keep 100% of every booking.', pt: 'Os anfitriões ficam com 100% de cada reserva.' })}</span><span>{t({ es: 'Descubrí. Viajá. Reservá.', en: 'Discover. Travel. Book.', pt: 'Descubra. Viaje. Reserve.' })}</span></div>
     </footer>
   )
 }

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import './globals.css'
+import { idioma, IDIOMAS } from '@/lib/idioma'
 
 const archivo = localFont({
   src: './fonts/archivo.woff2',
@@ -22,9 +23,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#153A37', width: 'device-width', initialScale: 1 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const l = await idioma()
   return (
-    <html lang="es-AR" className={archivo.variable}>
+    <html lang={IDIOMAS.find((i) => i.code === l)?.html ?? 'es-AR'} className={archivo.variable}>
       <body>{children}</body>
     </html>
   )

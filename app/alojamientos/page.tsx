@@ -5,7 +5,8 @@ import Pie from '@/components/Pie'
 import Buscador from '@/components/Buscador'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
 import { supabaseServidor } from '@/lib/supabase'
-import { getProvincias, getTipos } from '@/lib/datos'
+import { getCambio, getProvincias, getTipos } from '@/lib/datos'
+import { textos } from '@/lib/idioma'
 import { esFecha } from '@/lib/formato'
 
 export const metadata: Metadata = {
@@ -29,9 +30,11 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
   const salida = esFecha(uno(sp.salida)) && entrada && uno(sp.salida)! > entrada ? uno(sp.salida) : undefined
 
   const sb = await supabaseServidor()
-  const [provincias, tipos, { data, error }] = await Promise.all([
+  const { l, t } = await textos()
+  const [provincias, tipos, cambio, { data, error }] = await Promise.all([
     getProvincias(sb),
     getTipos(sb),
+    getCambio(sb),
     sb.rpc('buscar_alojamientos', {
       p_provincia: provincia ?? null, p_ciudad: ciudad ?? null, p_tipo: tipo ?? null,
       p_huespedes: huespedes ?? null, p_limite: POR_PAGINA + 1, p_desde: (pagina - 1) * POR_PAGINA,
@@ -55,26 +58,26 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
       <Encabezado />
       <main className="banda" style={{ paddingTop: 24 }}>
         <div className="ancho" style={{ display: 'grid', gap: 28 }}>
-          <h1 className="titulo">{lugar ? `Alojamientos en ${lugar}` : 'Alojamientos en toda la Argentina'}</h1>
+          <h1 className="titulo">{lugar ? `${t({ es: 'Alojamientos en', en: 'Places to stay in', pt: 'Hospedagens em' })} ${lugar}` : t({ es: 'Alojamientos en toda la Argentina', en: 'Places to stay all over Argentina', pt: 'Hospedagens em toda a Argentina' })}</h1>
           <Buscador provincias={provincias} tipos={tipos} valores={{ provincia: provincia ? String(provincia) : '', ciudad, tipo, huespedes: huespedes ? String(huespedes) : undefined, entrada, salida }} />
-          {error && <p className="aviso error">No pudimos cargar los resultados. Probá de nuevo en un momento.</p>}
+          {error && <p className="aviso error">{t({ es: 'No pudimos cargar los resultados. Probá de nuevo en un momento.', en: 'We couldn’t load the results. Please try again in a moment.', pt: 'Não conseguimos carregar os resultados. Tente de novo em instantes.' })}</p>}
           {!error && resultados.length === 0 && (
             <div className="vacio">
-              <h2 className="subtitulo">No encontramos alojamientos con esos filtros</h2>
-              <p>Probá buscar en toda la provincia, cambiar el tipo de alojamiento o la cantidad de huéspedes. Estamos sumando alojamientos de todo el país.</p>
-              <Link className="btn oscuro" href="/alojamientos">Ver todos los alojamientos</Link>
+              <h2 className="subtitulo">{t({ es: 'No encontramos alojamientos con esos filtros', en: 'No places match those filters', pt: 'Não encontramos hospedagens com esses filtros' })}</h2>
+              <p>{t({ es: 'Probá buscar en toda la provincia, cambiar el tipo de alojamiento o la cantidad de huéspedes. Estamos sumando alojamientos de todo el país.', en: 'Try the whole province, another type of stay or a different number of guests. New places join every week.', pt: 'Tente buscar em toda a província, mudar o tipo de hospedagem ou a quantidade de hóspedes. Novas hospedagens chegam toda semana.' })}</p>
+              <Link className="btn oscuro" href="/alojamientos">{t({ es: 'Ver todos los alojamientos', en: 'See all places', pt: 'Ver todas as hospedagens' })}</Link>
             </div>
           )}
           {resultados.length > 0 && (
             <>
-              <p className="chica" style={{ margin: 0 }}>Los alojamientos marcados como “Destacado” pagan por aparecer primero. El resto se ordena por actualización reciente.</p>
-              <div className="grilla">{resultados.map((a) => <TarjetaAlojamiento key={a.slug} a={a} consulta={consulta ? `?${consulta}` : ''} />)}</div>
+              <p className="chica" style={{ margin: 0 }}>{t({ es: 'Los marcados como “Destacado” pagan por aparecer primero. Después aparecen los que ofrecen descuento a viajeros con cuenta ANDÁ.', en: '“Featured” places pay to appear first. Next come places offering a discount to travelers with an ANDÁ account.', pt: 'Os marcados como “Destaque” pagam para aparecer primeiro. Depois vêm os que oferecem desconto a viajantes com conta ANDÁ.' })}</p>
+              <div className="grilla">{resultados.map((a) => <TarjetaAlojamiento key={a.slug} a={a} consulta={consulta ? `?${consulta}` : ''} l={l} cambio={cambio?.ars_per_usd} />)}</div>
             </>
           )}
           {(pagina > 1 || hayMas) && (
-            <nav aria-label="Páginas" style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-              {pagina > 1 && <Link className="btn linea" href={paginar(pagina - 1)}>Anteriores</Link>}
-              {hayMas && <Link className="btn linea" href={paginar(pagina + 1)}>Siguientes</Link>}
+            <nav aria-label={t({ es: 'Páginas', en: 'Pages', pt: 'Páginas' })} style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+              {pagina > 1 && <Link className="btn linea" href={paginar(pagina - 1)}>{t({ es: 'Anteriores', en: 'Previous', pt: 'Anteriores' })}</Link>}
+              {hayMas && <Link className="btn linea" href={paginar(pagina + 1)}>{t({ es: 'Siguientes', en: 'Next', pt: 'Próximas' })}</Link>}
             </nav>
           )}
         </div>

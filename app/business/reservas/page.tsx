@@ -3,14 +3,14 @@ import Formulario from '@/components/Formulario'
 import Bloqueado from '@/components/Bloqueado'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
-import { ars, ESTADOS, enlaceWhatsApp, esFecha, fecha, hoyAR, noches, sumarDias } from '@/lib/formato'
+import { ars, desglose, ESTADOS, enlaceWhatsApp, esFecha, fecha, hoyAR, noches, sumarDias } from '@/lib/formato'
 import { disponibles } from '@/lib/reservas'
 import { cambiarEstadoReserva, crearReservaManual, editarReserva, registrarPago } from '../acciones'
 
 type Res = {
   id: string; code: string; check_in: string; check_out: string; status: string; source: string; total_ars: number | null
   adults: number; children: number; notes: string | null; created_at: string
-  room_id: string; rate_plan_name: string | null; promo_name: string | null; member_discount_pct: number | null; guests: { full_name: string; phone: string | null; email: string | null } | null; rooms: { name: string } | null
+  room_id: string; rate_plan_name: string | null; promo_name: string | null; member_discount_pct: number | null; cleaning_ars: number | null; vat_ars: number | null; vat_mode: string | null; guests: { full_name: string; phone: string | null; email: string | null } | null; rooms: { name: string } | null
 }
 type Busqueda = { ver?: string; desde?: string; hasta?: string; personas?: string; room?: string; total?: string }
 
@@ -39,7 +39,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
   const libres = desde && hasta ? await disponibles(sb, est.id, desde, hasta, personas) : null
 
   let q = sb.from('reservations')
-    .select('id, code, room_id, check_in, check_out, status, source, total_ars, adults, children, notes, created_at, rate_plan_name, promo_name, member_discount_pct, guests(full_name, phone, email), rooms(name)')
+    .select('id, code, room_id, check_in, check_out, status, source, total_ars, adults, children, notes, created_at, rate_plan_name, promo_name, member_discount_pct, cleaning_ars, vat_ars, vat_mode, guests(full_name, phone, email), rooms(name)')
     .eq('establishment_id', est.id)
   if (ver === 'proximas') q = q.gte('check_out', hoy).neq('status', 'cancelada').order('check_in')
   if (ver === 'pendientes') q = q.in('status', ['pendiente', 'sena_pendiente']).order('check_in')
@@ -105,8 +105,9 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
                     {!['cancelada', 'finalizada', 'pendiente'].includes(r.status) && <Rapido id={r.id} estado="cancelada" texto="Cancelar reserva" confirmar="¿Cancelar esta reserva? Las fechas quedan libres." />}
                   </div>
                   {(r.rate_plan_name || r.promo_name || r.member_discount_pct) && <p className="chica" style={{ margin: 0 }}>{[r.rate_plan_name && `Tarifa: ${r.rate_plan_name}`, r.promo_name && `Promoción: ${r.promo_name}`, r.member_discount_pct && `Descuento ANDÁ ${Number(r.member_discount_pct)}%`].filter(Boolean).join(' · ')}</p>}
+                  {desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode) && <p className="chica" style={{ margin: 0 }}>Para tu factura: {desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode)!.join(' · ')}</p>}
                   <p style={{ margin: 0 }}>Total: <strong>{ars(r.total_ars)}</strong> · Cobrado: <strong>{ars(pagado)}</strong>{saldo != null && <> · Saldo: <strong>{ars(saldo)}</strong></>}</p>
-                  {r.guests?.phone && <p style={{ margin: 0 }}>Teléfono: {r.guests.phone} · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}, te escribo de ${est.name} por tu reserva ${r.code}.`)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a> · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}! Te confirmo tu reserva en ${est.name}:\n• Código: ${r.code}\n• ${r.rooms?.name ?? 'Habitación'}\n• Entrada: ${fecha(r.check_in)} · Salida: ${fecha(r.check_out)} (${noches(r.check_in, r.check_out)} noches)\n• Personas: ${r.adults + r.children}${r.total_ars != null ? `\n• Total: ${ars(r.total_ars)} · Pagado: ${ars(pagado)} · Saldo: ${ars(saldo)}` : ''}\n¡Te esperamos!`)} target="_blank" rel="noopener noreferrer">Enviar confirmación</a></p>}
+                  {r.guests?.phone && <p style={{ margin: 0 }}>Teléfono: {r.guests.phone} · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}, te escribo de ${est.name} por tu reserva ${r.code}.`)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a> · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}! Te confirmo tu reserva en ${est.name}:\n• Código: ${r.code}\n• ${r.rooms?.name ?? 'Habitación'}\n• Entrada: ${fecha(r.check_in)} · Salida: ${fecha(r.check_out)} (${noches(r.check_in, r.check_out)} noches)\n• Personas: ${r.adults + r.children}${r.total_ars != null ? `${desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode) ? `\n• ${desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode)!.join(' · ')}` : ''}\n• Total: ${ars(r.total_ars)} · Pagado: ${ars(pagado)} · Saldo: ${ars(saldo)}` : ''}\n¡Te esperamos!`)} target="_blank" rel="noopener noreferrer">Enviar confirmación</a></p>}
                   {r.guests?.email && <p style={{ margin: 0 }}>Email: {r.guests.email}</p>}
                   {r.notes && <p style={{ margin: 0, whiteSpace: 'pre-line' }}>Notas: {r.notes}</p>}
                   {lista.length > 0 && <ul style={{ margin: 0 }}>{lista.map((p, i) => <li key={i}>{fecha(p.paid_on)} · {ars(p.amount_ars)} · {p.kind === 'sena' ? 'Seña' : p.kind === 'saldo' ? 'Saldo' : 'Pago'} ({p.method})</li>)}</ul>}

@@ -60,6 +60,16 @@ export default async function MiAlojamiento() {
           <label>Salida hasta<input name="check_out_time" type="time" defaultValue={e?.check_out_time?.slice(0, 5) ?? ''} /></label>
           <label>Niños sin cargo hasta los<input name="kids_free_under" type="number" min={1} max={17} defaultValue={e?.kids_free_under ?? ''} placeholder="Ej.: 6" /><span className="ayuda">Años (menores de esa edad no pagan). Vacío: pagan como adultos.</span></label>
         </div>
+        <h2 className="subtitulo" style={{ fontSize: 22, marginTop: 8 }}>Impuestos y cargos</h2>
+        <div className="fila">
+          <label>Tus precios<select name="vat_mode" defaultValue={e?.vat_mode ?? 'incluido'}>
+            <option value="incluido">Incluyen IVA</option>
+            <option value="mas_iva">No incluyen IVA (se suma 21 %)</option>
+            <option value="no_aplica">Sin IVA (monotributo o exento)</option>
+          </select><span className="ayuda">El viajero ve el desglose antes de reservar y queda guardado en cada reserva para tu factura.</span></label>
+          <label>Limpieza por estadía (ARS)<input name="cleaning_fee_ars" type="number" min={0} step={100} defaultValue={e?.cleaning_fee_ars ?? 0} /><span className="ayuda">Se suma una vez por reserva. 0 si no cobrás.</span></label>
+        </div>
+        <label className="check"><input type="checkbox" name="foreign_vat_refund" value="si" defaultChecked={e?.foreign_vat_refund} /> Bonifico el IVA de alojamiento a turistas extranjeros (soy responsable inscripto y aplico el régimen de reintegro cuando pagan con tarjeta o cuenta del exterior)</label>
         <label>Políticas (cancelación, seña, mascotas, horarios de silencio)<textarea name="policies" maxLength={4000} defaultValue={e?.policies ?? ''} /></label>
 
         <h2 className="subtitulo" style={{ fontSize: 22, marginTop: 8 }}>Contacto</h2>

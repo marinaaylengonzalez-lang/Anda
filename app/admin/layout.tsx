@@ -1,0 +1,39 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import Logo from '@/components/Logo'
+import NavPanel from '@/components/NavPanel'
+import { usuarioActual } from '@/lib/supabase'
+import { salir } from '../(cuenta)/acciones'
+
+export const metadata: Metadata = { title: 'Administración ANDÁ', robots: { index: false } }
+
+async function nada() { 'use server' }
+
+export default async function LayoutAdmin({ children }: { children: React.ReactNode }) {
+  const { sb, user } = await usuarioActual()
+  if (!user) redirect('/login?volver=/admin')
+  const { data: perfil } = await sb.from('profiles').select('is_admin').eq('id', user.id).maybeSingle()
+  if (!perfil?.is_admin) notFound()
+  const items = [
+    { href: '/admin', texto: 'Resumen' },
+    { href: '/admin/alojamientos', texto: 'Alojamientos y planes' },
+    { href: '/admin/pedidos', texto: 'Pedidos de plan' },
+    { href: '/admin/reclamos', texto: 'Reclamos de fichas' },
+  ]
+  return (
+    <div className="panel">
+      <aside className="lateral">
+        <Logo href="/admin" />
+        <NavPanel items={items} alojamientos={[]} elegir={nada} />
+        <div className="pie-lat">
+          <span>Administración</span>
+          <Link href="/business">Panel de alojamiento</Link>
+          <Link href="/">Ver la web</Link>
+          <form action={salir}><button className="btn linea chico" type="submit" style={{ color: 'inherit' }}>Salir</button></form>
+        </div>
+      </aside>
+      <main className="contenido">{children}</main>
+    </div>
+  )
+}
