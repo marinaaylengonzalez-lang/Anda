@@ -65,7 +65,7 @@ export default async function Tarifas() {
   if (!est) return null
   if (!tiene('tarifas')) {
     const p = planQueIncluye(await getPlanes(sb), 'tarifas')
-    return (<><header><h1>Tarifas y promociones</h1></header><Bloqueado funcion="Tarifas, temporadas y promociones" plan={p?.name} detalle="Armá tarifas como en Booking (no reembolsable, con desayuno), precios de temporada, descuentos por estadía larga o reserva anticipada, y el descuento ANDÁ que te hace aparecer primero." /></>)
+    return (<><header><h1>Tarifas y promociones</h1></header><Bloqueado funcion="Tarifas, temporadas y promociones" plan={p?.name} detalle="Armá tarifas como en Booking (no reembolsable, con desayuno), precios de temporada, descuentos por estadía larga o reserva anticipada, y el descuento RentalMundo que te hace aparecer primero." /></>)
   }
   const hoy = hoyAR()
   const [{ data: e }, { data: planes }, { data: promos }, { data: rooms }, { data: temporadas }, { data: cupo }] = await Promise.all([
@@ -90,10 +90,10 @@ export default async function Tarifas() {
       <header><div><h1>Tarifas y promociones</h1><p style={{ margin: '.4em 0 0' }}>El precio base sale de cada habitación. Acá sumás temporadas, tarifas alternativas y descuentos. El total se calcula solo en tu ficha y en el gestor.</p></div></header>
 
       <section className="tarjeta" style={{ display: 'grid', gap: 12, borderLeft: '6px solid var(--ambar)' }} aria-labelledby="t-socio">
-        <h2 id="t-socio" className="subtitulo" style={{ fontSize: 22 }}>Descuento ANDÁ · más visibilidad</h2>
-        <p style={{ margin: 0 }}>Ofrecé un descuento exclusivo a viajeros con cuenta ANDÁ. Los alojamientos que lo ofrecen <b>aparecen antes en el buscador</b>, llevan el sello de descuento en su tarjeta y entran en las campañas de ANDÁ. Vos elegís el porcentaje y cuántas reservas por mes lo usan.</p>
-        <p className="chica" style={{ margin: 0 }}>{pct > 0 ? (Number(cupo) > 0 ? `Activo: ${pct}% para viajeros ANDÁ.` : 'Este mes ya se usó todo el cupo: vuelve el 1.° del mes que viene.') : 'Todavía no ofrecés descuento ANDÁ.'}</p>
-        <Formulario accion={guardarDescuentoAnda} boton="Guardar descuento ANDÁ">
+        <h2 id="t-socio" className="subtitulo" style={{ fontSize: 22 }}>Descuento RentalMundo · más visibilidad</h2>
+        <p style={{ margin: 0 }}>Ofrecé un descuento exclusivo a viajeros con cuenta RentalMundo. Los alojamientos que lo ofrecen <b>aparecen antes en el buscador</b>, llevan el sello de descuento en su tarjeta y entran en las campañas de RentalMundo. Vos elegís el porcentaje y cuántas reservas por mes lo usan.</p>
+        <p className="chica" style={{ margin: 0 }}>{pct > 0 ? (Number(cupo) > 0 ? `Activo: ${pct}% para viajeros RentalMundo.` : 'Este mes ya se usó todo el cupo: vuelve el 1.° del mes que viene.') : 'Todavía no ofrecés descuento RentalMundo.'}</p>
+        <Formulario accion={guardarDescuentoAnda} boton="Guardar descuento RentalMundo">
           <div className="fila">
             <label>Descuento para viajeros con cuenta (%)<input name="member_discount_pct" type="number" min={0} max={50} step="0.5" defaultValue={pct} /><span className="ayuda">Recomendado: 5 % a 15 %. 0 lo desactiva.</span></label>
             <label>Cupo de reservas por mes<input name="member_discount_quota" type="number" min={1} max={1000} defaultValue={e?.member_discount_quota ?? ''} placeholder="Sin límite" /><span className="ayuda">Cuando se completa, el descuento se pausa hasta el mes siguiente.</span></label>
@@ -142,7 +142,7 @@ export default async function Tarifas() {
 
       <section className="tarjeta" style={{ display: 'grid', gap: 12 }} aria-labelledby="t-promos">
         <h2 id="t-promos" className="subtitulo" style={{ fontSize: 22 }}>Promociones</h2>
-        <p style={{ margin: 0 }}>Se aplican solas cuando la reserva cumple la condición. Si corresponden varias, se usa la de mayor descuento (no se suman). El descuento ANDÁ sí se suma.</p>
+        <p style={{ margin: 0 }}>Se aplican solas cuando la reserva cumple la condición. Si corresponden varias, se usa la de mayor descuento (no se suman). El descuento RentalMundo sí se suma.</p>
         {(promos ?? []).map((p: Promo) => (
           <details key={p.id} className="caja">
             <summary><span>{p.name}{!p.active && ' · pausada'}</span><span>{TIPOS_PROMO[p.kind]?.n} · {Number(p.pct)}%</span></summary>

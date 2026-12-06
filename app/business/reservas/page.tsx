@@ -21,14 +21,14 @@ const Rapido = ({ id, estado, texto, clase = 'linea', confirmar }: { id: string;
   </Formulario>
 )
 const VISTAS = { proximas: 'Próximas y en curso', pendientes: 'Por confirmar', pasadas: 'Pasadas', todas: 'Todas' } as const
-const ORIGEN: Record<string, string> = { anda: 'ANDÁ', manual: 'Manual', whatsapp: 'WhatsApp', telefono: 'Teléfono', otro: 'Otro' }
+const ORIGEN: Record<string, string> = { anda: 'RentalMundo', manual: 'Manual', whatsapp: 'WhatsApp', telefono: 'Teléfono', otro: 'Otro' }
 
 export default async function Reservas({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { sb, est, tiene } = await contextoNegocio()
   if (!est) return null
   if (!tiene('reservas')) {
     const plan = planQueIncluye(await getPlanes(sb), 'reservas')
-    return (<><header><h1>Reservas</h1></header><Bloqueado funcion="El gestor de reservas" plan={plan?.name} detalle="Todas tus reservas en un solo lugar, entren por ANDÁ, WhatsApp o teléfono, con señas, saldos y confirmaciones. El sistema no te deja vender dos veces la misma habitación." /></>)
+    return (<><header><h1>Reservas</h1></header><Bloqueado funcion="El gestor de reservas" plan={plan?.name} detalle="Todas tus reservas en un solo lugar, entren por RentalMundo, WhatsApp o teléfono, con señas, saldos y confirmaciones. El sistema no te deja vender dos veces la misma habitación." /></>)
   }
   const sp = await searchParams
   const ver = (sp.ver && sp.ver in VISTAS ? sp.ver : 'proximas') as keyof typeof VISTAS
@@ -62,7 +62,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
     const m: [string, string][] = []
     if (r.check_in >= hoy && r.status !== 'pendiente') m.push(['Recordatorio de llegada', `Hola ${nombre}! Te esperamos el ${fecha(r.check_in)} en ${est.name}.${datosEst.check_in_time ? ` Podés entrar desde las ${datosEst.check_in_time.slice(0, 5)}.` : ''}${datosEst.address ? ` La dirección es ${[datosEst.address, datosEst.city].filter(Boolean).join(', ')}.` : ''} Si necesitás algo antes de llegar, escribinos por acá.`])
     if (r.status === 'finalizada') m.push(['Pedir opinión', `Hola ${nombre}, gracias por elegir ${est.name}! Si tenés un minuto, tu opinión nos ayuda muchísimo${r.source === 'anda' ? `: entrá a ${sitio}/mi-cuenta y dejala en tu reserva ${r.code}` : ''}. ¡Te esperamos de nuevo!`])
-    if (r.status === 'finalizada') m.push(['Invitar a volver', `Hola ${nombre}! Desde ${est.name} queríamos invitarte a volver. Si reservás directo con nosotros por ANDÁ ${sitio}/alojamiento/${est.slug} tenés el mejor precio, sin comisiones.`])
+    if (r.status === 'finalizada') m.push(['Invitar a volver', `Hola ${nombre}! Desde ${est.name} queríamos invitarte a volver. Si reservás directo con nosotros por RentalMundo ${sitio}/alojamiento/${est.slug} tenés el mejor precio, sin comisiones.`])
     return m
   }
   const { data: pagos } = reservas.length
@@ -118,7 +118,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
                     {r.status === 'check_in' && <Rapido id={r.id} estado="finalizada" texto="Hacer check-out" clase="oscuro" />}
                     {!['cancelada', 'finalizada', 'pendiente'].includes(r.status) && <Rapido id={r.id} estado="cancelada" texto="Cancelar reserva" confirmar="¿Cancelar esta reserva? Las fechas quedan libres." />}
                   </div>
-                  {(r.rate_plan_name || r.promo_name || r.member_discount_pct) && <p className="chica" style={{ margin: 0 }}>{[r.rate_plan_name && `Tarifa: ${r.rate_plan_name}`, r.promo_name && `Promoción: ${r.promo_name}`, r.member_discount_pct && `Descuento ANDÁ ${Number(r.member_discount_pct)}%`].filter(Boolean).join(' · ')}</p>}
+                  {(r.rate_plan_name || r.promo_name || r.member_discount_pct) && <p className="chica" style={{ margin: 0 }}>{[r.rate_plan_name && `Tarifa: ${r.rate_plan_name}`, r.promo_name && `Promoción: ${r.promo_name}`, r.member_discount_pct && `Descuento RentalMundo ${Number(r.member_discount_pct)}%`].filter(Boolean).join(' · ')}</p>}
                   {desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode) && <p className="chica" style={{ margin: 0 }}>Para tu factura: {desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode)!.join(' · ')}</p>}
                   <p style={{ margin: 0 }}>Total: <strong>{ars(r.total_ars)}</strong> · Cobrado: <strong>{ars(pagado)}</strong>{saldo != null && <> · Saldo: <strong>{ars(saldo)}</strong></>}</p>
                   {r.guests?.phone && <p style={{ margin: 0 }}>Teléfono: {r.guests.phone} · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}, te escribo de ${est.name} por tu reserva ${r.code}.`)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a> · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}! Te confirmo tu reserva en ${est.name}:\n• Código: ${r.code}\n• ${r.rooms?.name ?? 'Habitación'}\n• Entrada: ${fecha(r.check_in)} · Salida: ${fecha(r.check_out)} (${noches(r.check_in, r.check_out)} noches)\n• Personas: ${r.adults + r.children}${r.total_ars != null ? `${desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode) ? `\n• ${desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode)!.join(' · ')}` : ''}\n• Total: ${ars(r.total_ars)} · Pagado: ${ars(pagado)} · Saldo: ${ars(saldo)}` : ''}\n¡Te esperamos!`)} target="_blank" rel="noopener noreferrer">Enviar confirmación</a></p>}
@@ -161,7 +161,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
                       <label>Notas<textarea name="notes" maxLength={2000} defaultValue={r.notes ?? ''} style={{ minHeight: 70 }} /></label>
                     </Formulario>
                   </details>
-                  <p className="chica" style={{ margin: 0 }}>Los pagos que registrás acá son tu control interno: no se procesan por ANDÁ. Al registrar un pago, la reserva pasa sola a parcialmente pagada o pagada.</p>
+                  <p className="chica" style={{ margin: 0 }}>Los pagos que registrás acá son tu control interno: no se procesan por RentalMundo. Al registrar un pago, la reserva pasa sola a parcialmente pagada o pagada.</p>
                 </div>
               </details>
             )

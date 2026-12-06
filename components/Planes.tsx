@@ -14,7 +14,7 @@ const filas = (maxRank: number): [string, ((p: Plan) => string | boolean) | null
   ['Lugar en los resultados', (p) => (p.rank === 0 ? 'Base' : p.rank >= maxRank ? 'Primero' : `Sube ${p.rank} ${p.rank === 1 ? 'escalón' : 'escalones'}`)],
   ['Insignia Verificado', f('verificado')],
   ['Sello Destacado', f('destacado')],
-  ['Descuento ANDÁ (te sube un escalón más)', f('tarifas')],
+  ['Descuento RentalMundo (te sube un escalón más)', f('tarifas')],
   ['Contacto', null],
   ['Botón de WhatsApp directo', f('whatsapp')],
   ['Teléfono, email, web y redes', f('contacto')],
@@ -48,7 +48,7 @@ const GANCHO: Record<string, string> = {
 const LISTA: Record<string, string[]> = {
   aparece: ['Tu ficha en el buscador y el mapa', 'Hasta 5 fotos', 'Las opiniones de tus huéspedes'],
   conecta: ['Botón de WhatsApp con las fechas ya escritas', 'Teléfono, email, web y redes', 'Hasta 20 fotos', 'Cuántos te visitan, cuántos te escriben y en qué lugar aparecés'],
-  reserva: ['Todo lo de Conectá, más:', 'Reservas online y gestor con calendario', 'Sincronizado con Booking y Airbnb', 'Tarifas, promociones y descuento ANDÁ', 'Respondés opiniones · 40 fotos'],
+  reserva: ['Todo lo de Conectá, más:', 'Reservas online y gestor con calendario', 'Sincronizado con Booking y Airbnb', 'Tarifas, promociones y descuento RentalMundo', 'Respondés opiniones · 40 fotos'],
   gestiona: ['Todo lo de Reservá, más:', 'Ficha de huéspedes: quién vuelve y cuánto gastó', 'Ocupación, ingresos y tarifa promedio', 'Mensajes listos: recordatorio, opinión y volver', 'Hasta 80 fotos'],
   pro: ['Todo lo de Gestioná, más:', 'Hasta 10 alojamientos con distinta dirección', 'Un solo panel para todos', 'Fotos sin límite', 'Soporte prioritario por WhatsApp'],
 }

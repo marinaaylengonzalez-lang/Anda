@@ -22,9 +22,9 @@ export default async function MiAlojamiento() {
   return (
     <>
       <header>
-        <div><h1>Mi alojamiento</h1><p style={{ margin: '.4em 0 0' }}>Estado: <strong>{est.status === 'publicado' ? 'Publicado' : est.status === 'suspendido' ? 'Suspendido por ANDÁ' : 'Borrador (no se muestra)'}</strong>{est.status === 'publicado' && <> · <Link href={`/alojamiento/${est.slug}`} target="_blank">Ver ficha pública</Link></>}</p></div>
+        <div><h1>Mi alojamiento</h1><p style={{ margin: '.4em 0 0' }}>Estado: <strong>{est.status === 'publicado' ? 'Publicado' : est.status === 'suspendido' ? 'Suspendido por RentalMundo' : 'Borrador (no se muestra)'}</strong>{est.status === 'publicado' && <> · <Link href={`/alojamiento/${est.slug}`} target="_blank">Ver ficha pública</Link></>}</p></div>
         {est.status !== 'suspendido' && (
-          <Formulario accion={cambiarPublicacion} boton={est.status === 'publicado' ? 'Dejar de mostrar' : 'Publicar en ANDÁ'} claseBoton={est.status === 'publicado' ? 'linea' : 'ambar'} className="">
+          <Formulario accion={cambiarPublicacion} boton={est.status === 'publicado' ? 'Dejar de mostrar' : 'Publicar en RentalMundo'} claseBoton={est.status === 'publicado' ? 'linea' : 'ambar'} className="">
             <input type="hidden" name="estado" value={est.status === 'publicado' ? 'borrador' : 'publicado'} />
           </Formulario>
         )}

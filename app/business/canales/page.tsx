@@ -9,9 +9,9 @@ import { agregarCanal, quitarCanal, sincronizarAhora } from '../acciones'
 type Canal = { id: string; room_id: string; name: string; ical_url: string; last_sync_at: string | null; last_error: string | null; event_count: number }
 
 const DONDE: [string, string][] = [
-  ['Booking.com', 'Extranet → Tarifas y disponibilidad → Sincronizar calendarios. Ahí importás el enlace de ANDÁ y copiás el de Booking.'],
-  ['Airbnb', 'Calendario → Disponibilidad → Conectar calendarios. "Importar calendario" pega el de ANDÁ; "Exportar calendario" te da el de Airbnb.'],
-  ['Expedia / Vrbo', 'Calendario → Sincronización de calendarios (iCal): importás el de ANDÁ y exportás el suyo.'],
+  ['Booking.com', 'Extranet → Tarifas y disponibilidad → Sincronizar calendarios. Ahí importás el enlace de RentalMundo y copiás el de Booking.'],
+  ['Airbnb', 'Calendario → Disponibilidad → Conectar calendarios. "Importar calendario" pega el de RentalMundo; "Exportar calendario" te da el de Airbnb.'],
+  ['Expedia / Vrbo', 'Calendario → Sincronización de calendarios (iCal): importás el de RentalMundo y exportás el suyo.'],
   ['Otros', 'Cualquier sitio que acepte "iCal" o "sincronizar calendario" funciona igual: un enlace para cada lado.'],
 ]
 
@@ -25,7 +25,7 @@ export default async function Canales() {
   if (!est) return null
   if (!tiene('canales')) {
     const p = planQueIncluye(await getPlanes(sb), 'canales')
-    return (<><header><h1>Booking, Airbnb y otros</h1></header><Bloqueado funcion="La conexión con Booking, Airbnb y otros canales" plan={p?.name} detalle="Un solo calendario para todo: lo que se reserva en Booking o Airbnb se bloquea en ANDÁ, y lo que reservás en ANDÁ se bloquea en los demás. Sin vender dos veces la misma habitación." /></>)
+    return (<><header><h1>Booking, Airbnb y otros</h1></header><Bloqueado funcion="La conexión con Booking, Airbnb y otros canales" plan={p?.name} detalle="Un solo calendario para todo: lo que se reserva en Booking o Airbnb se bloquea en RentalMundo, y lo que reservás en RentalMundo se bloquea en los demás. Sin vender dos veces la misma habitación." /></>)
   }
   const sitio = process.env.NEXT_PUBLIC_SITE_URL || 'https://anda-g1eh.vercel.app'
   const [{ data: unidades }, { data: feeds }, { data: canales }] = await Promise.all([
@@ -42,8 +42,8 @@ export default async function Canales() {
 
       <section className="tarjeta" style={{ display: 'grid', gap: 10 }}>
         <h2 className="subtitulo" style={{ fontSize: 20 }}>Cómo funciona</h2>
-        <p style={{ margin: 0 }}>Cada canal se conecta con dos enlaces de calendario (iCal), uno para cada lado: <b>el de ANDÁ</b> lo pegás en Booking o Airbnb para que bloqueen lo que se reserva acá, y <b>el del canal</b> lo pegás acá para que ANDÁ bloquee lo que se reserva allá.</p>
-        <p className="chica" style={{ margin: 0 }}>Se sincroniza solo una vez por día y cuando tocás "Sincronizar ahora". Los canales leen el calendario de ANDÁ cada pocas horas. Pasan las fechas ocupadas, no los precios ni los datos del huésped: Booking y Airbnb no abren su conexión completa a plataformas nuevas.</p>
+        <p style={{ margin: 0 }}>Cada canal se conecta con dos enlaces de calendario (iCal), uno para cada lado: <b>el de RentalMundo</b> lo pegás en Booking o Airbnb para que bloqueen lo que se reserva acá, y <b>el del canal</b> lo pegás acá para que RentalMundo bloquee lo que se reserva allá.</p>
+        <p className="chica" style={{ margin: 0 }}>Se sincroniza solo una vez por día y cuando tocás "Sincronizar ahora". Los canales leen el calendario de RentalMundo cada pocas horas. Pasan las fechas ocupadas, no los precios ni los datos del huésped: Booking y Airbnb no abren su conexión completa a plataformas nuevas.</p>
         <details><summary className="chica" style={{ fontWeight: 600 }}>Dónde está el calendario en cada canal</summary>
           <ul className="chica">{DONDE.map(([c, t]) => <li key={c}><b>{c}:</b> {t}</li>)}</ul>
         </details>
@@ -60,7 +60,7 @@ export default async function Canales() {
                 <summary><span>{u.name}{u.name !== u.type_name ? ` · ${u.type_name}` : ''}</span><span>{deEsta.length ? deEsta.map((c) => c.name).join(', ') : 'Sin canales'}</span></summary>
                 <div style={{ display: 'grid', gap: 14 }}>
                   <div>
-                    <p style={{ margin: '0 0 6px', fontWeight: 700 }}>1. Calendario de ANDÁ (pegalo en Booking, Airbnb, etc.)</p>
+                    <p style={{ margin: '0 0 6px', fontWeight: 700 }}>1. Calendario de RentalMundo (pegalo en Booking, Airbnb, etc.)</p>
                     {token.get(u.id) ? <Copiar texto={enlace} /> : <p className="aviso error">Esta unidad no tiene enlace. Guardala de nuevo desde Habitaciones.</p>}
                   </div>
                   {deEsta.map((c) => (

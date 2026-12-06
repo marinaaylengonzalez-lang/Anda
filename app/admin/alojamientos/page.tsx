@@ -39,8 +39,8 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
           </summary>
           <div style={{ display: 'grid', gap: 14 }}>
             <p style={{ margin: 0 }}>
-              {a.claimed ? <>Dueño: <b>{a.dueno_nombre ?? '—'}</b> · {a.dueno_email ?? '—'}{a.telefono && <> · <a href={`https://wa.me/${a.telefono.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{a.telefono}</a></>}</> : 'Perfil informativo administrado por ANDÁ'}
-              <br /><span className="chica">Alta {fecha(a.created_at.slice(0, 10))} · {a.reservas_mes} reservas este mes{Number(a.descuento) > 0 && ` · descuento ANDÁ ${Number(a.descuento)}%`} · <Link href={`/alojamiento/${a.slug}`} target="_blank">Ver ficha</Link></span>
+              {a.claimed ? <>Dueño: <b>{a.dueno_nombre ?? '—'}</b> · {a.dueno_email ?? '—'}{a.telefono && <> · <a href={`https://wa.me/${a.telefono.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{a.telefono}</a></>}</> : 'Perfil informativo administrado por RentalMundo'}
+              <br /><span className="chica">Alta {fecha(a.created_at.slice(0, 10))} · {a.reservas_mes} reservas este mes{Number(a.descuento) > 0 && ` · descuento RentalMundo ${Number(a.descuento)}%`} · <Link href={`/alojamiento/${a.slug}`} target="_blank">Ver ficha</Link></span>
             </p>
             {a.claimed && (
               <div className="dos">
@@ -64,7 +64,7 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {a.status !== 'suspendido' && <Formulario accion={cambiarEstadoAlojamiento} boton="Suspender ficha" claseBoton="chico linea" className="rapido" confirmar={`¿Suspender ${a.name}? Deja de aparecer en ANDÁ.`}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="estado" value="suspendido" /></Formulario>}
+              {a.status !== 'suspendido' && <Formulario accion={cambiarEstadoAlojamiento} boton="Suspender ficha" claseBoton="chico linea" className="rapido" confirmar={`¿Suspender ${a.name}? Deja de aparecer en RentalMundo.`}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="estado" value="suspendido" /></Formulario>}
               {a.status !== 'publicado' && <Formulario accion={cambiarEstadoAlojamiento} boton="Publicar" claseBoton="chico linea" className="rapido"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="estado" value="publicado" /></Formulario>}
             </div>
           </div>

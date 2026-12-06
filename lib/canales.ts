@@ -20,7 +20,7 @@ export async function sincronizarCanal(sb: SupabaseClient, canal: { id: string; 
   if (!urlSegura(canal.ical_url)) error = 'El enlace no es válido.'
   else {
     try {
-      const r = await fetch(canal.ical_url, { signal: AbortSignal.timeout(15000), redirect: 'follow', headers: { 'User-Agent': 'ANDA-calendario/1.0' }, cache: 'no-store' })
+      const r = await fetch(canal.ical_url, { signal: AbortSignal.timeout(15000), redirect: 'follow', headers: { 'User-Agent': 'RentalMundo-calendario/1.0' }, cache: 'no-store' })
       if (!r.ok) error = `El canal respondió ${r.status}. Revisá el enlace.`
       else {
         const texto = (await r.text()).slice(0, 2_000_000)

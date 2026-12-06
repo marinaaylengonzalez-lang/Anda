@@ -8,19 +8,19 @@ const valido = (e: unknown): e is string => typeof e === 'string' && /^[^@\s]+@[
 
 type Mail = { para: string; asunto: string; titulo: string; lineas: string[]; boton?: { texto: string; url: string }; responderA?: string | null }
 
-/** Envía un email simple con la marca de ANDÁ. Nunca lanza error: un email que falla no puede trabar una reserva. */
+/** Envía un email simple con la marca de RentalMundo. Nunca lanza error: un email que falla no puede trabar una reserva. */
 export async function enviarEmail(m: Mail) {
   const clave = process.env.RESEND_API_KEY
   if (!clave || !valido(m.para)) return false
-  const html = `<!doctype html><html><body style="margin:0;background:#F4F6F5;font-family:Arial,Helvetica,sans-serif;color:#25332F">
+  const html = `<!doctype html><html><body style="margin:0;background:#F5F9FC;font-family:Arial,Helvetica,sans-serif;color:#183247">
 <div style="max-width:560px;margin:0 auto;padding:28px 20px">
-<p style="font-size:22px;font-weight:800;color:#153A37;margin:0 0 18px">ANDÁ</p>
-<div style="background:#fff;border-radius:18px;padding:24px">
-<h1 style="font-size:20px;margin:0 0 14px;color:#153A37">${esc(m.titulo)}</h1>
+<p style="margin:0 0 18px"><img src="${esc(SITIO())}/logo.png" alt="RentalMundo" width="180" height="48" style="display:block;border:0"></p>
+<div style="background:#fff;border-radius:16px;padding:24px;border:1px solid #D9E6F0">
+<h1 style="font-size:20px;margin:0 0 14px;color:#073B68">${esc(m.titulo)}</h1>
 ${m.lineas.map((l) => `<p style="margin:0 0 10px;font-size:15px;line-height:1.5">${esc(l)}</p>`).join('')}
-${m.boton ? `<p style="margin:20px 0 0"><a href="${esc(m.boton.url)}" style="display:inline-block;background:#153A37;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:999px">${esc(m.boton.texto)}</a></p>` : ''}
+${m.boton ? `<p style="margin:20px 0 0"><a href="${esc(m.boton.url)}" style="display:inline-block;background:#FF8A00;color:#073B68;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">${esc(m.boton.texto)}</a></p>` : ''}
 </div>
-<p style="font-size:12px;color:#4B5D57;margin:16px 0 0">ANDÁ · Alojamientos de Argentina, sin comisiones.</p>
+<p style="font-size:12px;color:#4F6275;margin:16px 0 0">RentalMundo · Viajes, estadías y experiencias. Sin comisiones por reserva.</p>
 </div></body></html>`
   const texto = [m.titulo, '', ...m.lineas, ...(m.boton ? ['', `${m.boton.texto}: ${m.boton.url}`] : [])].join('\n')
   try {
@@ -28,7 +28,7 @@ ${m.boton ? `<p style="margin:20px 0 0"><a href="${esc(m.boton.url)}" style="dis
       method: 'POST',
       headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM || 'ANDÁ <onboarding@resend.dev>',
+        from: process.env.EMAIL_FROM || 'RentalMundo <onboarding@resend.dev>',
         to: [m.para], subject: m.asunto, html, text: texto,
         ...(valido(m.responderA) ? { reply_to: m.responderA } : {}),
       }),

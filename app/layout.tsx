@@ -3,30 +3,25 @@ import localFont from 'next/font/local'
 import './globals.css'
 import { idioma, IDIOMAS } from '@/lib/idioma'
 
-const archivo = localFont({
-  src: './fonts/archivo.woff2',
-  weight: '100 900',
-  variable: '--fuente',
-  display: 'swap',
-  declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
-})
+// Inter (SIL Open Font License), servida desde el propio sitio
+const inter = localFont({ src: './fonts/inter.woff2', weight: '100 900', variable: '--fuente', display: 'swap' })
 
 const SITIO = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
-  title: { default: 'ANDÁ · Alojamientos de toda la Argentina, sin comisiones', template: '%s · ANDÁ' },
-  description: 'Reservá directo con el alojamiento. ANDÁ no cobra comisión por reserva: hoteles, cabañas y departamentos de todo el país.',
-  applicationName: 'ANDÁ',
-  openGraph: { type: 'website', locale: 'es_AR', siteName: 'ANDÁ' },
+  title: { default: 'RentalMundo · Alojamientos de toda la Argentina, sin comisiones', template: '%s · RentalMundo' },
+  description: 'Reservá directo con el alojamiento. RentalMundo no cobra comisión por reserva: hoteles, cabañas y departamentos de todo el país.',
+  applicationName: 'RentalMundo',
+  openGraph: { type: 'website', locale: 'es_AR', siteName: 'RentalMundo' },
 }
 
-export const viewport: Viewport = { themeColor: '#153A37', width: 'device-width', initialScale: 1 }
+export const viewport: Viewport = { themeColor: '#073B68', width: 'device-width', initialScale: 1 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const l = await idioma()
   return (
-    <html lang={IDIOMAS.find((i) => i.code === l)?.html ?? 'es-AR'} className={archivo.variable}>
+    <html lang={IDIOMAS.find((i) => i.code === l)?.html ?? 'es-AR'} className={inter.variable}>
       <body>{children}</body>
     </html>
   )

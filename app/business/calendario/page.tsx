@@ -40,7 +40,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
     const ext = (externos ?? []).find((x) => x.room_id === room && x.starts_on <= dia && dia < x.ends_on)
     if (r) {
       const g = r.guests as unknown as { full_name: string } | null
-      // Una reserva tomada en ANDÁ que se pisa con otro canal es una doble venta: se marca para resolverla
+      // Una reserva tomada en RentalMundo que se pisa con otro canal es una doble venta: se marca para resolverla
       const choque = ext && r.status !== 'pendiente'
       const titulo = `${g?.full_name ?? 'Reserva'} · ${r.code}${choque ? ` · SE SUPERPONE CON ${canal(ext).toUpperCase()}` : ''}`
       return <td key={dia} className={choque ? 'choque' : r.status === 'pendiente' ? 'pedido' : 'ocupado'} title={titulo}><span className="sr">{titulo}</span>{choque ? '!' : r.check_in === dia ? '●' : ''}</td>

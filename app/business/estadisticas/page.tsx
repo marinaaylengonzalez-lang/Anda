@@ -12,7 +12,7 @@ type Est = {
     estadia_promedio: number | null; anticipacion: number | null; por_tipo: { tipo: string; noches: number; ingresos: number }[]; por_origen: { origen: string; reservas: number; ingresos: number }[] }
 }
 
-const ORIGEN: Record<string, string> = { anda: 'ANDÁ', manual: 'Manual', whatsapp: 'WhatsApp', telefono: 'Teléfono', otro: 'Otro' }
+const ORIGEN: Record<string, string> = { anda: 'RentalMundo', manual: 'Manual', whatsapp: 'WhatsApp', telefono: 'Teléfono', otro: 'Otro' }
 const PERIODOS = [7, 30, 90]
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '—')
 const cambio = (ahora: number, antes: number) => (antes > 0 ? `${ahora >= antes ? '+' : ''}${Math.round(((ahora - antes) / antes) * 100)}% que el período anterior` : 'Sin datos del período anterior')
@@ -49,7 +49,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
 
       {v ? (
         <section className="tarjeta" style={{ display: 'grid', gap: 14 }} aria-labelledby="t-vis">
-          <h2 id="t-vis" className="subtitulo" style={{ fontSize: 22 }}>Tu ficha en ANDÁ</h2>
+          <h2 id="t-vis" className="subtitulo" style={{ fontSize: 22 }}>Tu ficha en RentalMundo</h2>
           <div className="kpis">
             <div className="kpi"><span>Visitas a tu ficha</span><strong>{v.vistas}</strong><small className="chica">{cambio(v.vistas, v.vistas_antes)}</small></div>
             <div className="kpi"><span>Consultas por WhatsApp</span><strong>{v.whatsapp}</strong><small className="chica">{cambio(v.whatsapp, v.whatsapp_antes)}</small></div>
@@ -66,7 +66,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
                 </li>))}</ol>
             </figure>
           )}
-          {v.posicion > 1 && <p className="aviso info" style={{ margin: 0 }}>Para subir en los resultados: pasá a un plan superior u ofrecé el <Link href="/business/tarifas">descuento ANDÁ</Link>, que te sube un escalón.</p>}
+          {v.posicion > 1 && <p className="aviso info" style={{ margin: 0 }}>Para subir en los resultados: pasá a un plan superior u ofrecé el <Link href="/business/tarifas">descuento RentalMundo</Link>, que te sube un escalón.</p>}
         </section>
       ) : <Bloqueado funcion="Ver cuántos viajeros visitan tu ficha" plan={desde('estadisticas_basicas')} detalle="Visitas a tu ficha, consultas por WhatsApp, clics a tu web y en qué lugar aparecés en tu ciudad, día por día." />}
 
@@ -77,12 +77,12 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
             <div className="kpi"><span>Reservas</span><strong>{r.total}</strong></div>
             <div className="kpi"><span>Solicitudes online</span><strong>{r.solicitudes}</strong></div>
             <div className="kpi"><span>Solicitudes confirmadas</span><strong>{pct(r.confirmadas_online, r.solicitudes)}</strong></div>
-            <div className="kpi"><span>Con descuento ANDÁ</span><strong>{r.con_descuento_anda}</strong></div>
+            <div className="kpi"><span>Con descuento RentalMundo</span><strong>{r.con_descuento_anda}</strong></div>
             <div className="kpi"><span>Canceladas</span><strong>{r.canceladas}</strong></div>
           </div>
-          <p className="chica" style={{ margin: 0 }}>Comisión que no pagaste: <strong>$0 de comisión en ANDÁ</strong> contra alrededor del 15% en las grandes plataformas.</p>
+          <p className="chica" style={{ margin: 0 }}>Comisión que no pagaste: <strong>$0 de comisión en RentalMundo</strong> contra alrededor del 15% en las grandes plataformas.</p>
         </section>
-      ) : tiene('estadisticas_basicas') && <Bloqueado funcion="Medir tus reservas" plan={desde('estadisticas_reservas')} detalle="Cuántas solicitudes llegan, cuántas confirmás y cuántas vienen por el descuento ANDÁ." />}
+      ) : tiene('estadisticas_basicas') && <Bloqueado funcion="Medir tus reservas" plan={desde('estadisticas_reservas')} detalle="Cuántas solicitudes llegan, cuántas confirmás y cuántas vienen por el descuento RentalMundo." />}
 
       {o ? (
         <section className="tarjeta" style={{ display: 'grid', gap: 14 }} aria-labelledby="t-ocu">

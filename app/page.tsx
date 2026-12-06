@@ -4,7 +4,7 @@ import Pie from '@/components/Pie'
 import Escenas from '@/components/Escenas'
 import Buscador from '@/components/Buscador'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
-import { Simbolos, Flotantes, Llave, Montana, Cabana } from '@/components/Dibujos'
+import { Llave, Montana, Cabana } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
 import { getCambio, getProvincias, getTipos } from '@/lib/datos'
 import { textos, tipoEn } from '@/lib/idioma'
@@ -32,36 +32,29 @@ export default async function Inicio() {
 
   return (
     <>
-      <Simbolos />
       <Escenas />
       <Encabezado flotante />
       <main>
-        <section className="escena" data-bg="#153A37" data-fg="#F4F6F5" style={escena('#153A37', '#F4F6F5', '#43B99B')} aria-labelledby="t1">
+        <section className="escena" data-bg="#073B68" data-fg="#F5F9FC" style={escena('#073B68', '#F5F9FC', '#0B4A80')} aria-labelledby="t1">
           <div className="escenario">
-            <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(6rem,26vw,25rem)' }} data-v="0.18">ANDÁ</p>
+            <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(6rem,26vw,25rem)' }} data-v="0.18">MUNDO</p>
             <Llave />
-            <Flotantes lista={[
-              { top: '8%', left: '9%', w: 120, c: '#2E7C6C', v: 0.55, tipo: 'hoja' },
-              { bottom: '6%', right: '8%', w: 150, c: '#43B99B', v: -0.4, frente: true, tipo: 'hoja', espejo: true },
-              { top: '18%', right: '18%', w: 74, v: 0.9, frente: true, tipo: 'mariposa' },
-              { top: '50%', left: '4%', w: 110, c: '#2B6A60', v: -0.6, tipo: 'nube' },
-            ]} />
           </div>
           <div className="info">
             <div>
-              <h1 id="t1" style={{ fontSize: 'clamp(34px,4.8vw,56px)', fontWeight: 800, fontStretch: '112%' }}>{t({ es: 'Reservá directo con el alojamiento. Sin comisiones de por medio.', en: 'Book directly with your host. No commissions in between.', pt: 'Reserve direto com a hospedagem. Sem comissões no meio.' })}</h1>
-              <p style={{ fontSize: 'clamp(18px,1.6vw,21px)', opacity: 0.88 }}>{t({ es: 'Descubrí. Viajá. Reservá.', en: 'Discover. Travel. Book.', pt: 'Descubra. Viaje. Reserve.' })}</p>
+              <h1 id="t1" style={{ fontSize: 'clamp(34px,4.8vw,56px)', fontWeight: 800 }}>{t({ es: 'Reservá directo con el alojamiento. Sin comisiones de por medio.', en: 'Book directly with your host. No commissions in between.', pt: 'Reserve direto com a hospedagem. Sem comissões no meio.' })}</h1>
+              <p style={{ fontSize: 'clamp(18px,1.6vw,21px)', opacity: 0.88 }}>{t({ es: 'Descubrí. Reservá. Viajá.', en: 'Discover. Book. Travel.', pt: 'Descubra. Reserve. Viaje.' })}</p>
             </div>
-            <p>{t({ es: 'Las grandes plataformas le cobran cerca del 15% de cada reserva al alojamiento, y ese costo suele terminar en tu tarifa. En ANDÁ no existe esa comisión: hablás directo con quien te recibe y le pagás a él, por eso puede darte su mejor precio.', en: 'Big booking sites charge hosts around 15% of every booking, and that cost usually ends up in your rate. ANDÁ charges no commission: you talk directly to your host and pay them, so they can give you their best price.', pt: 'As grandes plataformas cobram da hospedagem cerca de 15% de cada reserva, e esse custo costuma ir parar na sua tarifa. Na ANDÁ não existe essa comissão: você fala direto com quem te recebe e paga a ele, por isso ele pode te dar o melhor preço.' })}</p>
+            <p>{t({ es: 'Las grandes plataformas le cobran cerca del 15% de cada reserva al alojamiento, y ese costo suele terminar en tu tarifa. En RentalMundo no existe esa comisión: hablás directo con quien te recibe y le pagás a él, por eso puede darte su mejor precio.', en: 'Big booking sites charge hosts around 15% of every booking, and that cost usually ends up in your rate. RentalMundo charges no commission: you talk directly to your host and pay them, so they can give you their best price.', pt: 'As grandes plataformas cobram da hospedagem cerca de 15% de cada reserva, e esse custo costuma ir parar na sua tarifa. No RentalMundo não existe essa comissão: você fala direto com quem te recebe e paga a ele, por isso ele pode te dar o melhor preço.' })}</p>
             <Buscador provincias={provincias} tipos={tipos} />
           </div>
         </section>
 
-        <section className="banda banda-e" id="por-que" data-bg="#F4F6F5" data-fg="#25332F" style={escena('#F4F6F5', '#25332F', '#43B99B')} aria-labelledby="tpq">
+        <section className="banda banda-e" id="por-que" data-bg="#F5F9FC" data-fg="#183247" style={escena('#F5F9FC', '#183247', '#0877B8')} aria-labelledby="tpq">
           <div className="ancho">
             <div className="cabeza"><div>
-              <h2 id="tpq" className="titulo">{t({ es: '¿Por qué en ANDÁ puede salirte más barato?', en: 'Why can ANDÁ be cheaper?', pt: 'Por que na ANDÁ pode sair mais barato?' })}</h2>
-              <p>{t({ es: 'Porque nadie se queda con una parte de tu reserva. Los alojamientos le pagan a ANDÁ un plan fijo por mes, no un porcentaje de lo que vos pagás.', en: 'Because nobody takes a cut of your booking. Hosts pay ANDÁ a fixed monthly plan, not a percentage of what you pay.', pt: 'Porque ninguém fica com uma parte da sua reserva. As hospedagens pagam à ANDÁ um plano mensal fixo, não uma porcentagem do que você paga.' })}</p>
+              <h2 id="tpq" className="titulo">{t({ es: '¿Por qué en RentalMundo puede salirte más barato?', en: 'Why can RentalMundo be cheaper?', pt: 'Por que no RentalMundo pode sair mais barato?' })}</h2>
+              <p>{t({ es: 'Porque nadie se queda con una parte de tu reserva. Los alojamientos le pagan a RentalMundo un plan fijo por mes, no un porcentaje de lo que vos pagás.', en: 'Because nobody takes a cut of your booking. Hosts pay RentalMundo a fixed monthly plan, not a percentage of what you pay.', pt: 'Porque ninguém fica com uma parte da sua reserva. As hospedagens pagam ao RentalMundo um plano mensal fixo, não uma porcentagem do que você paga.' })}</p>
             </div></div>
             <div className="planes">
               <article className="tarjeta"><p className="titulo" style={{ margin: 0 }}>0%</p><h3 className="subtitulo">{t({ es: 'Sin comisión por reserva', en: 'No booking commission', pt: 'Sem comissão por reserva' })}</h3><p>{t({ es: 'El alojamiento cobra el 100% de lo que pagás. No tiene que inflar la tarifa para cubrir a un intermediario.', en: 'Your host receives 100% of what you pay. No need to inflate the rate to cover a middleman.', pt: 'A hospedagem recebe 100% do que você paga. Não precisa inflar a tarifa para cobrir um intermediário.' })}</p></article>
@@ -71,15 +64,10 @@ export default async function Inicio() {
           </div>
         </section>
 
-        <section className="escena" id="destinos" data-bg="#43B99B" data-fg="#153A37" style={escena('#43B99B', '#153A37', '#F4F6F5')} aria-labelledby="t2">
+        <section className="escena" id="destinos" data-bg="#EEF6FB" data-fg="#073B68" style={escena('#EEF6FB', '#073B68', '#D3E6F4')} aria-labelledby="t2">
           <div className="escenario">
             <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(5rem,21vw,20rem)' }} data-v="0.18">VIAJÁ</p>
             <Montana />
-            <Flotantes lista={[
-              { top: '10%', left: '8%', w: 120, c: '#FFFFFF', v: 0.5, tipo: 'nube' },
-              { top: '26%', right: '6%', w: 90, c: '#E8F7F2', v: -0.5, frente: true, tipo: 'nube' },
-              { bottom: '4%', right: '12%', w: 140, c: '#153A37', v: -0.35, frente: true, tipo: 'hoja', espejo: true },
-            ]} />
           </div>
           <div className="info">
             <div>
@@ -90,7 +78,7 @@ export default async function Inicio() {
               {DESTINOS.map((d) => {
                 const q = new URLSearchParams({ ...(idProv(d.p) ? { provincia: String(idProv(d.p)) } : {}), ...(d.c ? { ciudad: d.c } : {}) })
                 return (
-                  <li key={d.n}><Link href={`/alojamientos?${q}`} style={{ display: 'grid', padding: '10px 16px', borderRadius: 18, background: 'rgba(21,58,55,.1)', border: '1.5px solid rgba(21,58,55,.25)', textDecoration: 'none' }}>
+                  <li key={d.n}><Link href={`/alojamientos?${q}`} style={{ display: 'grid', padding: '10px 16px', borderRadius: 12, background: 'rgba(7, 59, 104,.1)', border: '1.5px solid rgba(7, 59, 104,.25)', textDecoration: 'none' }}>
                     <strong style={{ fontSize: 16 }}>{d.n}</strong><span style={{ fontSize: 13 }}>{d.p}</span>
                   </Link></li>
                 )
@@ -99,15 +87,10 @@ export default async function Inicio() {
           </div>
         </section>
 
-        <section className="escena" id="categorias" data-bg="#F4F6F5" data-fg="#25332F" style={escena('#F4F6F5', '#25332F', '#D7E3DF')} aria-labelledby="t3">
+        <section className="escena" id="categorias" data-bg="#FFFFFF" data-fg="#183247" style={escena('#FFFFFF', '#183247', '#FFE7C7')} aria-labelledby="t3">
           <div className="escenario">
             <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(4rem,15vw,15rem)' }} data-v="0.18">QUEDATE</p>
             <Cabana />
-            <Flotantes lista={[
-              { top: '6%', left: '10%', w: 130, c: '#43B99B', v: 0.5, tipo: 'hoja' },
-              { bottom: '2%', right: '6%', w: 170, c: '#2E7C6C', v: -0.45, frente: true, tipo: 'hoja', espejo: true },
-              { top: '24%', right: '16%', w: 56, v: 0.85, frente: true, tipo: 'mariposa' },
-            ]} />
           </div>
           <div className="info">
             <div>
@@ -122,9 +105,9 @@ export default async function Inicio() {
           </div>
         </section>
 
-        <section className="banda banda-e" data-bg="#FFFFFF" data-fg="#25332F" style={escena('#FFFFFF', '#25332F', '#43B99B')} aria-labelledby="t4">
+        <section className="banda banda-e" data-bg="#FFFFFF" data-fg="#183247" style={escena('#FFFFFF', '#183247', '#0877B8')} aria-labelledby="t4">
           <div className="ancho">
-            <div className="cabeza"><div><h2 id="t4" className="titulo">{t({ es: 'Alojamientos en ANDÁ', en: 'Places on ANDÁ', pt: 'Hospedagens na ANDÁ' })}</h2><p>{t({ es: 'Los últimos alojamientos que se sumaron. Los destacados están marcados como tales.', en: 'The latest places to join. Featured ones are labeled.', pt: 'As últimas hospedagens que entraram. As em destaque estão marcadas.' })}</p></div>
+            <div className="cabeza"><div><h2 id="t4" className="titulo">{t({ es: 'Alojamientos en RentalMundo', en: 'Places on RentalMundo', pt: 'Hospedagens no RentalMundo' })}</h2><p>{t({ es: 'Los últimos alojamientos que se sumaron. Los destacados están marcados como tales.', en: 'The latest places to join. Featured ones are labeled.', pt: 'As últimas hospedagens que entraram. As em destaque estão marcadas.' })}</p></div>
               <Link className="btn oscuro" href="/alojamientos">{t({ es: 'Ver todos', en: 'See all', pt: 'Ver todas' })}</Link></div>
             {destacados.length ? (
               <div className="grilla">{destacados.map((a) => <TarjetaAlojamiento key={a.slug} a={a} l={l} cambio={cambio?.ars_per_usd} />)}</div>
@@ -134,25 +117,25 @@ export default async function Inicio() {
           </div>
         </section>
 
-        <section className="banda banda-e" id="beneficios" data-bg="#153A37" data-fg="#F4F6F5" style={escena('#153A37', '#F4F6F5', '#E3A65A')} aria-labelledby="tben">
+        <section className="banda banda-e" id="beneficios" data-bg="#073B68" data-fg="#F5F9FC" style={escena('#073B68', '#F5F9FC', '#FF8A00')} aria-labelledby="tben">
           <div className="ancho" style={{ display: 'grid', gap: 24 }}>
             <div className="cabeza"><div><h2 id="tben" className="titulo">{t({ es: 'Reservá como quieras. Con cuenta, pagás menos.', en: 'Book however you like. With an account, you pay less.', pt: 'Reserve como quiser. Com conta, você paga menos.' })}</h2>
-              <p>{t({ es: 'Podés pedir tu reserva sin registrarte: alcanza con tu nombre, email y teléfono. Con tu cuenta ANDÁ gratis sumás beneficios.', en: 'You can request a booking without signing up: just your name, email and phone. A free ANDÁ account adds perks.', pt: 'Você pode pedir sua reserva sem se cadastrar: basta nome, e-mail e telefone. Com sua conta ANDÁ grátis, você ganha benefícios.' })}</p></div>
+              <p>{t({ es: 'Podés pedir tu reserva sin registrarte: alcanza con tu nombre, email y teléfono. Con tu cuenta RentalMundo gratis sumás beneficios.', en: 'You can request a booking without signing up: just your name, email and phone. A free RentalMundo account adds perks.', pt: 'Você pode pedir sua reserva sem se cadastrar: basta nome, e-mail e telefone. Com sua conta RentalMundo grátis, você ganha benefícios.' })}</p></div>
               <Link className="btn ambar" href="/registro">{t({ es: 'Crear mi cuenta gratis', en: 'Create my free account', pt: 'Criar minha conta grátis' })}</Link></div>
             <ul className="beneficios">
-              <li><b>{t({ es: 'Descuentos exclusivos', en: 'Exclusive discounts', pt: 'Descontos exclusivos' })}</b>{t({ es: 'Muchos alojamientos le hacen un precio especial a quien reserva con cuenta ANDÁ. Buscá el sello en cada tarjeta.', en: 'Many hosts give a special price to guests booking with an ANDÁ account. Look for the badge on each card.', pt: 'Muitas hospedagens dão preço especial a quem reserva com conta ANDÁ. Procure o selo em cada card.' })}</li>
+              <li><b>{t({ es: 'Descuentos exclusivos', en: 'Exclusive discounts', pt: 'Descontos exclusivos' })}</b>{t({ es: 'Muchos alojamientos le hacen un precio especial a quien reserva con cuenta RentalMundo. Buscá el sello en cada tarjeta.', en: 'Many hosts give a special price to guests booking with an RentalMundo account. Look for the badge on each card.', pt: 'Muitas hospedagens dão preço especial a quem reserva com conta RentalMundo. Procure o selo em cada card.' })}</li>
               <li><b>{t({ es: 'Todas tus reservas juntas', en: 'All your bookings in one place', pt: 'Todas as suas reservas juntas' })}</b>{t({ es: 'Seguí el estado de cada pedido y escribile al alojamiento desde un solo lugar.', en: 'Track every request and message your hosts from one place.', pt: 'Acompanhe cada pedido e fale com a hospedagem de um só lugar.' })}</li>
               <li><b>{t({ es: 'Opiniones verificadas', en: 'Verified reviews', pt: 'Avaliações verificadas' })}</b>{t({ es: 'Después de tu estadía contás cómo te fue. Solo opina quien se alojó de verdad.', en: 'After your stay, tell others how it went. Only real guests can review.', pt: 'Depois da estadia, conte como foi. Só avalia quem se hospedou de verdade.' })}</li>
-              <li><b>{t({ es: 'Sin comisiones', en: 'No commissions', pt: 'Sem comissões' })}</b>{t({ es: 'Lo que pagás va completo al alojamiento: por eso en ANDÁ suele salir más barato.', en: 'Everything you pay goes to your host: that’s why ANDÁ is often cheaper.', pt: 'Tudo o que você paga vai para a hospedagem: por isso na ANDÁ costuma sair mais barato.' })}</li>
+              <li><b>{t({ es: 'Sin comisiones', en: 'No commissions', pt: 'Sem comissões' })}</b>{t({ es: 'Lo que pagás va completo al alojamiento: por eso en RentalMundo suele salir más barato.', en: 'Everything you pay goes to your host: that’s why RentalMundo is often cheaper.', pt: 'Tudo o que você paga vai para a hospedagem: por isso no RentalMundo costuma sair mais barato.' })}</li>
             </ul>
             <p className="chica" style={{ margin: 0 }}>{t({ es: '¿Reservaste sin cuenta?', en: 'Booked without an account?', pt: 'Reservou sem conta?' })} <Link href="/mi-reserva">{t({ es: 'Seguí tu reserva con el código', en: 'Track it with your code', pt: 'Acompanhe com o código' })}</Link>{t({ es: '. Si después creás tu cuenta con el mismo email, aparece sola.', en: '. If you later create an account with the same email, it shows up automatically.', pt: '. Se depois criar sua conta com o mesmo e-mail, ela aparece sozinha.' })}</p>
           </div>
         </section>
 
-        <section className="banda banda-e" data-bg="#25332F" data-fg="#F4F6F5" style={escena('#25332F', '#F4F6F5', '#E3A65A')} aria-labelledby="t5">
+        <section className="banda banda-e" data-bg="#183247" data-fg="#F5F9FC" style={escena('#183247', '#F5F9FC', '#FF8A00')} aria-labelledby="t5">
           <div className="ancho" style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ maxWidth: 680 }}><h2 id="t5" className="titulo">¿Tenés un hotel, cabaña o alojamiento?</h2>
-              <p>Que aparezca tu alojamiento en ANDÁ gratis. Cuando quieras recibir consultas y reservas, elegís un plan mensual fijo y te quedás con el 100% de cada reserva.</p></div>
+              <p>Que aparezca tu alojamiento en RentalMundo gratis. Cuando quieras recibir consultas y reservas, elegís un plan mensual fijo y te quedás con el 100% de cada reserva.</p></div>
             <Link className="btn ambar" href="/publicar-alojamiento" style={{ minHeight: 56, fontSize: 17 }}>Que aparezca mi alojamiento</Link>
           </div>
         </section>

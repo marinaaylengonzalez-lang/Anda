@@ -44,6 +44,6 @@ export function armarIcal(nombre: string, eventos: { starts_on: string; ends_on:
     'BEGIN:VEVENT', `UID:${e.uid}@anda`, `DTSTAMP:${ahora}`, `DTSTART;VALUE=DATE:${sinGuiones(e.starts_on)}`,
     `DTEND;VALUE=DATE:${sinGuiones(e.ends_on)}`, `SUMMARY:${esc(e.summary)}`, 'END:VEVENT',
   ].join('\r\n'))
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ANDA//Calendario//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RentalMundo//Calendario//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     `X-WR-CALNAME:${esc(nombre)}`, ...cuerpo, 'END:VCALENDAR', ''].join('\r\n')
 }

@@ -29,7 +29,7 @@ export default async function Resumen() {
         <div className="kpi"><span>Ingreso mensual (planes pagos activos)</span><strong>{ars(ingreso)}</strong></div>
         <div className="kpi"><span>Alojamientos que pagan</span><strong>{pagos.reduce((t, p) => t + p.activas, 0)}</strong></div>
         <div className="kpi"><span>En prueba gratis</span><strong>{enPrueba}</strong></div>
-        <div className="kpi"><span>Ofrecen descuento ANDÁ</span><strong>{m.con_descuento_anda}</strong></div>
+        <div className="kpi"><span>Ofrecen descuento RentalMundo</span><strong>{m.con_descuento_anda}</strong></div>
       </div>
       <div className="tabla"><table>
         <thead><tr><th>Plan</th><th className="num">Precio</th><th className="num">Activos</th><th className="num">En prueba</th><th className="num">Ingreso mensual</th></tr></thead>
@@ -49,11 +49,11 @@ export default async function Resumen() {
         <div className="kpi"><span>Viajeros con cuenta</span><strong>{m.viajeros}</strong></div>
         <div className="kpi"><span>Cuentas nuevas este mes</span><strong>{m.viajeros_mes}</strong></div>
         <div className="kpi"><span>Reservas este mes</span><strong>{m.reservas_mes}</strong></div>
-        <div className="kpi"><span>Pedidas online en ANDÁ</span><strong>{m.reservas_online_mes}</strong></div>
+        <div className="kpi"><span>Pedidas online en RentalMundo</span><strong>{m.reservas_online_mes}</strong></div>
         <div className="kpi"><span>Online sin cuenta</span><strong>{m.reservas_sin_cuenta_mes}</strong></div>
         <div className="kpi"><span>Valor de las reservas del mes</span><strong>{ars(m.valor_reservas_mes)}</strong></div>
       </div>
-      <p className="chica" style={{ margin: 0 }}>El valor de las reservas es lo que se mueve entre viajeros y alojamientos: ANDÁ no cobra comisión sobre eso. Sirve para mostrar en ventas cuánto se ahorran los alojamientos.</p>
+      <p className="chica" style={{ margin: 0 }}>El valor de las reservas es lo que se mueve entre viajeros y alojamientos: RentalMundo no cobra comisión sobre eso. Sirve para mostrar en ventas cuánto se ahorran los alojamientos.</p>
     </>
   )
 }

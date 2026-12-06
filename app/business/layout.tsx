@@ -18,7 +18,7 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
     return (
       <main className="banda">
         <div className="tarjeta" style={{ maxWidth: 560, margin: '0 auto', display: 'grid', gap: 16 }}>
-          <Logo />
+          <Logo negativo />
           <h1 className="titulo" style={{ fontSize: 34 }}>Sumá tu alojamiento</h1>
           <p style={{ margin: 0 }}>Tu cuenta todavía no tiene un alojamiento. Cargalo gratis y después completás la ficha desde el panel.</p>
           <Formulario accion={crearMiAlojamiento} boton="Crear mi alojamiento">
@@ -55,7 +55,7 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
   return (
     <div className="panel">
       <aside className="lateral">
-        <Logo href="/business" />
+        <Logo href="/business" negativo />
         <NavPanel items={items} alojamientos={establecimientos.map(({ id, name }) => ({ id, name }))} actual={est.id} elegir={elegirAlojamiento} />
         <div className="pie-lat">
           <span>Plan {plan?.name ?? '—'} · {est.status === 'publicado' ? 'Publicado' : est.status === 'suspendido' ? 'Suspendido' : 'Borrador'}</span>

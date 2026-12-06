@@ -34,7 +34,7 @@ export default async function MiCuenta() {
       <main className="banda" style={{ paddingTop: 24 }}>
         <div className="ancho" style={{ display: 'grid', gap: 28 }}>
           <div className="cabeza" style={{ marginBottom: 0 }}>
-            <div><h1 className="titulo">Hola{perfil?.full_name ? `, ${perfil.full_name.split(' ')[0]}` : ''}</h1><p>Acá ves tus solicitudes de reserva y su estado.</p>{perfil?.is_admin && <p><Link className="btn chico oscuro" href="/admin">Administración ANDÁ</Link></p>}</div>
+            <div><h1 className="titulo">Hola{perfil?.full_name ? `, ${perfil.full_name.split(' ')[0]}` : ''}</h1><p>Acá ves tus solicitudes de reserva y su estado.</p>{perfil?.is_admin && <p><Link className="btn chico oscuro" href="/admin">Administración RentalMundo</Link></p>}</div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               {perfil?.account_type === 'alojamiento' && <Link className="btn oscuro" href="/business">Ir a mi panel</Link>}
               <form action={salir}><button className="btn linea" type="submit">Salir</button></form>

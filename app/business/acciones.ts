@@ -97,7 +97,7 @@ export async function cambiarPublicacion(_: Estado, fd: FormData): Promise<Estad
   const { error } = await sb.from('establishments').update({ status: estado }).eq('id', est.id)
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business', 'layout')
-  return { ok: estado === 'publicado' ? 'Tu alojamiento ya aparece en ANDÁ.' : 'Tu alojamiento dejó de mostrarse en ANDÁ.' }
+  return { ok: estado === 'publicado' ? 'Tu alojamiento ya aparece en RentalMundo.' : 'Tu alojamiento dejó de mostrarse en RentalMundo.' }
 }
 
 export async function guardarEmpresa(_: Estado, fd: FormData): Promise<Estado> {
@@ -447,7 +447,7 @@ export async function quitarCanal(_: Estado, fd: FormData): Promise<Estado> {
   return { ok: 'Canal desconectado. Sus fechas ya no bloquean tus habitaciones.' }
 }
 
-// ---------- Tarifas, promociones, temporadas y descuento ANDÁ ----------
+// ---------- Tarifas, promociones, temporadas y descuento RentalMundo ----------
 
 export async function guardarPlanTarifa(_: Estado, fd: FormData): Promise<Estado> {
   const { sb, est } = await ctx()
@@ -528,10 +528,10 @@ export async function borrarTemporada(_: Estado, fd: FormData): Promise<Estado> 
 export async function guardarDescuentoAnda(_: Estado, fd: FormData): Promise<Estado> {
   const { sb, est } = await ctx()
   const pct = num(fd, 'member_discount_pct') ?? 0, cupo = num(fd, 'member_discount_quota')
-  if (isNaN(pct) || pct < 0 || pct > 50) return { error: 'El descuento ANDÁ va de 0 % a 50 %.' }
+  if (isNaN(pct) || pct < 0 || pct > 50) return { error: 'El descuento RentalMundo va de 0 % a 50 %.' }
   if (cupo != null && (!Number.isInteger(cupo) || cupo < 1 || cupo > 1000)) return { error: 'El cupo va de 1 a 1000 reservas por mes (o vacío para sin límite).' }
   const { error } = await sb.from('establishments').update({ member_discount_pct: pct, member_discount_quota: cupo }).eq('id', est.id)
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business', 'layout')
-  return { ok: pct > 0 ? `Listo: ofrecés ${pct}% a viajeros con cuenta ANDÁ${cupo ? `, ${cupo} reservas por mes` : ''}. Ya aparecés antes en el buscador.` : 'Descuento ANDÁ desactivado.' }
+  return { ok: pct > 0 ? `Listo: ofrecés ${pct}% a viajeros con cuenta RentalMundo${cupo ? `, ${cupo} reservas por mes` : ''}. Ya aparecés antes en el buscador.` : 'Descuento RentalMundo desactivado.' }
 }

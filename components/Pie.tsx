@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Logo from './Logo'
 import { textos } from '@/lib/idioma'
 
 export default async function Pie() {
@@ -7,7 +8,7 @@ export default async function Pie() {
     <footer className="pie">
       <div className="grid">
         <div>
-          <Link className="logo" href="/">ANDÁ</Link>
+          <Logo negativo />
           <p style={{ margin: '.6em 0 0', maxWidth: '34ch' }}>{t({ es: 'Reservá directo, sin comisiones. Alojamientos de toda la Argentina.', en: 'Book direct, no commissions. Places to stay all over Argentina.', pt: 'Reserve direto, sem comissões. Hospedagens em toda a Argentina.' })}</p>
         </div>
         <div><h3>{t({ es: 'Viajeros', en: 'Travelers', pt: 'Viajantes' })}</h3><ul>
@@ -29,7 +30,7 @@ export default async function Pie() {
           <li><Link href="/registro-establecimiento">Registrar mi alojamiento</Link></li>
         </ul></div>
       </div>
-      <div className="final"><span>© {new Date().getFullYear()} ANDÁ. {t({ es: 'Los alojamientos se quedan con el 100% de sus reservas.', en: 'Hosts keep 100% of every booking.', pt: 'Os anfitriões ficam com 100% de cada reserva.' })}</span><span>{t({ es: 'Descubrí. Viajá. Reservá.', en: 'Discover. Travel. Book.', pt: 'Descubra. Viaje. Reserve.' })}</span></div>
+      <div className="final"><span>© {new Date().getFullYear()} RentalMundo. {t({ es: 'Los alojamientos se quedan con el 100% de sus reservas.', en: 'Hosts keep 100% of every booking.', pt: 'Os anfitriões ficam com 100% de cada reserva.' })}</span><span>{t({ es: 'Descubrí. Reservá. Viajá.', en: 'Discover. Book. Travel.', pt: 'Descubra. Reserve. Viaje.' })}</span></div>
     </footer>
   )
 }

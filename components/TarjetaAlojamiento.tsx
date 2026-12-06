@@ -19,13 +19,13 @@ export default function TarjetaAlojamiento({ a, consulta = '', l = 'es', cambio 
         <div className="sellos">
           {a.verificado && <span className="sello ok"><span aria-hidden="true">✓ </span>{t({ es: 'Verificado', en: 'Verified', pt: 'Verificado' })}</span>}
           {a.destacado && <span className="sello">{t({ es: 'Destacado', en: 'Featured', pt: 'Destaque' })}</span>}
-          {Number(a.descuento_socio) > 0 && <span className="sello socio">{Number(a.descuento_socio)}% {t({ es: 'menos con cuenta ANDÁ', en: 'off with an ANDÁ account', pt: 'a menos com conta ANDÁ' })}</span>}
+          {Number(a.descuento_socio) > 0 && <span className="sello socio">{Number(a.descuento_socio)}% {t({ es: 'menos con cuenta RentalMundo', en: 'off with an RentalMundo account', pt: 'a menos com conta RentalMundo' })}</span>}
           {a.reserva_online && <span className="sello dir">{t({ es: 'Reserva directa', en: 'Book direct', pt: 'Reserva direta' })}</span>}
           {a.informativo ? <span className="sello bas">{t({ es: 'Perfil informativo', en: 'Info profile', pt: 'Perfil informativo' })}</span> : !a.whatsapp && !a.reserva_online && <span className="sello bas">{t({ es: 'Perfil básico', en: 'Basic profile', pt: 'Perfil básico' })}</span>}
         </div>
         <h3>{a.name}</h3>
         <p className="donde">{[tipoEn(l, a.type_name), [a.city, a.province].filter(Boolean).join(', ')].filter(Boolean).join(t({ es: ' en ', en: ' in ', pt: ' em ' }))}</p>
-        {a.opiniones > 0 && a.puntaje != null && <p className="precio"><span className="estrellas" aria-hidden="true">★</span> <strong>{Number(a.puntaje).toLocaleString('es-AR')}</strong> · {a.opiniones} {a.opiniones === 1 ? t({ es: 'opinión', en: 'review', pt: 'avaliação' }) : t({ es: 'opiniones', en: 'reviews', pt: 'avaliações' })} {t({ es: 'de huéspedes ANDÁ', en: 'from ANDÁ guests', pt: 'de hóspedes ANDÁ' })}</p>}
+        {a.opiniones > 0 && a.puntaje != null && <p className="precio"><span className="estrellas" aria-hidden="true">★</span> <strong>{Number(a.puntaje).toLocaleString('es-AR')}</strong> · {a.opiniones} {a.opiniones === 1 ? t({ es: 'opinión', en: 'review', pt: 'avaliação' }) : t({ es: 'opiniones', en: 'reviews', pt: 'avaliações' })} {t({ es: 'de huéspedes RentalMundo', en: 'from RentalMundo guests', pt: 'de hóspedes RentalMundo' })}</p>}
         {a.desde_ars != null && <p className="precio">{t({ es: 'Desde', en: 'From', pt: 'A partir de' })} <strong>{ars(a.desde_ars)}</strong>{refUsd(l, a.desde_ars, cambio)} {t({ es: 'por noche', en: 'per night', pt: 'por noite' })}</p>}
         {a.whatsapp && <p className="precio" style={{ color: '#0F5F33', fontWeight: 600 }}>{t({ es: 'WhatsApp directo', en: 'Direct WhatsApp', pt: 'WhatsApp direto' })}</p>}
       </div>

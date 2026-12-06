@@ -9,7 +9,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const { volver = '', error } = await searchParams
   return (
     <>
-      <h1 className="titulo" style={{ fontSize: 36 }}>Ingresá a ANDÁ</h1>
+      <h1 className="titulo" style={{ fontSize: 36 }}>Ingresá a RentalMundo</h1>
       <p style={{ margin: 0 }}>Con la misma cuenta entrás como viajero o al panel de tu alojamiento.</p>
       {error && <p className="aviso error">El enlace venció o ya se usó. Pedí uno nuevo.</p>}
       <Formulario accion={ingresar} boton="Ingresar">

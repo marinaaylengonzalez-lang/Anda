@@ -6,7 +6,7 @@ import NavPanel from '@/components/NavPanel'
 import { usuarioActual } from '@/lib/supabase'
 import { salir } from '../(cuenta)/acciones'
 
-export const metadata: Metadata = { title: 'Administración ANDÁ', robots: { index: false } }
+export const metadata: Metadata = { title: 'Administración RentalMundo', robots: { index: false } }
 
 async function nada() { 'use server' }
 
@@ -24,7 +24,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
   return (
     <div className="panel">
       <aside className="lateral">
-        <Logo href="/admin" />
+        <Logo href="/admin" negativo />
         <NavPanel items={items} alojamientos={[]} elegir={nada} />
         <div className="pie-lat">
           <span>Administración</span>

@@ -1,8 +1,8 @@
-# ANDÁ · v0.9.0
+# RentalMundo · v0.10.0
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
-Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas y seguridad por filas). Sin librerías de diseño: CSS propio con la paleta y la tipografía de la ficha de marca.
+Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas y seguridad por filas). Sin librerías de diseño: CSS propio con la paleta y la tipografía del manual de marca de RentalMundo (azules + naranja, Inter).
 
 ## Qué incluye esta versión
 
@@ -14,10 +14,10 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 
 **Novedades v0.2.0**
 - Planes nuevos con precio fijo en pesos (`subscription_plans.ars_price`).
-- Catálogo inicial: 29 alojamientos conocidos (Iguazú, Bariloche, El Calafate, Salta, Mendoza) como *perfiles informativos administrados por ANDÁ*: solo datos públicos (nombre, tipo, ciudad), sin fotos, precios ni puntajes copiados de otros sitios. No se indexan en Google.
+- Catálogo inicial: 29 alojamientos conocidos (Iguazú, Bariloche, El Calafate, Salta, Mendoza) como *perfiles informativos administrados por RentalMundo*: solo datos públicos (nombre, tipo, ciudad), sin fotos, precios ni puntajes copiados de otros sitios. No se indexan en Google.
 - `/reclamar/[slug]`: el dueño pide el control de su ficha; la administración lo aprueba y pasa con el plan Aparecé gratis.
 - Fotos desde el panel (`/business/fotos`, desde Conectá) con límite por plan, portada y borrado.
-- Opiniones verificadas: solo opina quien se alojó con reserva ANDÁ; el alojamiento responde desde `/business/opiniones` (desde Reservá).
+- Opiniones verificadas: solo opina quien se alojó con reserva RentalMundo; el alojamiento responde desde `/business/opiniones` (desde Reservá).
 - Gestor de reservas: buscador de disponibilidad con precio, total automático (tarifas de temporada o precio base), confirmar/rechazar, check-in/check-out, editar reserva, estado automático al registrar pagos y mensaje de confirmación por WhatsApp.
 
 **Cuentas**
@@ -48,13 +48,14 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 4. En otra query, pegá `supabase/migrations/003_permisos.sql` y tocá **Run** (permisos de la API; sin esto la web no lee nada).
 5. En otra query, pegá `supabase/migrations/004_precios_y_prueba.sql` y tocá **Run** (precios por habitación, por persona o con adicional; planes de prueba).
 6. En otra query, pegá `supabase/migrations/005_tipos_de_habitacion.sql` y tocá **Run** (tipos de habitación con varias unidades, tamaño, servicios y estadía mínima).
-7. En otra query, pegá `supabase/migrations/006_tarifas_y_canales.sql` y tocá **Run** (tarifas, promociones, descuento ANDÁ, reserva sin cuenta y canales iCal).
+7. En otra query, pegá `supabase/migrations/006_tarifas_y_canales.sql` y tocá **Run** (tarifas, promociones, descuento RentalMundo, reserva sin cuenta y canales iCal).
 8. En otra query, pegá `supabase/migrations/007_admin.sql` y tocá **Run** (panel de administración en `/admin`, solo para cuentas con `is_admin = true`).
 9. En otra query, pegá `supabase/migrations/008_iva_y_limpieza.sql` y tocá **Run** (IVA, limpieza, bonificación de IVA a extranjeros y desglose en cada reserva).
 10. En otra query, pegá `supabase/migrations/009_planes_y_estadisticas.sql` y tocá **Run** (planes diferenciados, escalera de visibilidad, estadísticas de la ficha y ficha de huéspedes).
 11. En otra query, pegá `supabase/migrations/010_avisos_y_mapa.sql` y tocá **Run** (emails de aviso de reservas y mapa en el buscador).
+12. En otra query, pegá `supabase/migrations/011_rentalmundo.sql` y tocá **Run** (cambia el nombre ANDÁ por RentalMundo en los textos guardados en la base).
 
-**Emails:** creá una cuenta en resend.com, generá una API key y cargala en Vercel (Settings → Environments → Production) como `RESEND_API_KEY`, sin el prefijo `NEXT_PUBLIC_`. Sin dominio verificado, Resend solo envía a tu propio email; cuando verifiques tu dominio, sumá `EMAIL_FROM` (por ejemplo `ANDÁ <reservas@tudominio.com.ar>`). Sin clave, la web funciona igual y no manda emails.
+**Emails:** creá una cuenta en resend.com, generá una API key y cargala en Vercel (Settings → Environments → Production) como `RESEND_API_KEY`, sin el prefijo `NEXT_PUBLIC_`. Sin dominio verificado, Resend solo envía a tu propio email; cuando verifiques tu dominio, sumá `EMAIL_FROM` (por ejemplo `RentalMundo <reservas@tudominio.com.ar>`). Sin clave, la web funciona igual y no manda emails.
 
 **Idiomas:** la parte pública (inicio, buscador, fichas, reserva y seguimiento) está en castellano, inglés y portugués. El idioma se elige arriba (ES · EN · PT) y la primera vez se toma del navegador. Las descripciones que escribe cada alojamiento se muestran como las cargó. El panel de alojamientos y la administración quedan en castellano.
 
@@ -144,7 +145,7 @@ insert into exchange_rates (ars_per_usd, source, valid_on) values (1650, 'Dólar
 - Subida de videos (las fotos ya están).
 - Cobro de suscripciones con Mercado Pago (necesita las credenciales de tu cuenta de Mercado Pago). Hoy el cambio de plan se pide desde el panel y lo activa la administración.
 - Emails propios con Resend (confirmación de reserva, avisos). Hoy Supabase manda los emails de cuenta.
-- Panel ANDÁ Admin en la web (hoy se administra desde Supabase).
+- Panel RentalMundo Admin en la web (hoy se administra desde Supabase).
 - Tarifas por temporada en pantalla (la tabla `room_rates` ya existe).
-- Funciones de Gestioná y Pro: huéspedes, portal del huésped, tareas, caja, mensajes automáticos, ANDÁ AI, publicidad.
+- Funciones de Gestioná y Pro: huéspedes, portal del huésped, tareas, caja, mensajes automáticos, RentalMundo AI, publicidad.
 - Mapa en el buscador.

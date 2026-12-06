@@ -10,7 +10,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } })
   const { data, error } = await sb.rpc('ical_unidad', { p_token: token })
   if (error) return new Response('Error', { status: 500 })
-  return new Response(armarIcal('ANDÁ', data ?? []), {
+  return new Response(armarIcal('RentalMundo', data ?? []), {
     headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
   })
 }

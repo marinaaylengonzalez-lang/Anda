@@ -91,10 +91,10 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
   const lugar = [f.city, f.province].filter(Boolean).join(', ')
 
   const mensaje = l === 'en'
-    ? `Hi! I found ${f.name} on ANDÁ and would like to check availability` + (entrada && salida ? ` from ${entrada} to ${salida}` : '') + ` for ${huespedes} ${huespedes === 1 ? 'guest' : 'guests'}.`
+    ? `Hi! I found ${f.name} on RentalMundo and would like to check availability` + (entrada && salida ? ` from ${entrada} to ${salida}` : '') + ` for ${huespedes} ${huespedes === 1 ? 'guest' : 'guests'}.`
     : l === 'pt'
-    ? `Olá! Vi ${f.name} na ANDÁ e gostaria de consultar disponibilidade` + (entrada && salida ? ` de ${entrada} a ${salida}` : '') + ` para ${huespedes} ${huespedes === 1 ? 'pessoa' : 'pessoas'}.`
-    : `Hola, vi ${f.name} en ANDÁ y quería consultar disponibilidad` + (entrada && salida ? ` del ${fechaLarga(entrada)} al ${fechaLarga(salida)}` : '') + ` para ${huespedes} ${huespedes === 1 ? 'persona' : 'personas'}.`
+    ? `Olá! Vi ${f.name} no RentalMundo e gostaria de consultar disponibilidade` + (entrada && salida ? ` de ${entrada} a ${salida}` : '') + ` para ${huespedes} ${huespedes === 1 ? 'pessoa' : 'pessoas'}.`
+    : `Hola, vi ${f.name} en RentalMundo y quería consultar disponibilidad` + (entrada && salida ? ` del ${fechaLarga(entrada)} al ${fechaLarga(salida)}` : '') + ` para ${huespedes} ${huespedes === 1 ? 'persona' : 'personas'}.`
   const sitio = process.env.NEXT_PUBLIC_SITE_URL || ''
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'LodgingBusiness', name: f.name, description: f.description ?? undefined,
@@ -118,7 +118,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
               <h1 className="titulo">{f.name}</h1>
               <p style={{ margin: '.5em 0 0' }}>{[f.address, lugar].filter(Boolean).join(' · ')}</p>
               {f.opiniones > 0 && f.puntaje != null && <p style={{ margin: '.5em 0 0' }}><span className="estrellas" aria-hidden="true">{estrellas(f.puntaje)}</span> <strong>{Number(f.puntaje).toLocaleString('es-AR')}</strong> / 5 · <a href="#opiniones">{f.opiniones} {f.opiniones === 1 ? t({ es: 'opinión', en: 'review', pt: 'avaliação' }) : t({ es: 'opiniones', en: 'reviews', pt: 'avaliações' })}</a></p>}
-              {f.informativo && <p className="sello" style={{ marginTop: 12 }}>{t({ es: 'Perfil informativo · Administrado por ANDÁ', en: 'Info profile · Managed by ANDÁ', pt: 'Perfil informativo · Administrado pela ANDÁ' })}</p>}
+              {f.informativo && <p className="sello" style={{ marginTop: 12 }}>{t({ es: 'Perfil informativo · Administrado por RentalMundo', en: 'Info profile · Managed by RentalMundo', pt: 'Perfil informativo · Administrado pelo RentalMundo' })}</p>}
             </div>
             {f.photos[0]
               ? <img src={urlFoto(f.photos[0])} alt={`${t({ es: 'Foto de', en: 'Photo of', pt: 'Foto de' })} ${f.name}`} style={{ width: '100%', borderRadius: 'var(--radio)', aspectRatio: '16/10', objectFit: 'cover' }} />
@@ -134,7 +134,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
           {f.informativo && (
             <section className="tarjeta" style={{ background: 'var(--gris)', display: 'grid', gap: 10 }} aria-labelledby="t-reclamo">
               <h2 id="t-reclamo" className="subtitulo" style={{ fontSize: 20 }}>¿Sos propietario o administrador de {f.name}?</h2>
-              <p style={{ margin: 0 }}>Este perfil lo armó ANDÁ con datos públicos para que los viajeros lo encuentren. Reclamalo gratis y sumá tus fotos, habitaciones, precios y tu WhatsApp. Sin comisiones por reserva.</p>
+              <p style={{ margin: 0 }}>Este perfil lo armó RentalMundo con datos públicos para que los viajeros lo encuentren. Reclamalo gratis y sumá tus fotos, habitaciones, precios y tu WhatsApp. Sin comisiones por reserva.</p>
               <div><Link className="btn ambar" href={`/reclamar/${f.slug}`}>Reclamar este alojamiento</Link></div>
               {f.source_url && <p className="chica" style={{ margin: 0 }}>Más información: <a href={f.source_url} target="_blank" rel="noopener noreferrer nofollow">sitio externo</a></p>}
             </section>
@@ -161,7 +161,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
               )}
               <div id="opiniones">
                 <h2 className="subtitulo">{t({ es: 'Opiniones de huéspedes', en: 'Guest reviews', pt: 'Avaliações de hóspedes' })}</h2>
-                {f.reviews.length === 0 ? <p className="chica">{t({ es: 'Todavía no hay opiniones. Solo pueden opinar quienes se alojaron con una reserva por ANDÁ.', en: 'No reviews yet. Only guests who stayed with an ANDÁ booking can review.', pt: 'Ainda não há avaliações. Só avalia quem se hospedou com uma reserva pela ANDÁ.' })}</p> : f.reviews.map((o, i) => (
+                {f.reviews.length === 0 ? <p className="chica">{t({ es: 'Todavía no hay opiniones. Solo pueden opinar quienes se alojaron con una reserva por RentalMundo.', en: 'No reviews yet. Only guests who stayed with an RentalMundo booking can review.', pt: 'Ainda não há avaliações. Só avalia quem se hospedou com uma reserva pelo RentalMundo.' })}</p> : f.reviews.map((o, i) => (
                   <div key={i} className="opinion">
                     <p style={{ margin: 0 }}><span className="estrellas" aria-label={`${o.rating}/5`}>{estrellas(o.rating)}</span> <b>{o.author}</b> · <span className="chica">{fecha(o.date)}</span></p>
                     {o.comment && <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{o.comment}</p>}
@@ -177,19 +177,19 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                 <h2 className="subtitulo">{t({ es: 'Contactá directo', en: 'Contact the host directly', pt: 'Fale direto' })}</h2>
                 {f.whatsapp ? (
                   <a className="btn" style={{ background: '#25D366', color: '#0B3B1F' }} href={`/ir/${f.slug}/whatsapp?m=${encodeURIComponent(mensaje)}`} target="_blank" rel="noopener noreferrer nofollow">{t({ es: 'Consultar por WhatsApp', en: 'Ask on WhatsApp', pt: 'Consultar pelo WhatsApp' })}</a>
-                ) : <p className="aviso info">{f.informativo ? t({ es: 'Este es un perfil informativo: el alojamiento todavía no se sumó a ANDÁ.', en: 'This is an info profile: the property hasn’t joined ANDÁ yet.', pt: 'Este é um perfil informativo: a hospedagem ainda não entrou na ANDÁ.' }) : t({ es: 'Este alojamiento todavía no tiene contacto directo en ANDÁ.', en: 'This place doesn’t offer direct contact on ANDÁ yet.', pt: 'Esta hospedagem ainda não tem contato direto na ANDÁ.' })}</p>}
+                ) : <p className="aviso info">{f.informativo ? t({ es: 'Este es un perfil informativo: el alojamiento todavía no se sumó a RentalMundo.', en: 'This is an info profile: the property hasn’t joined RentalMundo yet.', pt: 'Este é um perfil informativo: a hospedagem ainda não entrou no RentalMundo.' }) : t({ es: 'Este alojamiento todavía no tiene contacto directo en RentalMundo.', en: 'This place doesn’t offer direct contact on RentalMundo yet.', pt: 'Esta hospedagem ainda não tem contato direto no RentalMundo.' })}</p>}
                 {f.phone && <p style={{ margin: 0 }}>{t({ es: 'Teléfono:', en: 'Phone:', pt: 'Telefone:' })} <a href={`tel:${f.phone.replace(/[^0-9+]/g, '')}`}>{f.phone}</a></p>}
                 {f.email && <p style={{ margin: 0 }}>Email: <a href={`mailto:${f.email}`}>{f.email}</a></p>}
                 {f.website && <p style={{ margin: 0 }}><a href={`/ir/${f.slug}/web`} target="_blank" rel="noopener noreferrer nofollow">{t({ es: 'Sitio web del alojamiento', en: 'Property website', pt: 'Site da hospedagem' })}</a></p>}
-                <p className="chica" style={{ margin: 0 }}>{t({ es: 'ANDÁ no cobra comisión: lo que pagás va completo al alojamiento.', en: 'ANDÁ charges no commission: everything you pay goes to your host.', pt: 'A ANDÁ não cobra comissão: tudo o que você paga vai para a hospedagem.' })}</p>
+                <p className="chica" style={{ margin: 0 }}>{t({ es: 'RentalMundo no cobra comisión: lo que pagás va completo al alojamiento.', en: 'RentalMundo charges no commission: everything you pay goes to your host.', pt: 'O RentalMundo não cobra comissão: tudo o que você paga vai para a hospedagem.' })}</p>
               </div>
 
               {f.reserva_online && f.rooms.length > 0 && (
                 <div className="tarjeta" id="reservar">
                   <h2 className="subtitulo" style={{ marginBottom: 12 }}>{t({ es: 'Pedí tu reserva', en: 'Request your booking', pt: 'Peça sua reserva' })}</h2>
                   {f.descuento_socio > 0 && (auth.user
-                    ? <p className="aviso ok" style={{ marginTop: 0 }}><b>{Number(f.descuento_socio)}% {t({ es: 'de descuento ANDÁ', en: 'ANDÁ discount', pt: 'de desconto ANDÁ' })}</b> {t({ es: 'por reservar con tu cuenta. Se aplica solo.', en: 'for booking with your account. Applied automatically.', pt: 'por reservar com sua conta. Aplicado automaticamente.' })}</p>
-                    : <p className="aviso info" style={{ marginTop: 0 }}><b>{Number(f.descuento_socio)}% {t({ es: 'menos con tu cuenta ANDÁ.', en: 'off with an ANDÁ account.', pt: 'a menos com sua conta ANDÁ.' })}</b> <Link href={`/login?volver=${encodeURIComponent(`/alojamiento/${f.slug}#reservar`)}`}>{t({ es: 'Ingresá', en: 'Sign in', pt: 'Entre' })}</Link> {t({ es: 'o', en: 'or', pt: 'ou' })} <Link href={`/registro?volver=${encodeURIComponent(`/alojamiento/${f.slug}#reservar`)}`}>{t({ es: 'creá tu cuenta gratis', en: 'create a free account', pt: 'crie sua conta grátis' })}</Link> {t({ es: 'antes de enviar. También podés reservar sin cuenta.', en: 'before sending. You can also book without an account.', pt: 'antes de enviar. Também dá para reservar sem conta.' })}</p>)}
+                    ? <p className="aviso ok" style={{ marginTop: 0 }}><b>{Number(f.descuento_socio)}% {t({ es: 'de descuento RentalMundo', en: 'RentalMundo discount', pt: 'de desconto RentalMundo' })}</b> {t({ es: 'por reservar con tu cuenta. Se aplica solo.', en: 'for booking with your account. Applied automatically.', pt: 'por reservar com sua conta. Aplicado automaticamente.' })}</p>
+                    : <p className="aviso info" style={{ marginTop: 0 }}><b>{Number(f.descuento_socio)}% {t({ es: 'menos con tu cuenta RentalMundo.', en: 'off with an RentalMundo account.', pt: 'a menos com sua conta RentalMundo.' })}</b> <Link href={`/login?volver=${encodeURIComponent(`/alojamiento/${f.slug}#reservar`)}`}>{t({ es: 'Ingresá', en: 'Sign in', pt: 'Entre' })}</Link> {t({ es: 'o', en: 'or', pt: 'ou' })} <Link href={`/registro?volver=${encodeURIComponent(`/alojamiento/${f.slug}#reservar`)}`}>{t({ es: 'creá tu cuenta gratis', en: 'create a free account', pt: 'crie sua conta grátis' })}</Link> {t({ es: 'antes de enviar. También podés reservar sin cuenta.', en: 'before sending. You can also book without an account.', pt: 'antes de enviar. Também dá para reservar sem conta.' })}</p>)}
                   <p className="chica" style={{ marginTop: 0 }}>{[
                     f.iva_modo === 'mas_iva' ? t({ es: 'Los precios no incluyen IVA: se suma 21 %.', en: 'Prices exclude VAT: 21% is added.', pt: 'Os preços não incluem IVA: soma-se 21%.' })
                       : f.iva_modo === 'incluido' ? t({ es: 'Precios con IVA incluido.', en: 'Prices include VAT.', pt: 'Preços com IVA incluído.' }) : t({ es: 'Precios sin IVA (no corresponde).', en: 'No VAT applies.', pt: 'Sem IVA (não se aplica).' }),
@@ -224,7 +224,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                     <label className="check"><input type="checkbox" name="acepto" value="si" required /> {t({ es: 'Acepto las políticas del alojamiento. La reserva queda firme cuando el alojamiento la confirma.', en: 'I accept the property’s policies. The booking is final once the host confirms it.', pt: 'Aceito as políticas da hospedagem. A reserva fica firme quando a hospedagem confirma.' })}</label>
                   </Formulario>
                   {f.promos.length > 0 && <ul className="chica" style={{ margin: '12px 0 0', paddingLeft: 18 }}>{f.promos.map((p) => <li key={p.name}><b>{p.name}:</b> {textoPromo(p, l)}</li>)}</ul>}
-                  {!auth.user && <p className="chica" style={{ margin: '12px 0 0' }}>{t({ es: 'Con tu cuenta ANDÁ seguís todas tus reservas en un lugar, dejás opiniones y accedés a descuentos exclusivos.', en: 'With an ANDÁ account you track all your bookings in one place, leave reviews and get exclusive discounts.', pt: 'Com sua conta ANDÁ você acompanha todas as reservas, deixa avaliações e tem descontos exclusivos.' })} <Link href="/registro">{t({ es: 'Crear cuenta', en: 'Create account', pt: 'Criar conta' })}</Link></p>}
+                  {!auth.user && <p className="chica" style={{ margin: '12px 0 0' }}>{t({ es: 'Con tu cuenta RentalMundo seguís todas tus reservas en un lugar, dejás opiniones y accedés a descuentos exclusivos.', en: 'With an RentalMundo account you track all your bookings in one place, leave reviews and get exclusive discounts.', pt: 'Com sua conta RentalMundo você acompanha todas as reservas, deixa avaliações e tem descontos exclusivos.' })} <Link href="/registro">{t({ es: 'Crear cuenta', en: 'Create account', pt: 'Criar conta' })}</Link></p>}
                 </div>
               )}
             </aside>

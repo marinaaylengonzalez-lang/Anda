@@ -86,7 +86,7 @@ export default function MapaUbicacion({ lat, lng }: { lat: number | null; lng: n
         {pos && <button type="button" className="btn chico linea" onClick={() => { setPos(null); pin.current?.remove(); pin.current = null }}>Quitar ubicación</button>}
       </div>
       <div ref={caja} role="application" aria-label="Mapa: tocá donde está tu alojamiento o arrastrá el pin" style={{ height: 320, borderRadius: 14, background: 'var(--gris)', zIndex: 0 }} />
-      <p className="ayuda" aria-live="polite" style={{ margin: 0 }}>{aviso || 'Tocá el mapa donde está tu alojamiento o arrastrá el pin. Así te encuentran en el mapa de ANDÁ.'}</p>
+      <p className="ayuda" aria-live="polite" style={{ margin: 0 }}>{aviso || 'Tocá el mapa donde está tu alojamiento o arrastrá el pin. Así te encuentran en el mapa de RentalMundo.'}</p>
       <div className="fila">
         <label>Latitud<input name="lat" inputMode="decimal" value={txt.lat} onChange={(e) => escribir({ ...txt, lat: e.target.value })} placeholder="-25.5972" /></label>
         <label>Longitud<input name="lng" inputMode="decimal" value={txt.lng} onChange={(e) => escribir({ ...txt, lng: e.target.value })} placeholder="-54.5786" /></label>

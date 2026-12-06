@@ -16,7 +16,7 @@ export default async function Opiniones() {
 
   return (
     <>
-      <header><div><h1>Opiniones</h1><p style={{ margin: '.4em 0 0' }}>Solo opinan huéspedes con una reserva por ANDÁ, después de su estadía.</p></div></header>
+      <header><div><h1>Opiniones</h1><p style={{ margin: '.4em 0 0' }}>Solo opinan huéspedes con una reserva por RentalMundo, después de su estadía.</p></div></header>
       <div className="kpis">
         <div className="kpi"><span>Puntaje promedio</span><strong>{promedio ? promedio.toLocaleString('es-AR', { maximumFractionDigits: 1 }) : '—'}</strong></div>
         <div className="kpi"><span>Opiniones</span><strong>{lista.length}</strong></div>

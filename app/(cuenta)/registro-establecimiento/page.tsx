@@ -12,10 +12,10 @@ export default async function RegistroEstablecimiento() {
   const [provincias, tipos] = await Promise.all([getProvincias(sb), getTipos(sb)])
   return (
     <>
-      <h1 className="titulo" style={{ fontSize: 36 }}>Que aparezca tu alojamiento en ANDÁ</h1>
+      <h1 className="titulo" style={{ fontSize: 36 }}>Que aparezca tu alojamiento en RentalMundo</h1>
       <p style={{ margin: 0 }}>Empezás gratis con el plan Aparecé. Sin comisión por reserva, nunca. Después completás fotos, descripción y habitaciones desde tu panel.</p>
       <Formulario accion={registrarAlojamiento} boton="Registrar mi alojamiento" terminado={<>
-        <p style={{ margin: 0 }}>Abrí el email de ANDÁ (si no llega en unos minutos, mirá en Spam o Promociones) y tocá el enlace para confirmar. Después entrás a tu panel, completás la ficha y la publicás.</p>
+        <p style={{ margin: 0 }}>Abrí el email de RentalMundo (si no llega en unos minutos, mirá en Spam o Promociones) y tocá el enlace para confirmar. Después entrás a tu panel, completás la ficha y la publicás.</p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><Link className="btn oscuro" href="/login?volver=/business">Ya confirmé, ingresar</Link><Link className="btn linea" href="/">Volver al inicio</Link></div>
       </>}>
         <label>Nombre del alojamiento<input name="alojamiento" required minLength={2} maxLength={120} /></label>
@@ -31,7 +31,7 @@ export default async function RegistroEstablecimiento() {
         <label>Tu nombre y apellido<input name="nombre" required minLength={2} maxLength={120} autoComplete="name" /></label>
         <label>Email<input name="email" type="email" required autoComplete="email" maxLength={160} /></label>
         <label>Contraseña<input name="password" type="password" required minLength={8} autoComplete="new-password" /><span className="ayuda">Al menos 8 caracteres.</span></label>
-        <label className="check"><input type="checkbox" name="terminos" value="si" required /> Acepto los términos y la política de privacidad de ANDÁ.</label>
+        <label className="check"><input type="checkbox" name="terminos" value="si" required /> Acepto los términos y la política de privacidad de RentalMundo.</label>
       </Formulario>
       <p style={{ margin: 0 }}>¿Ya tenés cuenta? <Link href="/login?volver=/business">Ingresá</Link>.</p>
     </>
