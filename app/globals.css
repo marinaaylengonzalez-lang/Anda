@@ -214,3 +214,8 @@ details.caja > div { padding: 0 20px 20px }
 .plan .gancho { margin: 4px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--gris); color: var(--petroleo); font-size: 14px; font-weight: 600 }
 .plan.marca .gancho { background: rgba(255,255,255,.12); color: var(--gris) }
 .plan .anual { margin: 0; font-size: 13px; opacity: .85 }
+/* Mapa del buscador */
+.mapa-resultados { height: min(62vh, 520px); border-radius: var(--radio); border: 1.5px solid var(--linea); z-index: 0 }
+.pin-caja { background: none; border: 0 }
+.pin-precio { display: inline-block; transform: translate(-50%, -100%); white-space: nowrap; padding: 5px 10px; border-radius: 999px; background: var(--blanco); color: var(--petroleo); font: 700 13px/1.2 inherit; border: 1.5px solid var(--petroleo); box-shadow: 0 2px 6px rgba(21, 58, 55, .25) }
+.leaflet-marker-icon:focus .pin-precio, .pin-caja:hover .pin-precio { background: var(--petroleo); color: var(--blanco) }

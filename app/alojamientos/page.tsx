@@ -7,7 +7,8 @@ import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamie
 import { supabaseServidor } from '@/lib/supabase'
 import { getCambio, getProvincias, getTipos } from '@/lib/datos'
 import { textos } from '@/lib/idioma'
-import { esFecha } from '@/lib/formato'
+import { ars, esFecha } from '@/lib/formato'
+import MapaResultados from '@/components/MapaResultados'
 
 export const metadata: Metadata = {
   title: 'Buscar alojamientos',
@@ -25,6 +26,7 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
   const ciudad = uno(sp.ciudad)?.slice(0, 60)
   const tipo = uno(sp.tipo)?.slice(0, 40)
   const huespedes = Math.min(Math.max(Number(uno(sp.huespedes)) || 0, 0), 30) || undefined
+  const mapa = uno(sp.vista) === 'mapa'
   const pagina = Math.max(Number(uno(sp.pagina)) || 1, 1)
   const entrada = esFecha(uno(sp.entrada)) ? uno(sp.entrada) : undefined
   const salida = esFecha(uno(sp.salida)) && entrada && uno(sp.salida)! > entrada ? uno(sp.salida) : undefined
@@ -47,10 +49,19 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
   // Las fechas y huéspedes viajan a la ficha para precargar la consulta
   const consulta = new URLSearchParams({ ...(entrada ? { entrada } : {}), ...(salida ? { salida } : {}), ...(huespedes ? { huespedes: String(huespedes) } : {}) }).toString()
   const paginar = (n: number) => {
-    const q = new URLSearchParams(Object.entries({ provincia, ciudad, tipo, huespedes, entrada, salida }).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]))
+    const q = new URLSearchParams(Object.entries({ provincia, ciudad, tipo, huespedes, entrada, salida, vista: mapa ? 'mapa' : undefined }).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]))
     q.set('pagina', String(n))
     return `/alojamientos?${q}`
   }
+  const vista = (m: boolean) => {
+    const q = new URLSearchParams(Object.entries({ provincia, ciudad, tipo, huespedes, entrada, salida }).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]))
+    if (m) q.set('vista', 'mapa')
+    return `/alojamientos${q.size ? `?${q}` : ''}`
+  }
+  const puntos = resultados.filter((a) => a.lat != null && a.lng != null).map((a) => ({
+    slug: a.slug, name: a.name, lat: Number(a.lat), lng: Number(a.lng),
+    precio: a.desde_ars != null ? ars(a.desde_ars) : null, href: `/alojamiento/${a.slug}${consulta ? `?${consulta}` : ''}`,
+  }))
   const lugar = [ciudad, provincias.find((p) => p.id === provincia)?.name].filter(Boolean).join(', ')
 
   return (
@@ -70,7 +81,17 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
           )}
           {resultados.length > 0 && (
             <>
-              <p className="chica" style={{ margin: 0 }}>{t({ es: 'Los marcados como “Destacado” pagan por aparecer primero. Después aparecen los que ofrecen descuento a viajeros con cuenta ANDÁ.', en: '“Featured” places pay to appear first. Next come places offering a discount to travelers with an ANDÁ account.', pt: 'Os marcados como “Destaque” pagam para aparecer primeiro. Depois vêm os que oferecem desconto a viajantes com conta ANDÁ.' })}</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+                <p className="chica" style={{ margin: 0, maxWidth: '70ch' }}>{t({ es: 'El orden depende del plan de cada alojamiento y de si ofrece descuento a viajeros con cuenta ANDÁ. “Destacado” y “Verificado” son alojamientos con plan pago.', en: 'Order depends on each property’s plan and on whether it offers a discount to travelers with an ANDÁ account. “Featured” and “Verified” places have a paid plan.', pt: 'A ordem depende do plano de cada hospedagem e de oferecer desconto a viajantes com conta ANDÁ. “Destaque” e “Verificado” têm plano pago.' })}</p>
+                <nav aria-label={t({ es: 'Cómo ver los resultados', en: 'How to view results', pt: 'Como ver os resultados' })} style={{ display: 'flex', gap: 8 }}>
+                  <Link className={`btn chico ${mapa ? 'linea' : 'oscuro'}`} href={vista(false)} aria-current={mapa ? undefined : 'page'}>{t({ es: 'Lista', en: 'List', pt: 'Lista' })}</Link>
+                  <Link className={`btn chico ${mapa ? 'oscuro' : 'linea'}`} href={vista(true)} aria-current={mapa ? 'page' : undefined}>{t({ es: 'Mapa', en: 'Map', pt: 'Mapa' })}</Link>
+                </nav>
+              </div>
+              {mapa && (puntos.length > 0
+                ? <MapaResultados puntos={puntos} textoVer={t({ es: 'Ver alojamiento', en: 'See place', pt: 'Ver hospedagem' })} textoError={t({ es: 'No pudimos cargar el mapa. Podés ver los resultados en la lista.', en: 'We couldn’t load the map. You can still browse the list.', pt: 'Não conseguimos carregar o mapa. Veja os resultados na lista.' })} />
+                : <p className="aviso info">{t({ es: 'Estos alojamientos todavía no marcaron su ubicación en el mapa.', en: 'These places haven’t set their location on the map yet.', pt: 'Estas hospedagens ainda não marcaram sua localização no mapa.' })}</p>)}
+              {mapa && puntos.length > 0 && puntos.length < resultados.length && <p className="chica" style={{ margin: 0 }}>{t({ es: `${resultados.length - puntos.length} de estos alojamientos todavía no marcaron su ubicación: los ves en la lista de abajo.`, en: `${resultados.length - puntos.length} of these places haven’t set their location yet: see them in the list below.`, pt: `${resultados.length - puntos.length} destas hospedagens ainda não marcaram a localização: veja na lista abaixo.` })}</p>}
               <div className="grilla">{resultados.map((a) => <TarjetaAlojamiento key={a.slug} a={a} consulta={consulta ? `?${consulta}` : ''} l={l} cambio={cambio?.ars_per_usd} />)}</div>
             </>
           )}

@@ -1,4 +1,5 @@
 'use server'
+import { avisarConfirmacion } from '@/lib/email'
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -271,9 +272,18 @@ export async function cambiarEstadoReserva(_: Estado, fd: FormData): Promise<Est
   const { sb, est } = await ctx()
   const id = campo(fd, 'id', 40), estado = campo(fd, 'status', 30)
   if (!UUID.test(id) || !ESTADOS_VALIDOS.includes(estado)) return { error: 'Estado inválido.' }
+  const { data: antes } = await sb.from('reservations').select('status').eq('id', id).eq('establishment_id', est.id).maybeSingle()
   const { error } = await sb.from('reservations').update({ status: estado }).eq('id', id).eq('establishment_id', est.id)
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business', 'layout')
+  // Al confirmar una solicitud, le avisamos al viajero por email
+  if (estado === 'confirmada' && antes && ['pendiente', 'sena_pendiente'].includes(antes.status)) {
+    const [{ data: r }, { data: e }] = await Promise.all([
+      sb.from('reservations').select('code, check_in, check_out, adults, children, total_ars, lang, guests(full_name, email), rooms(type_name)').eq('id', id).single(),
+      sb.from('establishments').select('name, address, city, check_in_time, whatsapp, email').eq('id', est.id).single(),
+    ])
+    if (r && e && (await avisarConfirmacion(r as never, e))) return { ok: 'Reserva confirmada. Le avisamos al viajero por email.' }
+  }
   return { ok: 'Estado actualizado.' }
 }
 

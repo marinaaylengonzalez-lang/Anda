@@ -7,7 +7,7 @@ import { Paisaje } from './Dibujos'
 export type Resultado = {
   slug: string; name: string; type_name: string | null; province: string | null; city: string | null
   resumen: string | null; cover_url: string | null; foto: string | null; desde_ars: number | null
-  whatsapp: boolean; reserva_online: boolean; destacado: boolean; informativo: boolean; puntaje: number | null; opiniones: number; descuento_socio?: number | null; verificado?: boolean
+  whatsapp: boolean; reserva_online: boolean; destacado: boolean; informativo: boolean; puntaje: number | null; opiniones: number; descuento_socio?: number | null; verificado?: boolean; lat?: number | null; lng?: number | null
 }
 
 export default function TarjetaAlojamiento({ a, consulta = '', l = 'es', cambio }: { a: Resultado; consulta?: string; l?: Idioma; cambio?: number | null }) {
