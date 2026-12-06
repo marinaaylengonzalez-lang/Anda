@@ -206,3 +206,11 @@ details.caja > div { padding: 0 20px 20px }
 .idiomas a, .idiomas b { padding: 4px 6px; border-radius: 6px; color: inherit; text-decoration: none }
 .idiomas b { background: rgba(127,127,127,.18) }
 .idiomas a:hover, .idiomas a:focus-visible { text-decoration: underline }
+/* Barras simples de estadísticas (sin librerías) */
+.barras { list-style: none; margin: 8px 0 0; padding: 0; display: flex; align-items: flex-end; gap: 3px; height: 120px; border-bottom: 1.5px solid var(--linea) }
+.barras li { flex: 1; min-width: 4px; height: var(--alto); min-height: 2px; background: var(--turquesa); border-radius: 4px 4px 0 0 }
+.kpi small { display: block; margin-top: 2px }
+.sello.ok { background: #DDF3EC; color: #14574A }
+.plan .gancho { margin: 4px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--gris); color: var(--petroleo); font-size: 14px; font-weight: 600 }
+.plan.marca .gancho { background: rgba(255,255,255,.12); color: var(--gris) }
+.plan .anual { margin: 0; font-size: 13px; opacity: .85 }

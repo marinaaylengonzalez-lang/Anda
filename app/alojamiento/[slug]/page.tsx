@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Encabezado from '@/components/Encabezado'
@@ -6,7 +7,7 @@ import Pie from '@/components/Pie'
 import Formulario from '@/components/Formulario'
 import { Paisaje } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
-import { ars, enlaceWhatsApp, esFecha, estrellas, fecha, fechaLarga, hoyAR, sumarDias } from '@/lib/formato'
+import { ars, esBot, esFecha, estrellas, fecha, fechaLarga, hoyAR, sumarDias } from '@/lib/formato'
 import { urlFoto } from '@/lib/fotos'
 import { textoPrecio, type ModoPrecio } from '@/lib/reservas'
 import { refUsd, servicioEn, textos, tipoEn, traductor, type Idioma } from '@/lib/idioma'
@@ -77,6 +78,11 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
   if (!r?.ficha) notFound()
   const f = r.ficha
   const [{ data: auth }, { l, t }, cambio] = await Promise.all([r.sb.auth.getUser(), textos(), getCambio(r.sb)])
+  // Visita real (no robots ni precargas del navegador): suma en las estadísticas del alojamiento
+  const h = await headers()
+  if (!f.informativo && !esBot(h.get('user-agent')) && !h.get('next-router-prefetch') && h.get('sec-purpose') !== 'prefetch') {
+    await r.sb.rpc('contar_evento', { p_slug: f.slug, p_tipo: 'vista' })
+  }
   const usd = (n: number | null) => refUsd(l, n, cambio?.ars_per_usd)
   const hoy = hoyAR()
   const entrada = esFecha(sp.entrada) && sp.entrada >= hoy ? sp.entrada : ''
@@ -170,11 +176,11 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
               <div className="tarjeta" style={{ display: 'grid', gap: 12 }}>
                 <h2 className="subtitulo">{t({ es: 'Contactá directo', en: 'Contact the host directly', pt: 'Fale direto' })}</h2>
                 {f.whatsapp ? (
-                  <a className="btn" style={{ background: '#25D366', color: '#0B3B1F' }} href={enlaceWhatsApp(f.whatsapp, mensaje)} target="_blank" rel="noopener noreferrer">{t({ es: 'Consultar por WhatsApp', en: 'Ask on WhatsApp', pt: 'Consultar pelo WhatsApp' })}</a>
+                  <a className="btn" style={{ background: '#25D366', color: '#0B3B1F' }} href={`/ir/${f.slug}/whatsapp?m=${encodeURIComponent(mensaje)}`} target="_blank" rel="noopener noreferrer nofollow">{t({ es: 'Consultar por WhatsApp', en: 'Ask on WhatsApp', pt: 'Consultar pelo WhatsApp' })}</a>
                 ) : <p className="aviso info">{f.informativo ? t({ es: 'Este es un perfil informativo: el alojamiento todavía no se sumó a ANDÁ.', en: 'This is an info profile: the property hasn’t joined ANDÁ yet.', pt: 'Este é um perfil informativo: a hospedagem ainda não entrou na ANDÁ.' }) : t({ es: 'Este alojamiento todavía no tiene contacto directo en ANDÁ.', en: 'This place doesn’t offer direct contact on ANDÁ yet.', pt: 'Esta hospedagem ainda não tem contato direto na ANDÁ.' })}</p>}
                 {f.phone && <p style={{ margin: 0 }}>{t({ es: 'Teléfono:', en: 'Phone:', pt: 'Telefone:' })} <a href={`tel:${f.phone.replace(/[^0-9+]/g, '')}`}>{f.phone}</a></p>}
                 {f.email && <p style={{ margin: 0 }}>Email: <a href={`mailto:${f.email}`}>{f.email}</a></p>}
-                {f.website && <p style={{ margin: 0 }}><a href={f.website} target="_blank" rel="noopener noreferrer nofollow">{t({ es: 'Sitio web del alojamiento', en: 'Property website', pt: 'Site da hospedagem' })}</a></p>}
+                {f.website && <p style={{ margin: 0 }}><a href={`/ir/${f.slug}/web`} target="_blank" rel="noopener noreferrer nofollow">{t({ es: 'Sitio web del alojamiento', en: 'Property website', pt: 'Site da hospedagem' })}</a></p>}
                 <p className="chica" style={{ margin: 0 }}>{t({ es: 'ANDÁ no cobra comisión: lo que pagás va completo al alojamiento.', en: 'ANDÁ charges no commission: everything you pay goes to your host.', pt: 'A ANDÁ não cobra comissão: tudo o que você paga vai para a hospedagem.' })}</p>
               </div>
 

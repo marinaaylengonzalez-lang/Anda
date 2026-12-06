@@ -51,6 +51,20 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
     sb.from('rate_plans').select('id, name').eq('establishment_id', est.id).eq('active', true).order('name'),
   ])
   const reservas = (data ?? []) as unknown as Res[]
+  // Mensajes listos (plan con 'mensajes'): recordatorio de llegada y pedido de opinión
+  const { data: datosEst } = tiene('mensajes')
+    ? await sb.from('establishments').select('address, city, check_in_time').eq('id', est.id).single()
+    : { data: null }
+  const sitio = process.env.NEXT_PUBLIC_SITE_URL || ''
+  const listos = (r: Res) => {
+    if (!datosEst || !r.guests?.phone || r.status === 'cancelada') return []
+    const nombre = r.guests.full_name.split(' ')[0]
+    const m: [string, string][] = []
+    if (r.check_in >= hoy && r.status !== 'pendiente') m.push(['Recordatorio de llegada', `Hola ${nombre}! Te esperamos el ${fecha(r.check_in)} en ${est.name}.${datosEst.check_in_time ? ` Podés entrar desde las ${datosEst.check_in_time.slice(0, 5)}.` : ''}${datosEst.address ? ` La dirección es ${[datosEst.address, datosEst.city].filter(Boolean).join(', ')}.` : ''} Si necesitás algo antes de llegar, escribinos por acá.`])
+    if (r.status === 'finalizada') m.push(['Pedir opinión', `Hola ${nombre}, gracias por elegir ${est.name}! Si tenés un minuto, tu opinión nos ayuda muchísimo${r.source === 'anda' ? `: entrá a ${sitio}/mi-cuenta y dejala en tu reserva ${r.code}` : ''}. ¡Te esperamos de nuevo!`])
+    if (r.status === 'finalizada') m.push(['Invitar a volver', `Hola ${nombre}! Desde ${est.name} queríamos invitarte a volver. Si reservás directo con nosotros por ANDÁ ${sitio}/alojamiento/${est.slug} tenés el mejor precio, sin comisiones.`])
+    return m
+  }
   const { data: pagos } = reservas.length
     ? await sb.from('reservation_payments').select('reservation_id, amount_ars, kind, method, paid_on').in('reservation_id', reservas.map((r) => r.id)).order('paid_on')
     : { data: [] }
@@ -108,6 +122,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
                   {desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode) && <p className="chica" style={{ margin: 0 }}>Para tu factura: {desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode)!.join(' · ')}</p>}
                   <p style={{ margin: 0 }}>Total: <strong>{ars(r.total_ars)}</strong> · Cobrado: <strong>{ars(pagado)}</strong>{saldo != null && <> · Saldo: <strong>{ars(saldo)}</strong></>}</p>
                   {r.guests?.phone && <p style={{ margin: 0 }}>Teléfono: {r.guests.phone} · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}, te escribo de ${est.name} por tu reserva ${r.code}.`)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a> · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}! Te confirmo tu reserva en ${est.name}:\n• Código: ${r.code}\n• ${r.rooms?.name ?? 'Habitación'}\n• Entrada: ${fecha(r.check_in)} · Salida: ${fecha(r.check_out)} (${noches(r.check_in, r.check_out)} noches)\n• Personas: ${r.adults + r.children}${r.total_ars != null ? `${desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode) ? `\n• ${desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode)!.join(' · ')}` : ''}\n• Total: ${ars(r.total_ars)} · Pagado: ${ars(pagado)} · Saldo: ${ars(saldo)}` : ''}\n¡Te esperamos!`)} target="_blank" rel="noopener noreferrer">Enviar confirmación</a></p>}
+                  {listos(r).length > 0 && <p style={{ margin: 0 }}>Mensajes listos: {listos(r).map(([t, txt], i) => <span key={t}>{i > 0 && ' · '}<a href={enlaceWhatsApp(r.guests!.phone!, txt)} target="_blank" rel="noopener noreferrer">{t}</a></span>)}</p>}
                   {r.guests?.email && <p style={{ margin: 0 }}>Email: {r.guests.email}</p>}
                   {r.notes && <p style={{ margin: 0, whiteSpace: 'pre-line' }}>Notas: {r.notes}</p>}
                   {lista.length > 0 && <ul style={{ margin: 0 }}>{lista.map((p, i) => <li key={i}>{fecha(p.paid_on)} · {ars(p.amount_ars)} · {p.kind === 'sena' ? 'Seña' : p.kind === 'saldo' ? 'Saldo' : 'Pago'} ({p.method})</li>)}</ul>}

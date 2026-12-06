@@ -60,3 +60,6 @@ export function desglose(total: number | null, limpieza: number | null, iva: num
   else if (modo === 'no_aplica') partes.push('Sin IVA')
   return partes
 }
+
+/** Robots y vistas previas de enlaces: no cuentan como visitas reales. */
+export const esBot = (ua: string | null) => !ua || /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless/i.test(ua)

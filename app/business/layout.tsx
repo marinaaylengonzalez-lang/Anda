@@ -47,6 +47,8 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
     { href: '/business/tarifas', texto: 'Tarifas y promociones', candado: desde('tarifas') },
     { href: '/business/canales', texto: 'Booking, Airbnb y otros', candado: desde('canales') },
     { href: '/business/opiniones', texto: 'Opiniones', candado: desde('responder_resenas') },
+    { href: '/business/huespedes', texto: 'Huéspedes', candado: desde('crm') },
+    { href: '/business/estadisticas', texto: 'Estadísticas', candado: desde('estadisticas_basicas') },
     { href: '/business/plan', texto: 'Mi plan' },
   ]
 

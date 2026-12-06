@@ -12,6 +12,7 @@ export type Plan = {
   max_users: number | null
   features: string[]
   sort: number
+  rank: number
 }
 
 export type Cambio = { ars_per_usd: number; source: string; valid_on: string } | null

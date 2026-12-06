@@ -1,54 +1,56 @@
 import { precioArs, type Plan, type Cambio } from '@/lib/datos'
 import { ars } from '@/lib/formato'
 
-const lim = (n: number | null, uno = '') => (n == null ? 'Sin límite' : n === 0 ? false : `${n}${uno}`)
+const lim = (n: number | null) => (n == null ? 'Sin límite' : n === 0 ? false : String(n))
 const f = (k: string) => (p: Plan) => p.features.includes(k)
+/** Pagando el año se cobran 10 meses: 2 de regalo. */
+export const MESES_ANUAL = 10
 
-/** Filas de la comparación: el texto es de presentación; los valores salen de cada plan en la base. */
-const FILAS: [string, ((p: Plan) => string | boolean) | null][] = [
+/** Filas de la comparación: solo lo que ya funciona. El texto es de presentación; los valores salen de cada plan en la base. */
+const filas = (maxRank: number): [string, ((p: Plan) => string | boolean) | null][] => [
   ['Comisión por reserva', () => '$0'],
   ['Visibilidad', null],
-  ['Aparecer en el buscador y el mapa', () => true],
-  ['Promociones en tu ficha', f('promociones')],
-  ['Ubicación destacada en resultados', f('destacado')],
-  ['Créditos de publicidad', f('publicidad')],
+  ['Ficha en el buscador y el mapa', () => true],
+  ['Lugar en los resultados', (p) => (p.rank === 0 ? 'Base' : p.rank >= maxRank ? 'Primero' : `Sube ${p.rank} ${p.rank === 1 ? 'escalón' : 'escalones'}`)],
+  ['Insignia Verificado', f('verificado')],
+  ['Sello Destacado', f('destacado')],
+  ['Descuento ANDÁ (te sube un escalón más)', f('tarifas')],
   ['Contacto', null],
   ['Botón de WhatsApp directo', f('whatsapp')],
   ['Teléfono, email, web y redes', f('contacto')],
-  ['ANDÁ Chat', (p) => (p.features.includes('chat_completo') ? 'Completo' : p.features.includes('chat_basico') ? 'Básico' : false)],
-  ['Fotos y video', null],
-  ['Subir fotos', f('fotos')],
   ['Fotos por alojamiento', (p) => lim(p.max_photos)],
-  ['Videos por alojamiento', (p) => lim(p.max_videos)],
   ['Reservas', null],
+  ['Reservas online sin comisión', f('reservas_online')],
   ['Gestor de reservas y calendario', f('reservas')],
-  ['Solicitudes de reserva online', f('reservas_online')],
-  ['Responder opiniones de huéspedes', f('responder_resenas')],
-  ['Tarifas, temporadas y promociones', f('tarifas')],
   ['Calendario sincronizado con Booking y Airbnb', f('canales')],
-  ['Reservas grupales', f('grupos')],
-  ['Gestión', null],
-  ['Ficha de huéspedes e historial', f('crm')],
-  ['Portal digital del huésped', f('portal_huesped')],
-  ['Limpieza, mantenimiento y tareas', f('tareas')],
-  ['Caja, ingresos y gastos', f('finanzas')],
-  ['Mensajes automáticos', f('automatizaciones')],
-  ['Usuarios del equipo', (p) => lim(p.max_users)],
-  ['ANDÁ AI', f('ai')],
+  ['Tarifas, temporadas y promociones', f('tarifas')],
+  ['Desglose de IVA y limpieza para tu factura', f('reservas')],
+  ['Responder opiniones de huéspedes', f('responder_resenas')],
+  ['Datos y clientes', null],
+  ['Visitas, consultas y tu lugar en la ciudad', f('estadisticas_basicas')],
+  ['Estadísticas de reservas', f('estadisticas_reservas')],
+  ['Ocupación, ingresos y tarifa promedio', f('reportes_ocupacion')],
+  ['Ficha de huéspedes: quién vuelve y cuánto gastó', f('crm')],
+  ['Mensajes listos por WhatsApp', f('mensajes')],
   ['Varios alojamientos', null],
   ['Alojamientos incluidos', (p) => String(p.max_establishments)],
-  ['Varias direcciones en un solo panel', f('multi')],
-  ['Tarifas y bloqueos en bloque', f('tarifas_en_bloque')],
-  ['Reportes comparados por alojamiento', f('reportes_comparados')],
-  ['Página de tu marca', f('pagina_marca')],
+  ['Soporte prioritario por WhatsApp', f('soporte_prioritario')],
 ]
 
+/** Lo que más vende de cada plan y lo que suma respecto del anterior. */
+const GANCHO: Record<string, string> = {
+  aparece: 'Gratis para siempre, sin tarjeta',
+  conecta: 'Insignia Verificado y aparecés antes que los perfiles gratis',
+  reserva: 'Reservas online sin comisión. Probalo 30 días gratis',
+  gestiona: 'Sello Destacado: arriba de todo en tu ciudad',
+  pro: 'Primero en los resultados y en la página de inicio',
+}
 const LISTA: Record<string, string[]> = {
-  aparece: ['Tu alojamiento en el buscador y el mapa', 'Datos básicos y servicios', 'Gratis, para siempre'],
-  conecta: ['Botón de WhatsApp directo', 'Subí tus fotos', 'Teléfono, email, web y redes'],
-  reserva: ['Gestor de reservas y calendario', 'Sincronizado con Booking y Airbnb', 'Tarifas, temporadas y promociones'],
-  gestiona: ['Huéspedes y portal del huésped', 'Limpieza, equipo, caja y gastos', 'Más fotos, videos y mensajes automáticos'],
-  pro: ['Hasta 10 alojamientos con distinta dirección', 'Un solo panel y tarifas en bloque', 'Ubicación destacada, publicidad y ANDÁ AI'],
+  aparece: ['Tu ficha en el buscador y el mapa', 'Hasta 5 fotos', 'Las opiniones de tus huéspedes'],
+  conecta: ['Botón de WhatsApp con las fechas ya escritas', 'Teléfono, email, web y redes', 'Hasta 20 fotos', 'Cuántos te visitan, cuántos te escriben y en qué lugar aparecés'],
+  reserva: ['Todo lo de Conectá, más:', 'Reservas online y gestor con calendario', 'Sincronizado con Booking y Airbnb', 'Tarifas, promociones y descuento ANDÁ', 'Respondés opiniones · 40 fotos'],
+  gestiona: ['Todo lo de Reservá, más:', 'Ficha de huéspedes: quién vuelve y cuánto gastó', 'Ocupación, ingresos y tarifa promedio', 'Mensajes listos: recordatorio, opinión y volver', 'Hasta 80 fotos'],
+  pro: ['Todo lo de Gestioná, más:', 'Hasta 10 alojamientos con distinta dirección', 'Un solo panel para todos', 'Fotos sin límite', 'Soporte prioritario por WhatsApp'],
 }
 
 export default function Planes({ planes, cambio, actual }: { planes: Plan[]; cambio: Cambio; actual?: string }) {
@@ -64,6 +66,8 @@ export default function Planes({ planes, cambio, actual }: { planes: Plan[]; cam
             {p.tagline && <p className="para">{p.tagline}</p>}
             <p className="monto">{precio(p) > 0 ? ars(precio(p)) : 'Gratis'} {precio(p) > 0 && <small>por mes</small>}</p>
             <p className="pesos">{precio(p) > 0 ? 'Precio final en pesos' : 'Para siempre'}</p>
+            {precio(p) > 0 && <p className="anual">o {ars(precio(p) * MESES_ANUAL)} pagando el año: 2 meses de regalo</p>}
+            {GANCHO[p.code] && <p className="gancho">{GANCHO[p.code]}</p>}
             {p.max_establishments > 1 && <p className="pesos" style={{ fontWeight: 700, opacity: 1 }}>{ars(precio(p) / p.max_establishments)} por alojamiento con {p.max_establishments}</p>}
             <ul>{(LISTA[p.code] ?? []).map((x) => <li key={x}>{x}</li>)}</ul>
           </article>
@@ -87,7 +91,7 @@ export default function Planes({ planes, cambio, actual }: { planes: Plan[]; cam
       <div className="tabla" tabIndex={0} aria-label="Comparación de planes">
         <table className="comparar" style={{ minWidth: 760 }}>
           <thead><tr><th scope="col">Qué incluye</th>{planes.map((p) => <th key={p.code} scope="col">{p.name}<br /><small style={{ fontWeight: 500 }}>{precio(p) > 0 ? ars(precio(p)) : 'Gratis'}</small></th>)}</tr></thead>
-          <tbody>{FILAS.map(([nombre, valor]) => valor === null
+          <tbody>{filas(Math.max(...planes.map((p) => p.rank))).map(([nombre, valor]) => valor === null
             ? <tr key={nombre} className="grupo"><th colSpan={planes.length + 1} scope="rowgroup">{nombre}</th></tr>
             : <tr key={nombre}><th scope="row" style={{ fontWeight: 500 }}>{nombre}</th>{planes.map((p) => {
                 const v = valor(p)
@@ -95,7 +99,8 @@ export default function Planes({ planes, cambio, actual }: { planes: Plan[]; cam
               })}</tr>)}</tbody>
         </table>
       </div>
-      <p className="chica" style={{ margin: 0 }}>Precios mensuales en pesos argentinos. Sin comisión por reserva en ningún plan.</p>
+      <p className="chica" style={{ margin: 0 }}>Precios mensuales en pesos argentinos. Sin comisión por reserva en ningún plan. Cambiás o cancelás cuando quieras.</p>
+      <p className="chica" style={{ margin: 0 }}>En camino: cobro de señas online con Mercado Pago, avisos por email, portal del huésped y control de limpieza y caja. Van a sumarse a los planes sin cambiar el precio de quienes ya estén.</p>
     </div>
   )
 }
