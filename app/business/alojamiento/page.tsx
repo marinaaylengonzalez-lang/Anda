@@ -1,3 +1,4 @@
+import MapaUbicacion from '@/components/MapaUbicacion'
 import Link from 'next/link'
 import Formulario from '@/components/Formulario'
 import { contextoNegocio } from '@/lib/negocio'
@@ -43,12 +44,9 @@ export default async function MiAlojamiento() {
           <label>Dirección<input name="address" maxLength={160} defaultValue={e?.address ?? ''} /></label>
           <label>Código postal<input name="postal_code" maxLength={8} pattern="[A-Za-z0-9]{4,8}" defaultValue={e?.postal_code ?? ''} /></label>
         </div>
-        <div className="fila">
-          <label>Latitud<input name="lat" inputMode="decimal" defaultValue={e?.lat ?? ''} placeholder="-25.5972" /><span className="ayuda">Opcional. En Google Maps: clic derecho sobre tu alojamiento y copiá los números.</span></label>
-          <label>Longitud<input name="lng" inputMode="decimal" defaultValue={e?.lng ?? ''} placeholder="-54.5786" /></label>
-        </div>
+        <MapaUbicacion lat={e?.lat ?? null} lng={e?.lng ?? null} />
         <label>Descripción<textarea name="description" maxLength={5000} defaultValue={e?.description ?? ''} /><span className="ayuda">Contá qué hace especial a tu alojamiento. Mínimo 40 caracteres para publicar.</span></label>
-        <label>Foto de portada (enlace)<input name="cover_url" type="url" maxLength={500} defaultValue={e?.cover_url ?? ''} placeholder="https://…" /><span className="ayuda">Por ahora pegá el enlace a una foto tuya (https). La subida de fotos desde el panel llega en la próxima versión.</span></label>
+        <label>Foto de portada (enlace)<input name="cover_url" type="url" maxLength={500} defaultValue={e?.cover_url ?? ''} placeholder="https://…" /><span className="ayuda">Opcional. Si tu plan incluye fotos, subilas desde la sección Fotos: la primera queda de portada.</span></label>
 
         <h2 className="subtitulo" style={{ fontSize: 22, marginTop: 8 }}>Servicios</h2>
         <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(190px,1fr))', gap: 8 }}>

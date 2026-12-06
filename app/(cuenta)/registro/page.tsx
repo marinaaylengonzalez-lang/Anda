@@ -10,7 +10,10 @@ export default function Registro() {
     <>
       <h1 className="titulo" style={{ fontSize: 36 }}>Creá tu cuenta de viajero</h1>
       <p style={{ margin: 0 }}>Para pedir reservas y seguirlas desde un solo lugar. Es gratis.</p>
-      <Formulario accion={registrarViajero} boton="Crear mi cuenta">
+      <Formulario accion={registrarViajero} boton="Crear mi cuenta" terminado={<>
+        <p style={{ margin: 0 }}>Abrí el email de ANDÁ (si no llega en unos minutos, mirá en Spam o Promociones) y tocá el enlace para confirmar tu cuenta.</p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><Link className="btn oscuro" href="/login">Ya confirmé, ingresar</Link><Link className="btn linea" href="/alojamientos">Buscar alojamiento</Link></div>
+      </>}>
         <label>Nombre y apellido<input name="nombre" required minLength={2} maxLength={120} autoComplete="name" /></label>
         <label>Email<input name="email" type="email" required autoComplete="email" maxLength={160} /></label>
         <label>Contraseña<input name="password" type="password" required minLength={8} autoComplete="new-password" /><span className="ayuda">Al menos 8 caracteres.</span></label>

@@ -14,7 +14,7 @@ function Enviar({ texto, clase }: { texto: string; clase?: string }) {
 
 /** Formulario con acción de servidor: muestra el resultado y bloquea el botón mientras guarda. */
 export default function Formulario({
-  accion, children, boton, claseBoton, className = 'form', confirmar,
+  accion, children, boton, claseBoton, className = 'form', confirmar, terminado,
 }: {
   accion: (prev: Estado, fd: FormData) => Promise<Estado>
   children: React.ReactNode
@@ -22,8 +22,18 @@ export default function Formulario({
   claseBoton?: string
   className?: string
   confirmar?: string
+  /** Si se pasa, al salir bien el formulario desaparece y se muestra esto debajo del mensaje. */
+  terminado?: React.ReactNode
 }) {
   const [estado, ejecutar] = useActionState(accion, null)
+  if (terminado && estado?.ok) {
+    return (
+      <div className="form" role="status" tabIndex={-1} ref={(el) => el?.focus()}>
+        <p className="aviso ok" style={{ margin: 0 }}>{estado.ok}</p>
+        {terminado}
+      </div>
+    )
+  }
   return (
     <form
       action={ejecutar}

@@ -14,7 +14,10 @@ export default async function RegistroEstablecimiento() {
     <>
       <h1 className="titulo" style={{ fontSize: 36 }}>Que aparezca tu alojamiento en ANDÁ</h1>
       <p style={{ margin: 0 }}>Empezás gratis con el plan Aparecé. Sin comisión por reserva, nunca. Después completás fotos, descripción y habitaciones desde tu panel.</p>
-      <Formulario accion={registrarAlojamiento} boton="Registrar mi alojamiento">
+      <Formulario accion={registrarAlojamiento} boton="Registrar mi alojamiento" terminado={<>
+        <p style={{ margin: 0 }}>Abrí el email de ANDÁ (si no llega en unos minutos, mirá en Spam o Promociones) y tocá el enlace para confirmar. Después entrás a tu panel, completás la ficha y la publicás.</p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><Link className="btn oscuro" href="/login?volver=/business">Ya confirmé, ingresar</Link><Link className="btn linea" href="/">Volver al inicio</Link></div>
+      </>}>
         <label>Nombre del alojamiento<input name="alojamiento" required minLength={2} maxLength={120} /></label>
         <div className="fila">
           <label>Tipo<select name="tipo" required defaultValue=""><option value="" disabled>Elegí</option>{tipos.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</select></label>
