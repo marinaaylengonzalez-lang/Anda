@@ -7,6 +7,7 @@ import { supabaseServidor } from '@/lib/supabase'
 import { campo, esFecha } from '@/lib/formato'
 import { mensajeError, type Estado } from '@/lib/errores'
 import { totalSugerido } from '@/lib/reservas'
+import { CANALES, sincronizarCanal, urlSegura } from '@/lib/canales'
 
 const UUID = /^[0-9a-f-]{36}$/
 const num = (fd: FormData, k: string) => {
@@ -113,10 +114,16 @@ function datosTipo(fd: FormData): { error: string } | { datos: Record<string, un
   const incluidas = num(fd, 'included_guests'), extra = num(fd, 'extra_person_ars'), m2 = num(fd, 'size_m2')
   const minimo = Number(fd.get('min_nights') || 1)
   const nombre = campo(fd, 'type_name', 80)
+  const cantidad = Number(fd.get('cantidad'))
   const unidades = [...new Set(String(fd.get('unidades') ?? '').split('\n').map((x) => x.trim().slice(0, 80)).filter(Boolean))]
   if (nombre.length < 1) return { error: 'Poné un nombre al tipo de habitación.' }
-  if (unidades.length < 1) return { error: 'Escribí al menos una unidad (una por línea).' }
-  if (unidades.length > 60) return { error: 'Hasta 60 unidades por tipo.' }
+  if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 60) return { error: 'La cantidad va de 1 a 60 habitaciones de este tipo.' }
+  // La cantidad manda: sobran nombres → se quitan los últimos; faltan → se completan como "Tipo 2", "Tipo 3"…
+  unidades.splice(cantidad)
+  for (let n = 1; unidades.length < cantidad; n++) {
+    const nuevo = `${nombre} ${n}`.slice(0, 80)
+    if (!unidades.includes(nuevo)) unidades.push(nuevo)
+  }
   if (!Number.isInteger(capacidad) || capacidad < 1 || capacidad > 30) return { error: 'La capacidad va de 1 a 30 personas.' }
   if (precio != null && (isNaN(precio) || precio < 0)) return { error: 'Revisá el precio por noche.' }
   if (m2 != null && (!Number.isInteger(m2) || m2 < 5 || m2 > 2000)) return { error: 'El tamaño va de 5 a 2000 m².' }
@@ -200,6 +207,8 @@ export async function crearReservaManual(_: Estado, fd: FormData): Promise<Estad
   let total = num(fd, 'total_ars')
   const estado = campo(fd, 'status', 30)
   const origen = campo(fd, 'source', 20)
+  const plan = campo(fd, 'plan', 40)
+  if (plan && !UUID.test(plan)) return { error: 'Elegí la tarifa.' }
   if (!UUID.test(room)) return { error: 'Elegí la habitación.' }
   if (!esFecha(entrada) || !esFecha(salida) || salida <= entrada) return { error: 'La salida tiene que ser después de la entrada.' }
   if (!Number.isInteger(adultos) || adultos < 1 || !Number.isInteger(ninos) || ninos < 0) return { error: 'Indicá cuántas personas son.' }
@@ -207,7 +216,8 @@ export async function crearReservaManual(_: Estado, fd: FormData): Promise<Estad
   if (total != null && (isNaN(total) || total < 0)) return { error: 'Revisá el total.' }
   if (!['pendiente', 'sena_pendiente', 'confirmada'].includes(estado)) return { error: 'Elegí el estado inicial.' }
   if (!['manual', 'whatsapp', 'telefono', 'otro'].includes(origen)) return { error: 'Elegí por dónde llegó la reserva.' }
-  if (total == null) total = await totalSugerido(sb, room, entrada, salida, adultos, ninos)
+  if (total == null) total = await totalSugerido(sb, room, entrada, salida, adultos, ninos, plan || null)
+  const { data: tarifa } = plan ? await sb.from('rate_plans').select('id, name').eq('id', plan).eq('establishment_id', est.id).maybeSingle() : { data: null }
 
   const { data: huesped, error: e1 } = await sb.from('guests').insert({
     establishment_id: est.id, full_name: nombre, email: campo(fd, 'guest_email', 160).toLowerCase() || null,
@@ -217,6 +227,7 @@ export async function crearReservaManual(_: Estado, fd: FormData): Promise<Estad
   const { data, error } = await sb.from('reservations').insert({
     establishment_id: est.id, room_id: room, guest_id: huesped.id, check_in: entrada, check_out: salida,
     adults: adultos, children: ninos, status: estado, source: origen, total_ars: total, notes: campo(fd, 'notes', 2000) || null,
+    rate_plan_id: tarifa?.id ?? null, rate_plan_name: tarifa?.name ?? null,
   }).select('code').single()
   if (error) {
     await sb.from('guests').delete().eq('id', huesped.id)
@@ -370,4 +381,138 @@ export async function responderOpinion(_: Estado, fd: FormData): Promise<Estado>
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business/opiniones')
   return { ok: 'Respuesta publicada.' }
+}
+
+// ---------- Canales (Booking, Airbnb… por iCal) ----------
+
+export async function agregarCanal(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const room = campo(fd, 'room_id', 40), nombre = campo(fd, 'canal', 40), url = campo(fd, 'ical_url', 1000)
+  if (!UUID.test(room)) return { error: 'Elegí la habitación.' }
+  if (!CANALES.includes(nombre)) return { error: 'Elegí el canal.' }
+  if (!urlSegura(url)) return { error: 'Pegá el enlace de exportación de calendario (iCal) que te da el canal. Empieza con https://' }
+  const { data: hab } = await sb.from('rooms').select('id').eq('id', room).eq('establishment_id', est.id).maybeSingle()
+  if (!hab) return { error: 'Esa habitación no es de este alojamiento.' }
+  const { data, error } = await sb.from('channels').insert({ room_id: room, name: nombre, ical_url: url }).select('id, name, ical_url').single()
+  if (error) return { error: error.code === '23505' ? 'Ese calendario ya está conectado a esta habitación.' : mensajeError(error) }
+  const r = await sincronizarCanal(sb, data)
+  revalidatePath('/business/canales')
+  return 'error' in r ? { error: `Conectamos ${nombre}, pero la primera lectura falló: ${r.error}` } : { ok: `${nombre} conectado: trajimos ${r.eventos} ${r.eventos === 1 ? 'fecha ocupada' : 'fechas ocupadas'}.` }
+}
+
+export async function sincronizarAhora(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const id = campo(fd, 'id', 40)
+  let q = sb.from('channels').select('id, name, ical_url, rooms!inner(establishment_id)').eq('rooms.establishment_id', est.id)
+  if (UUID.test(id)) q = q.eq('id', id)
+  const { data } = await q
+  if (!data?.length) return { error: 'No hay canales conectados.' }
+  let ok = 0, eventos = 0
+  const errores: string[] = []
+  for (const c of data) {
+    const r = await sincronizarCanal(sb, c)
+    if ('error' in r) errores.push(`${c.name}: ${r.error}`)
+    else { ok++; eventos += r.eventos ?? 0 }
+  }
+  revalidatePath('/business', 'layout')
+  return errores.length ? { error: `Sincronizamos ${ok} de ${data.length}. ${errores.join(' ')}` } : { ok: `Listo: ${ok} ${ok === 1 ? 'calendario actualizado' : 'calendarios actualizados'}, ${eventos} fechas ocupadas en otros canales.` }
+}
+
+export async function quitarCanal(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb } = await ctx()
+  const id = campo(fd, 'id', 40)
+  if (!UUID.test(id)) return { error: 'Canal inválido.' }
+  const { error } = await sb.from('channels').delete().eq('id', id)
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business', 'layout')
+  return { ok: 'Canal desconectado. Sus fechas ya no bloquean tus habitaciones.' }
+}
+
+// ---------- Tarifas, promociones, temporadas y descuento ANDÁ ----------
+
+export async function guardarPlanTarifa(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const id = campo(fd, 'id', 40), nombre = campo(fd, 'name', 60)
+  const ajuste = num(fd, 'adjust_pct') ?? 0, minimo = Number(fd.get('min_nights') || 1)
+  const reembolsable = fd.get('refundable') !== 'no', dias = num(fd, 'free_cancel_days')
+  const tipos = fd.getAll('type_ids').map(String).filter((t) => UUID.test(t))
+  if (nombre.length < 2) return { error: 'Poné un nombre a la tarifa (ej.: No reembolsable).' }
+  if (isNaN(ajuste) || ajuste < -90 || ajuste > 300) return { error: 'El ajuste va de -90 % a +300 %.' }
+  if (!Number.isInteger(minimo) || minimo < 1 || minimo > 60) return { error: 'La estadía mínima va de 1 a 60 noches.' }
+  if (dias != null && (!Number.isInteger(dias) || dias < 0 || dias > 365)) return { error: 'Los días de cancelación gratis van de 0 a 365.' }
+  const datos = { name: nombre, adjust_pct: ajuste, min_nights: minimo, refundable: reembolsable, free_cancel_days: reembolsable ? dias : null,
+    breakfast: fd.get('breakfast') === 'si', type_ids: tipos, active: fd.get('active') !== 'no' }
+  const { error } = id
+    ? (UUID.test(id) ? await sb.from('rate_plans').update(datos).eq('id', id).eq('establishment_id', est.id) : { error: { message: 'id' } })
+    : await sb.from('rate_plans').insert({ ...datos, establishment_id: est.id })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/tarifas')
+  return { ok: id ? 'Tarifa actualizada.' : 'Tarifa creada. Ya la ven los viajeros al reservar.' }
+}
+
+export async function guardarPromo(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const id = campo(fd, 'id', 40), tipo = campo(fd, 'kind', 20), nombre = campo(fd, 'name', 60)
+  const pct = num(fd, 'pct'), param = num(fd, 'param'), desde = campo(fd, 'starts_on', 10), hasta = campo(fd, 'ends_on', 10)
+  if (!['estadia_larga', 'anticipada', 'ultimo_minuto', 'oferta'].includes(tipo)) return { error: 'Elegí el tipo de promoción.' }
+  if (nombre.length < 2) return { error: 'Poné un nombre a la promoción.' }
+  if (pct == null || isNaN(pct) || pct < 1 || pct > 90) return { error: 'El descuento va de 1 % a 90 %.' }
+  if (tipo !== 'oferta' && (param == null || !Number.isInteger(param) || param < 0 || param > 365)) return { error: tipo === 'estadia_larga' ? 'Indicá desde cuántas noches.' : 'Indicá cuántos días.' }
+  if ((desde && !esFecha(desde)) || (hasta && !esFecha(hasta)) || (desde && hasta && hasta < desde)) return { error: 'Revisá las fechas de la promoción.' }
+  const datos = { kind: tipo, name: nombre, pct, param: tipo === 'oferta' ? null : param, starts_on: desde || null, ends_on: hasta || null, active: fd.get('active') !== 'no' }
+  const { error } = id
+    ? (UUID.test(id) ? await sb.from('promotions').update(datos).eq('id', id).eq('establishment_id', est.id) : { error: { message: 'id' } })
+    : await sb.from('promotions').insert({ ...datos, establishment_id: est.id })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/tarifas')
+  return { ok: id ? 'Promoción actualizada.' : 'Promoción creada. Se aplica sola cuando corresponde.' }
+}
+
+export async function borrarTarifaOPromo(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const id = campo(fd, 'id', 40), tabla = campo(fd, 'tabla', 20)
+  if (!UUID.test(id) || !['rate_plans', 'promotions'].includes(tabla)) return { error: 'Dato inválido.' }
+  const { error } = await sb.from(tabla).delete().eq('id', id).eq('establishment_id', est.id)
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/tarifas')
+  return { ok: 'Borrado.' }
+}
+
+/** Temporadas: precio por noche distinto entre dos fechas, para todas las unidades de un tipo. */
+export async function guardarTemporada(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const tipo = campo(fd, 'type_id', 40), nombre = campo(fd, 'name', 60), desde = campo(fd, 'starts_on', 10), hasta = campo(fd, 'ends_on', 10)
+  const precio = num(fd, 'price_ars')
+  if (!UUID.test(tipo)) return { error: 'Elegí el tipo de habitación.' }
+  if (nombre.length < 2) return { error: 'Poné un nombre (ej.: Vacaciones de invierno).' }
+  if (!esFecha(desde) || !esFecha(hasta) || hasta <= desde) return { error: 'La fecha "hasta" tiene que ser posterior a "desde".' }
+  if (precio == null || isNaN(precio) || precio < 0) return { error: 'Indicá el precio por noche de la temporada.' }
+  const { data: unidades } = await sb.from('rooms').select('id').eq('establishment_id', est.id).eq('type_id', tipo)
+  if (!unidades?.length) return { error: 'Ese tipo de habitación no existe.' }
+  const { error } = await sb.from('room_rates').insert(unidades.map((u) => ({ room_id: u.id, name: nombre, starts_on: desde, ends_on: hasta, price_ars: precio })))
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/tarifas')
+  return { ok: `Temporada cargada para ${unidades.length} ${unidades.length === 1 ? 'unidad' : 'unidades'}.` }
+}
+
+export async function borrarTemporada(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const tipo = campo(fd, 'type_id', 40), desde = campo(fd, 'starts_on', 10), hasta = campo(fd, 'ends_on', 10)
+  if (!UUID.test(tipo) || !esFecha(desde) || !esFecha(hasta)) return { error: 'Dato inválido.' }
+  const { data: unidades } = await sb.from('rooms').select('id').eq('establishment_id', est.id).eq('type_id', tipo)
+  const { error } = await sb.from('room_rates').delete().in('room_id', (unidades ?? []).map((u) => u.id)).eq('starts_on', desde).eq('ends_on', hasta)
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/tarifas')
+  return { ok: 'Temporada borrada.' }
+}
+
+export async function guardarDescuentoAnda(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const pct = num(fd, 'member_discount_pct') ?? 0, cupo = num(fd, 'member_discount_quota')
+  if (isNaN(pct) || pct < 0 || pct > 50) return { error: 'El descuento ANDÁ va de 0 % a 50 %.' }
+  if (cupo != null && (!Number.isInteger(cupo) || cupo < 1 || cupo > 1000)) return { error: 'El cupo va de 1 a 1000 reservas por mes (o vacío para sin límite).' }
+  const { error } = await sb.from('establishments').update({ member_discount_pct: pct, member_discount_quota: cupo }).eq('id', est.id)
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business', 'layout')
+  return { ok: pct > 0 ? `Listo: ofrecés ${pct}% a viajeros con cuenta ANDÁ${cupo ? `, ${cupo} reservas por mes` : ''}. Ya aparecés antes en el buscador.` : 'Descuento ANDÁ desactivado.' }
 }

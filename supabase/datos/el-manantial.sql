@@ -1,4 +1,4 @@
--- ANDÁ · Datos de Cabañas El Manantial de Iguazú · v1.1 (correr después de 004)
+-- ANDÁ · Datos de Cabañas El Manantial de Iguazú · v1.2 (correr después de 006)
 -- Fuente: datos que dio el complejo para su web (actualizados al 19/11/2026).
 
 -- 1) Ficha completa y publicada
@@ -31,8 +31,8 @@ update public.subscriptions set plan_code = 'reserva', status = 'prueba', curren
 where org_id = (select org_id from public.establishments where name ilike 'Cabañas El Manantial%' and deleted_at is null limit 1);
 
 -- 3) Tipos de cabaña: precio por noche hasta N personas + adicional por persona (tarifas a partir del 16/12)
-insert into public.rooms (establishment_id, name, capacity, beds, description, base_price_ars, price_mode, included_guests, extra_person_ars)
-select e.id, r.nombre, r.cap, r.camas, r.texto, r.precio, 'base_extra', r.incl, r.extra
+insert into public.rooms (establishment_id, name, type_name, capacity, beds, description, base_price_ars, price_mode, included_guests, extra_person_ars)
+select e.id, r.nombre, r.nombre, r.cap, r.camas, r.texto, r.precio, 'base_extra', r.incl, r.extra
 from public.establishments e,
 (values
   ('Cabaña monoambiente', 3, null, 'Para 2 o 3 personas. Cocina a gas, horno eléctrico y aire acondicionado.', 70000, 2, 5000),

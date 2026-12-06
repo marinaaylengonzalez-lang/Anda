@@ -28,18 +28,24 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
 
   const { data: habitaciones } = await sb.from('rooms').select('id, name').eq('establishment_id', est.id).eq('active', true).order('name')
   const ids = (habitaciones ?? []).map((h) => h.id)
-  const [{ data: reservas }, { data: bloqueos }] = ids.length ? await Promise.all([
+  const [{ data: reservas }, { data: bloqueos }, { data: externos }] = ids.length ? await Promise.all([
     sb.from('reservations').select('room_id, check_in, check_out, status, code, guests(full_name)').eq('establishment_id', est.id).lt('check_in', fin).gt('check_out', inicio).neq('status', 'cancelada'),
     sb.from('availability_blocks').select('id, room_id, starts_on, ends_on, reason').in('room_id', ids).lt('starts_on', fin).gt('ends_on', inicio).order('starts_on'),
-  ]) : [{ data: [] }, { data: [] }]
+    sb.from('channel_events').select('room_id, starts_on, ends_on, summary, channels(name)').in('room_id', ids).lt('starts_on', fin).gt('ends_on', inicio),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }]
+  const canal = (e: { channels: unknown }) => (e.channels as { name: string } | null)?.name ?? 'Otro canal'
 
   const celda = (room: string, dia: string) => {
     const r = (reservas ?? []).find((x) => x.room_id === room && x.check_in <= dia && dia < x.check_out)
+    const ext = (externos ?? []).find((x) => x.room_id === room && x.starts_on <= dia && dia < x.ends_on)
     if (r) {
       const g = r.guests as unknown as { full_name: string } | null
-      const titulo = `${g?.full_name ?? 'Reserva'} · ${r.code}`
-      return <td key={dia} className={r.status === 'pendiente' ? 'pedido' : 'ocupado'} title={titulo}><span className="sr">{titulo}</span>{r.check_in === dia ? '●' : ''}</td>
+      // Una reserva tomada en ANDÁ que se pisa con otro canal es una doble venta: se marca para resolverla
+      const choque = ext && r.status !== 'pendiente'
+      const titulo = `${g?.full_name ?? 'Reserva'} · ${r.code}${choque ? ` · SE SUPERPONE CON ${canal(ext).toUpperCase()}` : ''}`
+      return <td key={dia} className={choque ? 'choque' : r.status === 'pendiente' ? 'pedido' : 'ocupado'} title={titulo}><span className="sr">{titulo}</span>{choque ? '!' : r.check_in === dia ? '●' : ''}</td>
     }
+    if (ext) return <td key={dia} className="externo" title={`${canal(ext)}: ${ext.summary ?? 'ocupado'}`}><span className="sr">{canal(ext)}</span>{ext.starts_on === dia ? canal(ext).slice(0, 1) : ''}</td>
     const b = (bloqueos ?? []).find((x) => x.room_id === room && x.starts_on <= dia && dia < x.ends_on)
     if (b) return <td key={dia} className="bloqueo" title={b.reason ?? 'Bloqueado'}><span className="sr">Bloqueado</span></td>
     return <td key={dia}></td>
@@ -47,7 +53,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <header><div><h1>Calendario de {MESES[m - 1]} {y}</h1><p style={{ margin: '.4em 0 0' }} className="chica">Turquesa: reserva tomada (● día de llegada) · Ámbar claro: solicitud por confirmar · Gris: bloqueado.</p></div>
+      <header><div><h1>Calendario de {MESES[m - 1]} {y}</h1><p style={{ margin: '.4em 0 0' }} className="chica">Turquesa: reserva tomada (● día de llegada) · Ámbar claro: solicitud por confirmar · Violeta: reservado en otro canal (B = Booking, A = Airbnb…) · Rojo (!): se superpone con otro canal · Gris: bloqueado.</p></div>
         <nav style={{ display: 'flex', gap: 8 }} aria-label="Cambiar de mes"><Link className="btn linea chico" href={`?mes=${anterior}`}>Mes anterior</Link><Link className="btn linea chico" href={`?mes=${siguiente}`}>Mes siguiente</Link></nav></header>
       {ids.length === 0 ? <p className="aviso info">Cargá tus habitaciones para ver el calendario. <Link href="/business/habitaciones">Ir a habitaciones</Link></p> : (
         <div className="calendario" tabIndex={0} aria-label="Ocupación por habitación y día">

@@ -21,6 +21,23 @@ type Ficha = {
   reserva_online: boolean; rooms: Habitacion[]
   informativo: boolean; source_url: string | null; ninos_gratis_hasta: number | null; photos: string[]; puntaje: number | null; opiniones: number
   reviews: { author: string; rating: number; comment: string | null; response: string | null; date: string }[]
+  descuento_socio: number; planes: Plan[]; promos: Promo[]
+}
+type Plan = { id: string; name: string; ajuste: number; desayuno: boolean; reembolsable: boolean; cancelacion_dias: number | null; min_noches: number }
+type Promo = { name: string; tipo: 'estadia_larga' | 'anticipada' | 'ultimo_minuto' | 'oferta'; pct: number; param: number | null; desde: string | null; hasta: string | null }
+
+function textoPlan(p: Plan) {
+  const aj = Number(p.ajuste)
+  const partes = [p.name, aj < 0 ? `${aj}%` : aj > 0 ? `+${aj}%` : null, p.desayuno ? 'con desayuno' : null,
+    !p.reembolsable ? 'no reembolsable' : p.cancelacion_dias != null ? `cancelación gratis hasta ${p.cancelacion_dias} días antes` : null,
+    p.min_noches > 1 ? `mínimo ${p.min_noches} noches` : null]
+  return partes.filter(Boolean).join(' · ')
+}
+function textoPromo(p: Promo) {
+  const pct = `${Number(p.pct)}% menos`
+  const cuando = p.tipo === 'estadia_larga' ? `quedándote ${p.param} noches o más` : p.tipo === 'anticipada' ? `reservando con ${p.param} días o más de anticipación`
+    : p.tipo === 'ultimo_minuto' ? `entrando dentro de los próximos ${p.param} días` : 'en las fechas de la oferta'
+  return `${pct} ${cuando}${p.hasta ? ` (hasta el ${fecha(p.hasta)})` : ''}. Se aplica solo.`
 }
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }
 
@@ -151,35 +168,39 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
               </div>
 
               {f.reserva_online && f.rooms.length > 0 && (
-                <div className="tarjeta">
+                <div className="tarjeta" id="reservar">
                   <h2 className="subtitulo" style={{ marginBottom: 12 }}>Pedí tu reserva</h2>
-                  {auth.user ? (
-                    <Formulario accion={solicitarReserva} boton="Enviar solicitud de reserva">
-                      <input type="hidden" name="slug" value={f.slug} />
-                      <label>Habitación<select name="habitacion" required defaultValue="">
-                        <option value="" disabled>Elegí una</option>
-                        {f.rooms.map((h) => <option key={h.id} value={h.id}>{h.name} · hasta {h.capacity}{h.price != null ? ` · ${textoPrecio(h, ars)}` : ''}</option>)}
-                      </select></label>
-                      <div className="fila">
-                        <label>Entrada<input type="date" name="entrada" required min={hoy} defaultValue={entrada} /></label>
-                        <label>Salida<input type="date" name="salida" required min={sumarDias(hoy, 1)} defaultValue={salida} /></label>
-                      </div>
-                      <div className="fila">
-                        <label>Adultos<input type="number" name="adultos" required min={1} max={30} defaultValue={huespedes} /></label>
-                        <label>{f.ninos_gratis_hasta ? `Niños menores de ${f.ninos_gratis_hasta} (no pagan)` : 'Niños'}<input type="number" name="ninos" min={0} max={30} defaultValue={0} /></label>
-                      </div>
-                      <label>Nombre y apellido<input name="nombre" required minLength={2} maxLength={120} autoComplete="name" /></label>
-                      <label>Teléfono<input name="telefono" type="tel" maxLength={25} autoComplete="tel" pattern="[0-9+ ()\-]{6,25}" /></label>
-                      <label>Comentarios para el alojamiento<textarea name="notas" maxLength={1000} /></label>
-                      <label className="check"><input type="checkbox" name="acepto" value="si" required /> Acepto las políticas del alojamiento. La reserva queda firme cuando el alojamiento la confirma.</label>
-                    </Formulario>
-                  ) : (
-                    <div style={{ display: 'grid', gap: 10 }}>
-                      <p style={{ margin: 0 }}>Ingresá a tu cuenta para pedir la reserva. Es gratis y te avisa cuando el alojamiento la confirma.</p>
-                      <Link className="btn oscuro" href={`/login?volver=${encodeURIComponent(`/alojamiento/${f.slug}`)}`}>Ingresar para reservar</Link>
-                      <Link className="chica" href="/registro">No tengo cuenta: crear una</Link>
+                  {f.descuento_socio > 0 && (auth.user
+                    ? <p className="aviso ok" style={{ marginTop: 0 }}>Tenés <b>{Number(f.descuento_socio)}% de descuento ANDÁ</b> por reservar con tu cuenta. Se aplica solo.</p>
+                    : <p className="aviso info" style={{ marginTop: 0 }}><b>{Number(f.descuento_socio)}% menos con tu cuenta ANDÁ.</b> <Link href={`/login?volver=${encodeURIComponent(`/alojamiento/${f.slug}#reservar`)}`}>Ingresá</Link> o <Link href={`/registro?volver=${encodeURIComponent(`/alojamiento/${f.slug}#reservar`)}`}>creá tu cuenta gratis</Link> antes de enviar. También podés reservar sin cuenta.</p>)}
+                  <Formulario accion={solicitarReserva} boton="Enviar solicitud de reserva">
+                    <input type="hidden" name="slug" value={f.slug} />
+                    <label>Habitación<select name="habitacion" required defaultValue="">
+                      <option value="" disabled>Elegí una</option>
+                      {f.rooms.map((h) => <option key={h.id} value={h.id}>{h.name} · hasta {h.capacity}{h.price != null ? ` · ${textoPrecio(h, ars)}` : ''}</option>)}
+                    </select></label>
+                    {f.planes.length > 0 && (
+                      <label>Tarifa<select name="plan" defaultValue="">
+                        <option value="">Estándar · según las políticas del alojamiento</option>
+                        {f.planes.map((p) => <option key={p.id} value={p.id}>{textoPlan(p)}</option>)}
+                      </select><span className="ayuda">Algunas tarifas valen solo para ciertas habitaciones o piden más noches: si no corresponde, te avisamos al enviar.</span></label>
+                    )}
+                    <div className="fila">
+                      <label>Entrada<input type="date" name="entrada" required min={hoy} defaultValue={entrada} /></label>
+                      <label>Salida<input type="date" name="salida" required min={sumarDias(hoy, 1)} defaultValue={salida} /></label>
                     </div>
-                  )}
+                    <div className="fila">
+                      <label>Adultos<input type="number" name="adultos" required min={1} max={30} defaultValue={huespedes} /></label>
+                      <label>{f.ninos_gratis_hasta ? `Niños menores de ${f.ninos_gratis_hasta} (no pagan)` : 'Niños'}<input type="number" name="ninos" min={0} max={30} defaultValue={0} /></label>
+                    </div>
+                    <label>Nombre y apellido<input name="nombre" required minLength={2} maxLength={120} autoComplete="name" /></label>
+                    {!auth.user && <label>Email<input name="email" type="email" required maxLength={160} autoComplete="email" /><span className="ayuda">Para mandarte el código y que sigas tu reserva.</span></label>}
+                    <label>Teléfono o WhatsApp<input name="telefono" type="tel" required={!auth.user} maxLength={25} autoComplete="tel" pattern="[0-9+ ()\-]{8,25}" placeholder="Ej.: 3757 123456" /></label>
+                    <label>Comentarios para el alojamiento<textarea name="notas" maxLength={1000} /></label>
+                    <label className="check"><input type="checkbox" name="acepto" value="si" required /> Acepto las políticas del alojamiento. La reserva queda firme cuando el alojamiento la confirma.</label>
+                  </Formulario>
+                  {f.promos.length > 0 && <ul className="chica" style={{ margin: '12px 0 0', paddingLeft: 18 }}>{f.promos.map((p) => <li key={p.name}><b>{p.name}:</b> {textoPromo(p)}</li>)}</ul>}
+                  {!auth.user && <p className="chica" style={{ margin: '12px 0 0' }}>Con tu cuenta ANDÁ seguís todas tus reservas en un lugar, dejás opiniones y accedés a descuentos exclusivos. <Link href="/registro">Crear cuenta</Link></p>}
                 </div>
               )}
             </aside>

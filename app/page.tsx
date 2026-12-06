@@ -131,6 +131,21 @@ export default async function Inicio() {
           </div>
         </section>
 
+        <section className="banda banda-e" id="beneficios" data-bg="#153A37" data-fg="#F4F6F5" style={escena('#153A37', '#F4F6F5', '#E3A65A')} aria-labelledby="tben">
+          <div className="ancho" style={{ display: 'grid', gap: 24 }}>
+            <div className="cabeza"><div><h2 id="tben" className="titulo">Reservá como quieras. Con cuenta, pagás menos.</h2>
+              <p>Podés pedir tu reserva sin registrarte: alcanza con tu nombre, email y teléfono. Con tu cuenta ANDÁ gratis sumás beneficios.</p></div>
+              <Link className="btn ambar" href="/registro">Crear mi cuenta gratis</Link></div>
+            <ul className="beneficios">
+              <li><b>Descuentos exclusivos</b>Muchos alojamientos le hacen un precio especial a quien reserva con cuenta ANDÁ. Buscá el sello en cada tarjeta.</li>
+              <li><b>Todas tus reservas juntas</b>Seguí el estado de cada pedido y escribile al alojamiento desde un solo lugar.</li>
+              <li><b>Opiniones verificadas</b>Después de tu estadía contás cómo te fue. Solo opina quien se alojó de verdad.</li>
+              <li><b>Sin comisiones</b>Lo que pagás va completo al alojamiento: por eso en ANDÁ suele salir más barato.</li>
+            </ul>
+            <p className="chica" style={{ margin: 0 }}>¿Reservaste sin cuenta? <Link href="/mi-reserva">Seguí tu reserva con el código</Link>. Si después creás tu cuenta con el mismo email, aparece sola.</p>
+          </div>
+        </section>
+
         <section className="banda banda-e" data-bg="#25332F" data-fg="#F4F6F5" style={escena('#25332F', '#F4F6F5', '#E3A65A')} aria-labelledby="t5">
           <div className="ancho" style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ maxWidth: 680 }}><h2 id="t5" className="titulo">¿Tenés un hotel, cabaña o alojamiento?</h2>

@@ -24,6 +24,8 @@ const FILAS: [string, ((p: Plan) => string | boolean) | null][] = [
   ['Gestor de reservas y calendario', f('reservas')],
   ['Solicitudes de reserva online', f('reservas_online')],
   ['Responder opiniones de huéspedes', f('responder_resenas')],
+  ['Tarifas, temporadas y promociones', f('tarifas')],
+  ['Calendario sincronizado con Booking y Airbnb', f('canales')],
   ['Reservas grupales', f('grupos')],
   ['Gestión', null],
   ['Ficha de huéspedes e historial', f('crm')],
@@ -44,7 +46,7 @@ const FILAS: [string, ((p: Plan) => string | boolean) | null][] = [
 const LISTA: Record<string, string[]> = {
   aparece: ['Tu alojamiento en el buscador y el mapa', 'Datos básicos y servicios', 'Gratis, para siempre'],
   conecta: ['Botón de WhatsApp directo', 'Subí tus fotos', 'Teléfono, email, web y redes'],
-  reserva: ['Gestor de reservas y calendario', 'Reservas online y manuales, con señas', 'Respondé las opiniones de tus huéspedes'],
+  reserva: ['Gestor de reservas y calendario', 'Sincronizado con Booking y Airbnb', 'Tarifas, temporadas y promociones'],
   gestiona: ['Huéspedes y portal del huésped', 'Limpieza, equipo, caja y gastos', 'Más fotos, videos y mensajes automáticos'],
   pro: ['Hasta 10 alojamientos con distinta dirección', 'Un solo panel y tarifas en bloque', 'Ubicación destacada, publicidad y ANDÁ AI'],
 }

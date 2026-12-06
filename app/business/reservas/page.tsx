@@ -10,7 +10,7 @@ import { cambiarEstadoReserva, crearReservaManual, editarReserva, registrarPago 
 type Res = {
   id: string; code: string; check_in: string; check_out: string; status: string; source: string; total_ars: number | null
   adults: number; children: number; notes: string | null; created_at: string
-  room_id: string; guests: { full_name: string; phone: string | null; email: string | null } | null; rooms: { name: string } | null
+  room_id: string; rate_plan_name: string | null; promo_name: string | null; member_discount_pct: number | null; guests: { full_name: string; phone: string | null; email: string | null } | null; rooms: { name: string } | null
 }
 type Busqueda = { ver?: string; desde?: string; hasta?: string; personas?: string; room?: string; total?: string }
 
@@ -39,15 +39,16 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
   const libres = desde && hasta ? await disponibles(sb, est.id, desde, hasta, personas) : null
 
   let q = sb.from('reservations')
-    .select('id, code, room_id, check_in, check_out, status, source, total_ars, adults, children, notes, created_at, guests(full_name, phone, email), rooms(name)')
+    .select('id, code, room_id, check_in, check_out, status, source, total_ars, adults, children, notes, created_at, rate_plan_name, promo_name, member_discount_pct, guests(full_name, phone, email), rooms(name)')
     .eq('establishment_id', est.id)
   if (ver === 'proximas') q = q.gte('check_out', hoy).neq('status', 'cancelada').order('check_in')
   if (ver === 'pendientes') q = q.in('status', ['pendiente', 'sena_pendiente']).order('check_in')
   if (ver === 'pasadas') q = q.lt('check_out', hoy).order('check_in', { ascending: false })
   if (ver === 'todas') q = q.order('check_in', { ascending: false })
-  const [{ data }, { data: habitaciones }] = await Promise.all([
+  const [{ data }, { data: habitaciones }, { data: tarifas }] = await Promise.all([
     q.limit(100),
     sb.from('rooms').select('id, name, capacity').eq('establishment_id', est.id).eq('active', true).order('name'),
+    sb.from('rate_plans').select('id, name').eq('establishment_id', est.id).eq('active', true).order('name'),
   ])
   const reservas = (data ?? []) as unknown as Res[]
   const { data: pagos } = reservas.length
@@ -103,6 +104,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
                     {r.status === 'check_in' && <Rapido id={r.id} estado="finalizada" texto="Hacer check-out" clase="oscuro" />}
                     {!['cancelada', 'finalizada', 'pendiente'].includes(r.status) && <Rapido id={r.id} estado="cancelada" texto="Cancelar reserva" confirmar="¿Cancelar esta reserva? Las fechas quedan libres." />}
                   </div>
+                  {(r.rate_plan_name || r.promo_name || r.member_discount_pct) && <p className="chica" style={{ margin: 0 }}>{[r.rate_plan_name && `Tarifa: ${r.rate_plan_name}`, r.promo_name && `Promoción: ${r.promo_name}`, r.member_discount_pct && `Descuento ANDÁ ${Number(r.member_discount_pct)}%`].filter(Boolean).join(' · ')}</p>}
                   <p style={{ margin: 0 }}>Total: <strong>{ars(r.total_ars)}</strong> · Cobrado: <strong>{ars(pagado)}</strong>{saldo != null && <> · Saldo: <strong>{ars(saldo)}</strong></>}</p>
                   {r.guests?.phone && <p style={{ margin: 0 }}>Teléfono: {r.guests.phone} · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}, te escribo de ${est.name} por tu reserva ${r.code}.`)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a> · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}! Te confirmo tu reserva en ${est.name}:\n• Código: ${r.code}\n• ${r.rooms?.name ?? 'Habitación'}\n• Entrada: ${fecha(r.check_in)} · Salida: ${fecha(r.check_out)} (${noches(r.check_in, r.check_out)} noches)\n• Personas: ${r.adults + r.children}${r.total_ars != null ? `\n• Total: ${ars(r.total_ars)} · Pagado: ${ars(pagado)} · Saldo: ${ars(saldo)}` : ''}\n¡Te esperamos!`)} target="_blank" rel="noopener noreferrer">Enviar confirmación</a></p>}
                   {r.guests?.email && <p style={{ margin: 0 }}>Email: {r.guests.email}</p>}
@@ -171,6 +173,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
               <label>Total (ARS)<input name="total_ars" type="number" min={0} step={1} defaultValue={Number(sp.total) >= 0 && sp.total ? Number(sp.total) : ''} /><span className="ayuda">Si lo dejás vacío, se calcula con el precio de la habitación.</span></label>
             </div>
             <div className="fila">
+              {(tarifas ?? []).length > 0 && <label>Tarifa<select name="plan" defaultValue=""><option value="">Estándar</option>{(tarifas ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
               <label>Llegó por<select name="source" defaultValue="whatsapp"><option value="whatsapp">WhatsApp</option><option value="telefono">Teléfono</option><option value="manual">En persona</option><option value="otro">Otro</option></select></label>
               <label>Estado inicial<select name="status" defaultValue="confirmada"><option value="confirmada">Confirmada</option><option value="sena_pendiente">Seña pendiente</option><option value="pendiente">Pendiente</option></select></label>
             </div>

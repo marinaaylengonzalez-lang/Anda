@@ -9,7 +9,7 @@ export default function Registro() {
   return (
     <>
       <h1 className="titulo" style={{ fontSize: 36 }}>Creá tu cuenta de viajero</h1>
-      <p style={{ margin: 0 }}>Para pedir reservas y seguirlas desde un solo lugar. Es gratis.</p>
+      <p style={{ margin: 0 }}>Es gratis. Con tu cuenta accedés a <b>descuentos exclusivos ANDÁ</b> en los alojamientos que los ofrecen, seguís todas tus reservas en un lugar y dejás opiniones verificadas. Si ya reservaste sin cuenta con este email, la reserva aparece sola.</p>
       <Formulario accion={registrarViajero} boton="Crear mi cuenta" terminado={<>
         <p style={{ margin: 0 }}>Abrí el email de ANDÁ (si no llega en unos minutos, mirá en Spam o Promociones) y tocá el enlace para confirmar tu cuenta.</p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><Link className="btn oscuro" href="/login">Ya confirmé, ingresar</Link><Link className="btn linea" href="/alojamientos">Buscar alojamiento</Link></div>

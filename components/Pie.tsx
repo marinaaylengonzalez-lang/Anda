@@ -12,6 +12,8 @@ export default function Pie() {
           <li><Link href="/alojamientos">Buscar alojamiento</Link></li>
           <li><Link href="/#por-que">Por qué es más barato</Link></li>
           <li><Link href="/mi-cuenta">Mis reservas</Link></li>
+          <li><Link href="/mi-reserva">Seguí tu reserva sin cuenta</Link></li>
+          <li><Link href="/#beneficios">Beneficios de tu cuenta</Link></li>
         </ul></div>
         <div><h3>Alojamientos</h3><ul>
           <li><Link href="/publicar-alojamiento">Sumá tu alojamiento</Link></li>

@@ -27,8 +27,13 @@ function Campos({ t }: { t?: Tipo }) {
         <label>Capacidad máxima (personas)<input name="capacity" type="number" required min={1} max={30} defaultValue={t?.capacity ?? 2} /></label>
         <label>Tamaño (m²)<input name="size_m2" type="number" min={5} max={2000} defaultValue={t?.size_m2 ?? ''} /></label>
       </div>
-      <label>Unidades de este tipo<textarea name="unidades" required rows={3} maxLength={2000} defaultValue={t ? t.unidades.map((u) => u.name).join('\n') : ''} placeholder={'Una por línea. Ej.:\nCabaña 1\nCabaña 2'} style={{ minHeight: 90 }} />
-        <span className="ayuda">Cada línea es una habitación o cabaña que se reserva por separado. Para sumar otra igual, agregá una línea. Las que tienen reservas no se pueden quitar: pausá el tipo o movés las reservas primero.</span></label>
+      <label style={{ maxWidth: 320 }}>Cantidad de habitaciones de este tipo<input name="cantidad" type="number" required min={1} max={60} defaultValue={t?.unidades.length ?? 1} />
+        <span className="ayuda">Cada una se reserva por separado y tiene su fila en el calendario.</span></label>
+      <details>
+        <summary className="chica" style={{ fontWeight: 600 }}>Ponerle nombre o número a cada una (opcional)</summary>
+        <label>Nombres, uno por línea<textarea name="unidades" rows={3} maxLength={2000} defaultValue={t ? t.unidades.map((u) => u.name).join('\n') : ''} placeholder={'Ej.:\nCabaña 8\nCabaña 9'} style={{ minHeight: 90 }} />
+          <span className="ayuda">Si dejás menos nombres que la cantidad, completamos con el nombre del tipo y un número. Si bajás la cantidad, se quitan las últimas de la lista; las que tienen reservas no se pueden quitar.</span></label>
+      </details>
       <label>Camas<input name="beds" maxLength={120} defaultValue={t?.beds ?? ''} placeholder="Ej.: 1 matrimonial y 2 individuales" /></label>
       <label>Descripción<textarea name="description" maxLength={1500} defaultValue={t?.description ?? ''} style={{ minHeight: 80 }} /></label>
 

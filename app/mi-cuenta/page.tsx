@@ -16,6 +16,8 @@ type Fila = { id: string; code: string; check_in: string; check_out: string; sta
 export default async function MiCuenta() {
   const { sb, user } = await usuarioActual()
   if (!user) redirect('/login?volver=/mi-cuenta')
+  // Suma a la cuenta las reservas que hizo sin cuenta con el mismo email (solo si el email está confirmado)
+  await sb.rpc('vincular_mis_reservas')
   const [{ data: perfil }, { data }] = await Promise.all([
     sb.from('profiles').select('full_name, phone, account_type, marketing_consent').eq('id', user.id).maybeSingle(),
     sb.from('reservations').select('id, code, check_in, check_out, status, total_ars, adults, children, establishments(name, slug)').eq('traveler_id', user.id).order('check_in', { ascending: false }).limit(50),

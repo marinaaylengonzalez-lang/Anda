@@ -1,4 +1,4 @@
-# ANDÁ · v0.4.0
+# ANDÁ · v0.5.1
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
@@ -48,6 +48,14 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 4. En otra query, pegá `supabase/migrations/003_permisos.sql` y tocá **Run** (permisos de la API; sin esto la web no lee nada).
 5. En otra query, pegá `supabase/migrations/004_precios_y_prueba.sql` y tocá **Run** (precios por habitación, por persona o con adicional; planes de prueba).
 6. En otra query, pegá `supabase/migrations/005_tipos_de_habitacion.sql` y tocá **Run** (tipos de habitación con varias unidades, tamaño, servicios y estadía mínima).
+7. En otra query, pegá `supabase/migrations/006_tarifas_y_canales.sql` y tocá **Run** (tarifas, promociones, descuento ANDÁ, reserva sin cuenta y canales iCal).
+
+### Sincronización automática de canales (Booking, Airbnb…)
+- Vercel llama una vez por día a `/api/canales/sync` (está en `vercel.json`).
+- En Vercel → Settings → Environment Variables creá `CRON_SECRET` (tipo **Secret**, sin `NEXT_PUBLIC_`) con una clave larga.
+- En Supabase guardá la misma clave: `insert into app_settings (key, value) values ('cron_clave', 'LA-MISMA-CLAVE') on conflict (key) do update set value = excluded.value;`
+- Los alojamientos también pueden tocar "Sincronizar ahora" en su panel.
+- Booking y Airbnb no dan API a plataformas nuevas: la conexión es por calendario iCal (fechas ocupadas, sin precios ni datos del huésped).
 
 ### 2. Configuración de cuentas en Supabase
 En **Authentication → URL Configuration**:

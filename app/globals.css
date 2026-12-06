@@ -171,6 +171,8 @@ details.caja > div { padding: 0 20px 20px }
 .calendario td.ocupado { background: #43B99B; color: var(--petroleo); font-weight: 700 }
 .calendario td.pedido { background: #FBEBD3 }
 .calendario td.bloqueo { background: #D6DDDA }
+.calendario td.externo { background: #CFC2E8; color: #3B2A63; font-weight: 700; font-size: 11px }
+.calendario td.choque { background: #D9534F; color: #fff; font-weight: 800 }
 .calendario th.hoy { background: var(--ambar) }
 @media (max-width: 900px) {
   .panel { grid-template-columns: minmax(0, 1fr) }
@@ -194,3 +196,9 @@ details.caja > div { padding: 0 20px 20px }
 .opinion { display: grid; gap: 6px; padding: 16px 0; border-top: 1px solid rgba(0,0,0,.08) }
 .opinion .respuesta { margin: 4px 0 0 14px; padding-left: 12px; border-left: 3px solid var(--turquesa) }
 .sello { display: inline-block; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--gris); color: var(--petroleo) }
+
+/* v0.5.0 — descuento ANDÁ y beneficios */
+.sello.socio { background: var(--ambar); color: var(--petroleo); font-weight: 700 }
+.beneficios { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px }
+.beneficios li { padding: 18px; border-radius: 18px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18) }
+.beneficios b { display: block; font-size: 18px; margin-bottom: 4px }

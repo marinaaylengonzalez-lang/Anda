@@ -25,6 +25,8 @@ const HERRAMIENTAS = [
   { n: 'Ficha de huéspedes', f: 'crm', p: 'Cada huésped queda guardado con sus estadías, preferencias y notas.', e: 'Podés avisarle tus promos si te dio permiso.' },
   { n: 'Portal digital del huésped', f: 'portal_huesped', p: 'Un enlace con su reserva, la clave del Wi-Fi, horarios, reglamento y un botón para pedir servicios.', e: 'Menos preguntas repetidas por WhatsApp.' },
   { n: 'Limpieza, equipo y caja', f: 'finanzas', p: 'Tareas de limpieza al hacer check-out, permisos por empleado, ingresos, gastos y cierre de caja.', e: 'Es una herramienta de control, no un sistema contable.' },
+  { n: 'Conexión con Booking, Airbnb y otros', f: 'canales', p: 'Un solo calendario para todos tus canales: lo que se reserva en Booking o Airbnb se bloquea en ANDÁ y lo que se reserva en ANDÁ se bloquea allá.', e: 'Te olvidás de las dobles ventas y de actualizar cada calendario a mano.' },
+  { n: 'Tarifas, temporadas y promociones', f: 'tarifas', p: 'Tarifas no reembolsables o con desayuno, precios de temporada, estadía mínima, descuentos por estadía larga, reserva anticipada y último minuto, y el descuento ANDÁ que te hace aparecer antes.', e: 'Las mismas herramientas de precios que usás en Booking, sin pagar comisión.' },
   { n: 'Varios alojamientos', f: 'multi', p: 'Hasta 10 alojamientos con distinta dirección en un solo panel, con calendario combinado y una sola bandeja de mensajes.', e: 'Te sale menos que pagar un plan por cada uno.' },
   { n: 'Herramientas para cadenas', f: 'tarifas_en_bloque', p: 'Cambiás tarifas y bloqueos de todos a la vez y comparás ocupación e ingresos entre alojamientos.', e: 'Incluye una página de tu marca en ANDÁ.' },
 ]
@@ -98,6 +100,31 @@ export default async function PublicarAlojamiento() {
               <details key={h.n} className="caja"><summary><span>{h.n}</span><span className="sello dir">Desde {planQueIncluye(planes, h.f)?.name ?? '—'}</span></summary>
                 <div><p style={{ margin: '0 0 6px' }}>{h.p}</p><p className="chica" style={{ margin: 0 }}>{h.e}</p></div></details>
             ))}</div>
+          </div>
+        </section>
+
+        <section className="banda banda-e" id="descuento-anda" data-bg="#F4F6F5" data-fg="#25332F" style={escena('#F4F6F5', '#25332F', '#E3A65A')} aria-labelledby="tda">
+          <div className="ancho dos" style={{ alignItems: 'center' }}>
+            <div>
+              <h2 id="tda" className="titulo">Ofrecé un descuento ANDÁ y aparecé primero</h2>
+              <p>Elegís un porcentaje exclusivo para viajeros con cuenta ANDÁ y cuántas reservas por mes lo usan. A cambio, tu alojamiento:</p>
+              <ul>
+                <li>sale antes en el buscador, apenas después de los destacados;</li>
+                <li>lleva el sello <b>“% menos con cuenta ANDÁ”</b> en su tarjeta y en su ficha;</li>
+                <li>entra en las campañas y publicaciones de ANDÁ para viajeros.</li>
+              </ul>
+              <p>Vos controlás el costo: con un cupo de 10 reservas por mes, el descuento se pausa solo cuando se completa. Y como no pagás comisión, aun con descuento te queda más que en una plataforma que cobra entre el 15 y el 20 %.</p>
+            </div>
+            <div className="tarjeta" style={{ display: 'grid', gap: 10 }}>
+              <h3 className="subtitulo" style={{ fontSize: 20 }}>Además, como en Booking</h3>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                <li>Tarifas no reembolsables, con desayuno o flexibles</li>
+                <li>Precios de temporada y estadía mínima</li>
+                <li>Promociones por estadía larga, reserva anticipada y último minuto</li>
+                <li>Calendario sincronizado con Booking, Airbnb, Expedia y otros</li>
+              </ul>
+              <p className="chica" style={{ margin: 0 }}>Desde el plan Reservá.</p>
+            </div>
           </div>
         </section>
 
