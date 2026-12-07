@@ -102,8 +102,8 @@ export default async function Inicio() {
       <header>
         <div><p className="chica" style={{ margin: 0, textTransform: 'capitalize' }}>{new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(hoy + 'T00:00:00Z'))}</p><h1>{est.name}</h1></div>
         {tiene('reservas') && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <Link className="btn linea chico" href="/business/calendario">Bloquear fechas</Link>
-          <Link className="btn chico" href="/business/reservas#nueva">Cargar reserva</Link>
+          <Link className="btn linea chico" href="/business/calendario#bloquear">Bloquear fechas</Link>
+          <Link className="btn chico" href="/business/reservas/nueva">+ Cargar reserva</Link>
         </div>}
       </header>
 

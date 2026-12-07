@@ -3,16 +3,15 @@ import Formulario from '@/components/Formulario'
 import Bloqueado from '@/components/Bloqueado'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
-import { ars, desglose, ESTADOS, enlaceWhatsApp, esFecha, fecha, hoyAR, noches, sumarDias } from '@/lib/formato'
-import { disponibles } from '@/lib/reservas'
-import { cambiarEstadoReserva, crearReservaManual, editarReserva, registrarPago } from '../acciones'
+import { ars, desglose, ESTADOS, enlaceWhatsApp, fecha, hoyAR, noches } from '@/lib/formato'
+import { cambiarEstadoReserva, editarReserva, registrarPago } from '../acciones'
 
 type Res = {
   id: string; code: string; check_in: string; check_out: string; status: string; source: string; total_ars: number | null
   adults: number; children: number; notes: string | null; created_at: string
   room_id: string; rate_plan_name: string | null; promo_name: string | null; member_discount_pct: number | null; cleaning_ars: number | null; vat_ars: number | null; vat_mode: string | null; guests: { full_name: string; phone: string | null; email: string | null } | null; rooms: { name: string } | null
 }
-type Busqueda = { ver?: string; desde?: string; hasta?: string; personas?: string; room?: string; total?: string }
+type Busqueda = { ver?: string; abrir?: string }
 
 /** Botón de una sola acción que cambia el estado; la base valida superposiciones. */
 const Rapido = ({ id, estado, texto, clase = 'linea', confirmar }: { id: string; estado: string; texto: string; clase?: string; confirmar?: string }) => (
@@ -33,10 +32,6 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
   const sp = await searchParams
   const ver = (sp.ver && sp.ver in VISTAS ? sp.ver : 'proximas') as keyof typeof VISTAS
   const hoy = hoyAR()
-  const desde = esFecha(sp.desde) ? sp.desde : null
-  const hasta = esFecha(sp.hasta) && desde && sp.hasta > desde ? sp.hasta : null
-  const personas = Math.min(Math.max(Number(sp.personas) || 1, 1), 30)
-  const libres = desde && hasta ? await disponibles(sb, est.id, desde, hasta, personas) : null
 
   let q = sb.from('reservations')
     .select('id, code, room_id, check_in, check_out, status, source, total_ars, adults, children, notes, created_at, rate_plan_name, promo_name, member_discount_pct, cleaning_ars, vat_ars, vat_mode, guests(full_name, phone, email), rooms(name)')
@@ -45,10 +40,9 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
   if (ver === 'pendientes') q = q.in('status', ['pendiente', 'sena_pendiente']).order('check_in')
   if (ver === 'pasadas') q = q.lt('check_out', hoy).order('check_in', { ascending: false })
   if (ver === 'todas') q = q.order('check_in', { ascending: false })
-  const [{ data }, { data: habitaciones }, { data: tarifas }] = await Promise.all([
+  const [{ data }, { data: habitaciones }] = await Promise.all([
     q.limit(100),
     sb.from('rooms').select('id, name, capacity').eq('establishment_id', est.id).eq('active', true).order('name'),
-    sb.from('rate_plans').select('id, name').eq('establishment_id', est.id).eq('active', true).order('name'),
   ])
   const reservas = (data ?? []) as unknown as Res[]
   // Mensajes listos (plan con 'mensajes'): recordatorio de llegada y pedido de opinión
@@ -72,31 +66,10 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <header><div><h1>Reservas</h1><p style={{ margin: '.4em 0 0' }}>Confirmá solicitudes, registrá señas y seguí cada estadía.</p></div><a className="btn oscuro" href="#nueva">Cargar reserva</a></header>
+      <header><div><h1>Reservas</h1><p style={{ margin: '.4em 0 0' }}>Confirmá solicitudes, registrá señas y seguí cada estadía.</p></div><Link className="btn" href="/business/reservas/nueva">+ Cargar reserva</Link></header>
       <nav aria-label="Filtrar reservas" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {Object.entries(VISTAS).map(([k, t]) => <Link key={k} className={`btn chico ${k === ver ? 'oscuro' : 'linea'}`} href={`/business/reservas?ver=${k}`}>{t}</Link>)}
       </nav>
-
-      <section className="tarjeta" aria-labelledby="t-disp">
-        <h2 id="t-disp" className="subtitulo" style={{ fontSize: 20, marginBottom: 10 }}>¿Qué tengo libre?</h2>
-        <form className="form" method="get">
-          <input type="hidden" name="ver" value={ver} />
-          <div className="fila">
-            <label>Entrada<input name="desde" type="date" required defaultValue={desde ?? hoy} /></label>
-            <label>Salida<input name="hasta" type="date" required defaultValue={hasta ?? sumarDias(desde ?? hoy, 1)} /></label>
-            <label>Personas<input name="personas" type="number" min={1} max={30} defaultValue={personas} /></label>
-          </div>
-          <div><button className="btn oscuro" type="submit">Ver disponibilidad</button></div>
-        </form>
-        {sp.desde && !libres && <p className="aviso error" role="alert">La salida tiene que ser después de la entrada.</p>}
-        {libres && desde && hasta && (libres.length === 0
-          ? <p className="aviso info" role="status">No hay habitaciones libres para {personas} {personas === 1 ? 'persona' : 'personas'} del {fecha(desde)} al {fecha(hasta)}.</p>
-          : <ul className="libres" role="status">{libres.map((h) => (
-              <li key={h.id}>
-                <span><b>{h.name}</b> · hasta {h.capacity} pers.<br /><span className="chica">{noches(desde, hasta)} noches · {h.total != null ? ars(h.total) : 'sin precio cargado'}</span></span>
-                <Link className="btn chico ambar" href={`/business/reservas?${new URLSearchParams({ ver, desde, hasta, personas: String(personas), room: h.id, ...(h.total != null ? { total: String(h.total) } : {}) })}#nueva`}>Reservar</Link>
-              </li>))}</ul>)}
-      </section>
 
       {reservas.length === 0 ? <div className="vacio"><p>No hay reservas en esta vista.</p></div> : (
         <div style={{ display: 'grid', gap: 10 }}>
@@ -105,7 +78,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
             const pagado = lista.reduce((s, p) => s + Number(p.amount_ars), 0)
             const saldo = r.total_ars != null ? Number(r.total_ars) - pagado : null
             return (
-              <details key={r.id} className="caja">
+              <details key={r.id} className="caja" id={`r-${r.code}`} open={sp.abrir === r.code || undefined}>
                 <summary>
                   <span>{r.guests?.full_name ?? 'Huésped'} · {r.rooms?.name}<br /><span className="chica" style={{ fontWeight: 400 }}>{fecha(r.check_in)} al {fecha(r.check_out)} · {noches(r.check_in, r.check_out)} noches · {r.adults + r.children} pers. · {ORIGEN[r.source]} · {r.code}</span></span>
                   <span className={`estado-res ${r.status}`}>{ESTADOS[r.status]}</span>
@@ -169,34 +142,6 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <section className="tarjeta" id="nueva">
-        <h2 className="subtitulo" style={{ fontSize: 22, marginBottom: 12 }}>Cargar una reserva</h2>
-        {(habitaciones ?? []).length === 0 ? <p className="aviso info">Primero cargá tus habitaciones. <Link href="/business/habitaciones">Ir a habitaciones</Link></p> : (
-          <Formulario key={`${sp.room}${desde}${hasta}`} accion={crearReservaManual} boton="Guardar reserva">
-            <div className="fila">
-              <label>Habitación<select name="room_id" required defaultValue={sp.room && (habitaciones ?? []).some((h) => h.id === sp.room) ? sp.room : ''}>{[<option key="" value="" disabled>Elegí</option>, ...(habitaciones ?? []).map((h) => <option key={h.id} value={h.id}>{h.name} (hasta {h.capacity})</option>)]}</select></label>
-              <label>Entrada<input name="check_in" type="date" required defaultValue={desde ?? hoy} /></label>
-              <label>Salida<input name="check_out" type="date" required defaultValue={hasta ?? sumarDias(hoy, 1)} /></label>
-            </div>
-            <div className="fila">
-              <label>Huésped<input name="guest_name" required minLength={2} maxLength={120} /></label>
-              <label>Teléfono<input name="guest_phone" type="tel" maxLength={25} /></label>
-              <label>Email<input name="guest_email" type="email" maxLength={160} /></label>
-            </div>
-            <div className="fila">
-              <label>Adultos<input name="adults" type="number" min={1} max={30} required defaultValue={sp.personas ? personas : 2} /></label>
-              <label>Niños<input name="children" type="number" min={0} max={30} defaultValue={0} /></label>
-              <label>Total (ARS)<input name="total_ars" type="number" min={0} step={1} defaultValue={Number(sp.total) >= 0 && sp.total ? Number(sp.total) : ''} /><span className="ayuda">Si lo dejás vacío, se calcula con el precio de la habitación.</span></label>
-            </div>
-            <div className="fila">
-              {(tarifas ?? []).length > 0 && <label>Tarifa<select name="plan" defaultValue=""><option value="">Estándar</option>{(tarifas ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}
-              <label>Llegó por<select name="source" defaultValue="whatsapp"><option value="whatsapp">WhatsApp</option><option value="telefono">Teléfono</option><option value="manual">En persona</option><option value="otro">Otro</option></select></label>
-              <label>Estado inicial<select name="status" defaultValue="confirmada"><option value="confirmada">Confirmada</option><option value="sena_pendiente">Seña pendiente</option><option value="pendiente">Pendiente</option></select></label>
-            </div>
-            <label>Notas<textarea name="notes" maxLength={2000} style={{ minHeight: 80 }} /></label>
-          </Formulario>
-        )}
-      </section>
     </>
   )
 }

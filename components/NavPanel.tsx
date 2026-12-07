@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useId } from 'react'
 
 export type Item = { href: string; texto: string; candado?: string; aviso?: number }
 export type Grupo = { titulo: string; items: Item[]; siempreAbierto?: boolean } | Item
@@ -26,12 +27,13 @@ export default function NavPanel({ grupos, alojamientos, actual, elegir }: {
   elegir: (fd: FormData) => Promise<void>
 }) {
   const ruta = usePathname()
+  const id = useId() // el menú se dibuja dos veces (barra lateral y hoja del celular): cada select con su propio id
   return (
     <>
       {alojamientos.length > 1 && (
         <form action={elegir}>
-          <label className="sr" htmlFor="elegir-est">Alojamiento</label>
-          <select id="elegir-est" name="est" defaultValue={actual} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+          <label className="sr" htmlFor={id}>Alojamiento</label>
+          <select id={id} name="est" defaultValue={actual} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
             {alojamientos.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </form>

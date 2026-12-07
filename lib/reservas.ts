@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export type ModoPrecio = 'habitacion' | 'persona' | 'base_extra'
-type Hab = { id: string; name: string; capacity: number; base_price_ars: number | null }
+type Hab = { id: string; name: string; type_name: string; capacity: number; base_price_ars: number | null }
 
 /** Total de una estadía calculado por la base (tarifas de temporada, modo de cobro y niños sin cargo). Null si falta precio. */
 export async function totalSugerido(sb: SupabaseClient, room: string, entrada: string, salida: string, adultos = 1, ninos = 0, plan: string | null = null) {
@@ -12,7 +12,7 @@ export async function totalSugerido(sb: SupabaseClient, room: string, entrada: s
 /** Habitaciones activas libres entre dos fechas, con el total para esa cantidad de personas. `excluir` ignora una reserva (al editarla). */
 export async function disponibles(sb: SupabaseClient, est: string, entrada: string, salida: string, personas = 1, excluir?: string) {
   const [{ data: habs }, { data: ocupadas }, { data: bloqueos }, { data: externos }] = await Promise.all([
-    sb.from('rooms').select('id, name, capacity, base_price_ars').eq('establishment_id', est).eq('active', true).gte('capacity', personas).order('name'),
+    sb.from('rooms').select('id, name, type_name, capacity, base_price_ars').eq('establishment_id', est).eq('active', true).gte('capacity', personas).order('type_name').order('name'),
     sb.from('reservations').select('id, room_id').eq('establishment_id', est).not('status', 'in', '(pendiente,cancelada)').lt('check_in', salida).gt('check_out', entrada),
     sb.from('availability_blocks').select('room_id, rooms!inner(establishment_id)').eq('rooms.establishment_id', est).lt('starts_on', salida).gt('ends_on', entrada),
     sb.from('channel_events').select('room_id, rooms!inner(establishment_id)').eq('rooms.establishment_id', est).lt('starts_on', salida).gt('ends_on', entrada),

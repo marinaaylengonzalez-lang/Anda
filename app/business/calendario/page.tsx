@@ -5,6 +5,7 @@ import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
 import { fecha, hoyAR, sumarDias } from '@/lib/formato'
 import { crearBloqueo, borrarBloqueo } from '../acciones'
+import IrAHoy from '@/components/IrAHoy'
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
@@ -26,7 +27,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   const anterior = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7)
   const siguiente = fin.slice(0, 7)
 
-  const { data: habitaciones } = await sb.from('rooms').select('id, name').eq('establishment_id', est.id).eq('active', true).order('name')
+  const { data: habitaciones } = await sb.from('rooms').select('id, name, type_name').eq('establishment_id', est.id).eq('active', true).order('type_name').order('name')
   const ids = (habitaciones ?? []).map((h) => h.id)
   const [{ data: reservas }, { data: bloqueos }, { data: externos }] = ids.length ? await Promise.all([
     sb.from('reservations').select('room_id, check_in, check_out, status, code, guests(full_name)').eq('establishment_id', est.id).lt('check_in', fin).gt('check_out', inicio).neq('status', 'cancelada'),
@@ -35,40 +36,47 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   ]) : [{ data: [] }, { data: [] }, { data: [] }]
   const canal = (e: { channels: unknown }) => (e.channels as { name: string } | null)?.name ?? 'Otro canal'
 
-  const celda = (room: string, dia: string) => {
-    const r = (reservas ?? []).find((x) => x.room_id === room && x.check_in <= dia && dia < x.check_out)
-    const ext = (externos ?? []).find((x) => x.room_id === room && x.starts_on <= dia && dia < x.ends_on)
+  const diaLargo = (d: string) => `${Number(d.slice(8))} de ${MESES[Number(d.slice(5, 7)) - 1]}`
+  // Cada celda es tocable: un día libre abre "Cargar reserva" con esa cabaña y fecha; una reserva se abre en la lista.
+  const celda = (room: { id: string; name: string }, dia: string) => {
+    const r = (reservas ?? []).find((x) => x.room_id === room.id && x.check_in <= dia && dia < x.check_out)
+    const ext = (externos ?? []).find((x) => x.room_id === room.id && x.starts_on <= dia && dia < x.ends_on)
     if (r) {
       const g = r.guests as unknown as { full_name: string } | null
       // Una reserva tomada en RentalMundo que se pisa con otro canal es una doble venta: se marca para resolverla
       const choque = ext && r.status !== 'pendiente'
-      const titulo = `${g?.full_name ?? 'Reserva'} · ${r.code}${choque ? ` · SE SUPERPONE CON ${canal(ext).toUpperCase()}` : ''}`
-      return <td key={dia} className={choque ? 'choque' : r.status === 'pendiente' ? 'pedido' : 'ocupado'} title={titulo}><span className="sr">{titulo}</span>{choque ? '!' : r.check_in === dia ? '●' : ''}</td>
+      const titulo = `${room.name}, ${diaLargo(dia)}: ${g?.full_name ?? 'Reserva'} · ${r.code}${choque ? ` · se superpone con ${canal(ext)}` : r.status === 'pendiente' ? ' · por confirmar' : ''}`
+      return <td key={dia} className={choque ? 'choque' : r.status === 'pendiente' ? 'pedido' : 'ocupado'}><Link href={`/business/reservas?ver=todas&abrir=${r.code}#r-${r.code}`} aria-label={titulo} title={titulo}>{choque ? '!' : r.check_in === dia ? '●' : ''}</Link></td>
     }
-    if (ext) return <td key={dia} className="externo" title={`${canal(ext)}: ${ext.summary ?? 'ocupado'}`}><span className="sr">{canal(ext)}</span>{ext.starts_on === dia ? canal(ext).slice(0, 1) : ''}</td>
-    const b = (bloqueos ?? []).find((x) => x.room_id === room && x.starts_on <= dia && dia < x.ends_on)
-    if (b) return <td key={dia} className="bloqueo" title={b.reason ?? 'Bloqueado'}><span className="sr">Bloqueado</span></td>
-    return <td key={dia}></td>
+    if (ext) return <td key={dia} className="externo" title={`${canal(ext)}: ${ext.summary ?? 'ocupado'}`}><span className="sr">{room.name}, {diaLargo(dia)}: reservado en {canal(ext)}</span>{ext.starts_on === dia ? canal(ext).slice(0, 1) : ''}</td>
+    const b = (bloqueos ?? []).find((x) => x.room_id === room.id && x.starts_on <= dia && dia < x.ends_on)
+    if (b) return <td key={dia} className="bloqueo" title={b.reason ?? 'Bloqueado'}><span className="sr">{room.name}, {diaLargo(dia)}: bloqueado</span></td>
+    if (dia < hoy) return <td key={dia} className="pasado"></td>
+    return <td key={dia} className="libre"><Link href={`/business/reservas/nueva?${new URLSearchParams({ desde: dia, hasta: sumarDias(dia, 1), room: room.id })}`} aria-label={`${room.name}, ${diaLargo(dia)}: libre. Cargar reserva`}><span aria-hidden="true">+</span></Link></td>
   }
 
   return (
     <>
-      <header><div><h1>Calendario de {MESES[m - 1]} {y}</h1><p style={{ margin: '.4em 0 0' }} className="chica">Turquesa: reserva tomada (● día de llegada) · Ámbar claro: solicitud por confirmar · Violeta: reservado en otro canal (B = Booking, A = Airbnb…) · Rojo (!): se superpone con otro canal · Gris: bloqueado.</p></div>
-        <nav style={{ display: 'flex', gap: 8 }} aria-label="Cambiar de mes"><Link className="btn linea chico" href={`?mes=${anterior}`}>Mes anterior</Link><Link className="btn linea chico" href={`?mes=${siguiente}`}>Mes siguiente</Link></nav></header>
+      <header><div><h1 style={{ textTransform: 'capitalize' }}>{MESES[m - 1]} {y}</h1><p className="chica" style={{ margin: '.4em 0 0' }}>Tocá un día libre para cargar una reserva, o una reserva para verla.</p></div>
+        <nav className="meses" aria-label="Cambiar de mes"><Link className="btn linea chico" href={`?mes=${anterior}`} aria-label="Mes anterior">‹</Link><Link className="btn linea chico" href="?">Hoy</Link><Link className="btn linea chico" href={`?mes=${siguiente}`} aria-label="Mes siguiente">›</Link></nav></header>
+      <ul className="leyenda" aria-label="Referencias">
+        <li><i className="ocupado" />Reservada (● llega)</li><li><i className="pedido" />Por confirmar</li><li><i className="externo" />Otro canal</li><li><i className="choque" />Se superpone</li><li><i className="bloqueo" />Bloqueada</li>
+      </ul>
       {ids.length === 0 ? <p className="aviso info">Cargá tus habitaciones para ver el calendario. <Link href="/business/habitaciones">Ir a habitaciones</Link></p> : (
         <div className="calendario" tabIndex={0} aria-label="Ocupación por habitación y día">
           <table>
-            <thead><tr><th style={{ textAlign: 'left', position: 'sticky', left: 0, background: 'var(--blanco)' }}>Habitación</th>{dias.map((d) => <th key={d} className={d === hoy ? 'hoy' : undefined}>{Number(d.slice(8))}</th>)}</tr></thead>
+            <thead><tr><th className="unidad">Unidad</th>{dias.map((d) => <th key={d} className={d === hoy ? 'hoy' : undefined}><small>{['D', 'L', 'M', 'M', 'J', 'V', 'S'][new Date(d + 'T00:00:00Z').getUTCDay()]}</small>{Number(d.slice(8))}</th>)}</tr></thead>
             <tbody>{(habitaciones ?? []).map((h) => (
-              <tr key={h.id}><th scope="row" style={{ textAlign: 'left', position: 'sticky', left: 0, background: 'var(--blanco)', whiteSpace: 'nowrap' }}>{h.name}</th>{dias.map((d) => celda(h.id, d))}</tr>
+              <tr key={h.id}><th scope="row" className="unidad">{h.name}</th>{dias.map((d) => celda(h, d))}</tr>
             ))}</tbody>
           </table>
+          <IrAHoy />
         </div>
       )}
 
       {ids.length > 0 && (
         <div className="dos">
-          <section className="tarjeta">
+          <section className="tarjeta" id="bloquear">
             <h2 className="subtitulo" style={{ fontSize: 22, marginBottom: 12 }}>Bloquear fechas</h2>
             <Formulario accion={crearBloqueo} boton="Bloquear">
               <label>Habitación<select name="room_id" required defaultValue="">{[<option key="" value="" disabled>Elegí</option>, ...(habitaciones ?? []).map((h) => <option key={h.id} value={h.id}>{h.name}</option>)]}</select></label>

@@ -2,13 +2,18 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Logo from '@/components/Logo'
 import NavPanel from '@/components/NavPanel'
+import BarraMovil from '@/components/BarraMovil'
 import Formulario from '@/components/Formulario'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, getProvincias, getTipos, planQueIncluye } from '@/lib/datos'
 import { elegirAlojamiento, crearMiAlojamiento } from './acciones'
 import { salir } from '../(cuenta)/acciones'
 
-export const metadata: Metadata = { title: 'Panel del alojamiento', robots: { index: false } }
+// Instalado en el celular, el panel abre como app propia directo en "Hoy"
+export const metadata: Metadata = {
+  title: 'Panel del alojamiento', robots: { index: false }, manifest: '/panel.webmanifest',
+  appleWebApp: { capable: true, title: 'RM Gestión', statusBarStyle: 'black-translucent' },
+}
 
 export default async function LayoutNegocio({ children }: { children: React.ReactNode }) {
   const { sb, establecimientos, est, plan, tiene } = await contextoNegocio()
@@ -62,19 +67,29 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
     { href: '/business/plan', texto: 'Mi plan' },
   ]
 
-  return (
-    <div className="panel">
-      <aside className="lateral">
-        <Logo href="/business" negativo />
-        <NavPanel grupos={grupos} alojamientos={establecimientos.map(({ id, name }) => ({ id, name }))} actual={est.id} elegir={elegirAlojamiento} />
-        <div className="pie-lat">
+  const menu = <NavPanel grupos={grupos} alojamientos={establecimientos.map(({ id, name }) => ({ id, name }))} actual={est.id} elegir={elegirAlojamiento} />
+  const pie = (
+    <div className="pie-lat">
           <span>Plan {plan?.name ?? '—'} · {est.status === 'publicado' ? 'Publicado' : est.status === 'suspendido' ? 'Suspendido' : 'Borrador'}</span>
           {est.status === 'publicado' && <Link href={`/alojamiento/${est.slug}`} target="_blank">Ver mi ficha pública</Link>}
           <Link href="/mi-cuenta">Mi cuenta</Link>
           <form action={salir}><button className="btn linea chico" type="submit" style={{ color: 'inherit' }}>Salir</button></form>
-        </div>
+    </div>
+  )
+
+  return (
+    <div className="panel">
+      <aside className="lateral">
+        <Logo href="/business" negativo />
+        {menu}
+        {pie}
       </aside>
+      <header className="top-movil">
+        <Logo href="/business" negativo />
+        <span>{est.name}</span>
+      </header>
       <main className="contenido">{children}</main>
+      <BarraMovil pendientes={pendientes ?? 0}>{menu}{pie}</BarraMovil>
     </div>
   )
 }

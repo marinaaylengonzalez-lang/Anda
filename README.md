@@ -1,4 +1,4 @@
-# RentalMundo · v0.11.0
+# RentalMundo · v0.12.0
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
@@ -54,6 +54,8 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 10. En otra query, pegá `supabase/migrations/009_planes_y_estadisticas.sql` y tocá **Run** (planes diferenciados, escalera de visibilidad, estadísticas de la ficha y ficha de huéspedes).
 11. En otra query, pegá `supabase/migrations/010_avisos_y_mapa.sql` y tocá **Run** (emails de aviso de reservas y mapa en el buscador).
 12. En otra query, pegá `supabase/migrations/011_rentalmundo.sql` y tocá **Run** (cambia el nombre ANDÁ por RentalMundo en los textos guardados en la base).
+
+**App del alojamiento en el celular:** el panel (`/business`) se adapta al celular con una barra abajo (Hoy, Calendario, + Reserva, Reservas, Más). Para instalarlo como app: abrí el panel en el celular y elegí "Agregar a pantalla de inicio" (Android: menú ⋮ → Instalar app; iPhone: Compartir → Agregar a inicio). Abre directo en "Hoy".
 
 **Emails:** creá una cuenta en resend.com, generá una API key y cargala en Vercel (Settings → Environments → Production) como `RESEND_API_KEY`, sin el prefijo `NEXT_PUBLIC_`. Sin dominio verificado, Resend solo envía a tu propio email; cuando verifiques tu dominio, sumá `EMAIL_FROM` (por ejemplo `RentalMundo <reservas@tudominio.com.ar>`). Sin clave, la web funciona igual y no manda emails.
 
