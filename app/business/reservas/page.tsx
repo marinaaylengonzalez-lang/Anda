@@ -45,6 +45,8 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
     sb.from('rooms').select('id, name, capacity').eq('establishment_id', est.id).eq('active', true).order('name'),
   ])
   const reservas = (data ?? []) as unknown as Res[]
+  // Con Mercado Pago conectado, una solicitud se puede aceptar pidiendo la seña online
+  const { data: cuentaMP } = tiene('cobro_mp') ? await sb.rpc('mp_mi_cuenta', { p_org: est.org_id }) : { data: null }
   // Mensajes listos (plan con 'mensajes'): recordatorio de llegada y pedido de opinión
   const { data: datosEst } = tiene('mensajes')
     ? await sb.from('establishments').select('address, city, check_in_time').eq('id', est.id).single()
@@ -85,7 +87,8 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
                 </summary>
                 <div style={{ display: 'grid', gap: 16 }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    {['pendiente', 'sena_pendiente'].includes(r.status) && <Rapido id={r.id} estado="confirmada" texto="Confirmar" clase="oscuro" />}
+                    {r.status === 'pendiente' && cuentaMP && Number(r.total_ars) > 0 && <Rapido id={r.id} estado="sena_pendiente" texto="Aceptar y pedir seña" clase="oscuro" />}
+                    {['pendiente', 'sena_pendiente'].includes(r.status) && <Rapido id={r.id} estado="confirmada" texto={r.status === 'pendiente' && cuentaMP ? 'Confirmar sin seña' : 'Confirmar'} clase={r.status === 'pendiente' && cuentaMP ? 'linea' : 'oscuro'} />}
                     {r.status === 'pendiente' && <Rapido id={r.id} estado="cancelada" texto="Rechazar" confirmar="¿Rechazar esta solicitud? El viajero la verá cancelada." />}
                     {['confirmada', 'parcialmente_pagada', 'pagada'].includes(r.status) && r.check_in <= hoy && <Rapido id={r.id} estado="check_in" texto="Hacer check-in" clase="oscuro" />}
                     {r.status === 'check_in' && <Rapido id={r.id} estado="finalizada" texto="Hacer check-out" clase="oscuro" />}

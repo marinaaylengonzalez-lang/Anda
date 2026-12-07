@@ -20,6 +20,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
     { href: '/admin/alojamientos', texto: 'Alojamientos y planes' },
     { href: '/admin/pedidos', texto: 'Pedidos de plan' },
     { href: '/admin/reclamos', texto: 'Reclamos de fichas' },
+    { href: '/admin/denuncias', texto: 'Denuncias' },
     { href: '/admin/publicidad', texto: 'Publicidad en redes' },
   ]
   return (

@@ -28,6 +28,7 @@ export default async function Pie() {
           <li><Link href="/login">{t({ es: 'Ingresar', en: 'Sign in', pt: 'Entrar' })}</Link></li>
           <li><Link href="/registro">{t({ es: 'Crear cuenta de viajero', en: 'Create a traveler account', pt: 'Criar conta de viajante' })}</Link></li>
           <li><Link href="/registro-establecimiento">Registrar mi alojamiento</Link></li>
+          <li><Link href="/condiciones">{t({ es: 'Condiciones y pagos', en: 'Terms and payments', pt: 'Condições e pagamentos' })}</Link></li>
         </ul></div>
       </div>
       <div className="final"><span>© {new Date().getFullYear()} RentalMundo. {t({ es: 'Los alojamientos se quedan con el 100% de sus reservas.', en: 'Hosts keep 100% of every booking.', pt: 'Os anfitriões ficam com 100% de cada reserva.' })}</span><span>{t({ es: 'Descubrí. Reservá. Viajá.', en: 'Discover. Book. Travel.', pt: 'Descubra. Reserve. Viaje.' })}</span></div>

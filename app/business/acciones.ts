@@ -1,5 +1,5 @@
 'use server'
-import { avisarConfirmacion } from '@/lib/email'
+import { avisarConfirmacion, avisarSena } from '@/lib/email'
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -285,6 +285,19 @@ export async function cambiarEstadoReserva(_: Estado, fd: FormData): Promise<Est
     ])
     if (r && e && (await avisarConfirmacion(r as never, e))) return { ok: 'Reserva confirmada. Le avisamos al viajero por email.' }
   }
+  // Al pedir la seña por Mercado Pago, le mandamos al viajero el enlace para pagarla
+  if (estado === 'sena_pendiente' && antes?.status === 'pendiente') {
+    const [{ data: r }, { data: e }, { data: cuenta }] = await Promise.all([
+      sb.from('reservations').select('code, check_in, check_out, adults, children, total_ars, lang, guests(full_name, email), rooms(type_name)').eq('id', id).single(),
+      sb.from('establishments').select('name, email').eq('id', est.id).single(),
+      sb.rpc('mp_mi_cuenta', { p_org: est.org_id }),
+    ])
+    const c = cuenta as { titular: string; sena_pct: number } | null
+    if (r && e && c && r.total_ars && (await avisarSena(r as never, e, Math.round(Number(r.total_ars) * c.sena_pct / 100), c.titular))) {
+      return { ok: 'Le mandamos al viajero el enlace para pagar la seña. Cuando la pague, la reserva se actualiza sola.' }
+    }
+    return { ok: 'Reserva en espera de seña. Pasale al viajero el enlace de "Seguí tu reserva" para pagarla.' }
+  }
   return { ok: 'Estado actualizado.' }
 }
 
@@ -346,6 +359,12 @@ export async function borrarBloqueo(_: Estado, fd: FormData): Promise<Estado> {
 export async function pedirPlan(_: Estado, fd: FormData): Promise<Estado> {
   const { sb, est } = await ctx()
   const plan = campo(fd, 'plan', 40)
+  // El plan Pro incluye salir en nuestras publicidades: hace falta la autorización para usar fotos, videos y logo
+  if (plan === 'pro') {
+    if (fd.get('publicidad') !== 'si') return { error: 'Para el plan Pro marcá la autorización para usar tus fotos, videos y logo en nuestras publicidades.' }
+    const { error } = await sb.rpc('aceptar_publicidad', { p_org: est.org_id })
+    if (error) return { error: mensajeError(error) }
+  }
   // La forma de pago viaja en la nota del pedido para que la administración la vea al activarlo
   const periodo = fd.get('periodo') === 'anual' ? 'Pago ANUAL (12 meses al precio de 10)' : 'Pago mensual'
   const nota = campo(fd, 'notes', 450)
@@ -564,4 +583,46 @@ export async function guardarDescuentoAnda(_: Estado, fd: FormData): Promise<Est
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business', 'layout')
   return { ok: pct > 0 ? `Listo: ofrecés ${pct}% a viajeros con cuenta RentalMundo${cupo ? `, ${cupo} reservas por mes` : ''}. Ya aparecés antes en el buscador.` : 'Descuento RentalMundo desactivado.' }
+}
+
+export async function aceptarPublicidad(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  if (fd.get('publicidad') !== 'si') return { error: 'Marcá la casilla para autorizar.' }
+  const { error } = await sb.rpc('aceptar_publicidad', { p_org: est.org_id })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/plan')
+  return { ok: 'Listo: ya podemos sumar tu alojamiento a nuestras publicidades.' }
+}
+
+// ---------- Cobro de señas con Mercado Pago ----------
+
+export async function configurarSena(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const pct = Number(fd.get('sena_pct'))
+  if (!Number.isInteger(pct) || pct < 10 || pct > 100) return { error: 'La seña va del 10% al 100% del total.' }
+  const { error } = await sb.rpc('mp_config', { p_org: est.org_id, p_pct: pct })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/cobros')
+  return { ok: `Listo: la seña es el ${pct}% del total de cada reserva.` }
+}
+
+export async function desconectarMP(_: Estado): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const { error } = await sb.rpc('mp_desconectar', { p_org: est.org_id })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business', 'layout')
+  return { ok: 'Desconectamos tu Mercado Pago. Ya no se pueden pagar señas online.' }
+}
+
+// ---------- Denuncias ----------
+
+export async function responderDenuncia(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb } = await ctx()
+  const id = campo(fd, 'id', 40), texto = campo(fd, 'descargo', 2000)
+  if (!UUID.test(id)) return { error: 'Denuncia inválida.' }
+  if (texto.length < 10) return { error: 'Contá tu versión (al menos 10 caracteres).' }
+  const { error } = await sb.rpc('responder_denuncia', { p_id: id, p_texto: texto })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business', 'layout')
+  return { ok: 'Recibimos tu respuesta. La administración la tiene en cuenta al revisar.' }
 }

@@ -6,7 +6,7 @@ import Pie from '@/components/Pie'
 import Formulario from '@/components/Formulario'
 import { usuarioActual } from '@/lib/supabase'
 import { ars, ESTADOS, fecha, hoyAR, noches } from '@/lib/formato'
-import { cancelarReserva, dejarOpinion, guardarPerfil } from './acciones'
+import { cancelarReserva, cerrarDenuncia, dejarOpinion, guardarPerfil } from './acciones'
 import { salir } from '../(cuenta)/acciones'
 
 export const metadata: Metadata = { title: 'Mis reservas', robots: { index: false } }
@@ -25,6 +25,8 @@ export default async function MiCuenta() {
   const reservas = (data ?? []) as unknown as Fila[]
   const hoy = hoyAR()
   const { data: favoritos } = await sb.from('favorites').select('establishments(slug, name, city, status)').eq('user_id', user.id).order('created_at', { ascending: false })
+  const { data: denuncias } = await sb.from('denuncias').select('id, motivo, estado, created_at, establishments(name)').eq('reporter_id', user.id).order('created_at', { ascending: false }).limit(10)
+  const misDenuncias = (denuncias ?? []) as unknown as { id: string; motivo: string; estado: string; created_at: string; establishments: { name: string } | null }[]
   const misFavoritos = ((favoritos ?? []) as unknown as { establishments: { slug: string; name: string; city: string | null; status: string } | null }[])
     .map((x) => x.establishments).filter((e): e is NonNullable<typeof e> => !!e && e.status === 'publicado')
   const { data: hechas } = reservas.length ? await sb.from('reviews').select('reservation_id').eq('traveler_id', user.id) : { data: [] }
@@ -44,6 +46,17 @@ export default async function MiCuenta() {
             </div>
           </div>
 
+          {misDenuncias.length > 0 && (
+            <section className="tarjeta" aria-labelledby="t-den" style={{ display: 'grid', gap: 10 }}>
+              <h2 id="t-den" className="subtitulo">Mis denuncias</h2>
+              {misDenuncias.map((d) => (
+                <div key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span>{d.establishments?.name} · {fecha(d.created_at.slice(0, 10))} · <strong>{{ abierta: 'En revisión', resuelta: 'Resuelta', confirmada: 'Confirmada', descartada: 'Descartada' }[d.estado]}</strong></span>
+                  {d.estado === 'abierta' && <Formulario accion={cerrarDenuncia} boton="Ya se resolvió" claseBoton="linea chico" className="rapido" confirmar="¿Marcar la denuncia como resuelta? Se cierra y no cuenta en contra del alojamiento."><input type="hidden" name="id" value={d.id} /></Formulario>}
+                </div>
+              ))}
+            </section>
+          )}
           <section className="tarjeta" aria-labelledby="t-fav" style={{ display: 'grid', gap: 12 }}>
             <h2 id="t-fav" className="subtitulo">Mis favoritos</h2>
             {misFavoritos.length === 0

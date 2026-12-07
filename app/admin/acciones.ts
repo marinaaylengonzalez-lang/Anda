@@ -50,3 +50,13 @@ export async function cambiarEstadoAlojamiento(_: Estado, fd: FormData): Promise
   return rpc('admin_estado_alojamiento', { p_est: id, p_estado: estado },
     estado === 'suspendido' ? 'Suspendido: ya no aparece en el buscador.' : estado === 'publicado' ? 'Publicado.' : 'Pasó a borrador.')
 }
+
+export async function resolverDenuncia(_: Estado, fd: FormData): Promise<Estado> {
+  const id = campo(fd, 'id', 40), estado = campo(fd, 'estado', 20)
+  if (!UUID.test(id) || !['resuelta', 'confirmada', 'descartada'].includes(estado)) return { error: 'Elegí cómo se cierra la denuncia.' }
+  const sb = await supabaseServidor()
+  const { data: suspendido, error } = await sb.rpc('admin_resolver_denuncia', { p_id: id, p_estado: estado, p_nota: campo(fd, 'nota', 1000) })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/admin', 'layout')
+  return { ok: suspendido ? 'Denuncia cerrada. Por las reglas internas, el alojamiento quedó suspendido.' : 'Denuncia cerrada.' }
+}

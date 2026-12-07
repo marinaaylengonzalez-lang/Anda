@@ -1,4 +1,4 @@
-# RentalMundo · v0.16.0
+# RentalMundo · v0.17.0
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
@@ -57,8 +57,11 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 13. En otra query, pegá `supabase/migrations/012_seguridad.sql` y tocá **Run** (tope de solicitudes sin cuenta por alojamiento, permisos más estrictos y nombre en los mensajes).
 14. En otra query, pegá `supabase/migrations/013_fechas_cancelacion_favoritos.sql` y tocá **Run** (buscar por fechas libres, días ocupados en la ficha, política de cancelación y favoritos).
 15. En otra query, pegá `supabase/migrations/014_videos_y_publicidad.sql` y tocá **Run** (videos tipo reel para Gestioná y Pro, publicidad en redes para Pro).
+16. En otra query, pegá `supabase/migrations/015_senas_denuncias_publicidad.sql` y tocá **Run** (seña con Mercado Pago para Gestioná y Pro, denuncias con suspensión y autorización de publicidad del plan Pro).
 
-**App del alojamiento en el celular:** el panel (`/business`) se adapta al celular con una barra abajo (Hoy, Calendario, + Reserva, Reservas, Más). Para instalarlo como app: abrí el panel en el celular y elegí "Agregar a pantalla de inicio" (Android: menú ⋮ → Instalar app; iPhone: Compartir → Agregar a inicio). Abre directo en "Hoy".
+**Señas con Mercado Pago:** en Mercado Pago Developers creá una aplicación de Checkout Pro con modelo marketplace y cargá como URL de redirección `https://TU-SITIO/api/mp/vuelta`. En Vercel cargá `MP_CLIENT_ID` y `MP_CLIENT_SECRET` (tipo Secret, sin `NEXT_PUBLIC_`; el secreto nunca se pega en ningún chat). También hace falta `CRON_SECRET` (ver abajo). Cada alojamiento conecta su cuenta desde Panel → Cobrar señas; el dinero va directo a su cuenta y RentalMundo no lo toca.
+
+**App del alojamiento en el celular:** el panel (`/business`) se adapta al celular con una barra abajo (Hoy, Calendario, + Reserva, Reservas, Más). Para instalarlo como app: abrí el panel en el celular; en Android aparece el botón **Instalar la app** en Hoy (o menú ⋮ → Instalar app) y en iPhone hay que usar Safari: Compartir → Agregar a inicio. Abre directo en "Hoy".
 
 **Emails:** creá una cuenta en resend.com, generá una API key y cargala en Vercel (Settings → Environments → Production) como `RESEND_API_KEY`, sin el prefijo `NEXT_PUBLIC_`. Sin dominio verificado, Resend solo envía a tu propio email; cuando verifiques tu dominio, sumá `EMAIL_FROM` (por ejemplo `RentalMundo <reservas@tudominio.com.ar>`). Sin clave, la web funciona igual y no manda emails.
 

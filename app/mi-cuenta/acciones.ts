@@ -38,3 +38,13 @@ export async function dejarOpinion(_: Estado, fd: FormData): Promise<Estado> {
   revalidatePath('/mi-cuenta')
   return { ok: '¡Gracias! Tu opinión ya está publicada.' }
 }
+
+export async function cerrarDenuncia(_: Estado, fd: FormData): Promise<Estado> {
+  const id = campo(fd, 'id', 40)
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { error: 'Denuncia inválida.' }
+  const sb = await supabaseServidor()
+  const { error } = await sb.rpc('cerrar_mi_denuncia', { p_id: id })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/mi-cuenta')
+  return { ok: 'Gracias: marcamos la denuncia como resuelta.' }
+}

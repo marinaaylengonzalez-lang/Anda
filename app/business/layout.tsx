@@ -46,12 +46,14 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
   const { count: pendientes } = tiene('reservas')
     ? await sb.from('reservations').select('id', { count: 'exact', head: true }).eq('establishment_id', est.id).in('status', ['pendiente', 'sena_pendiente'])
     : { count: 0 }
+  const { count: denuncias } = await sb.from('denuncias').select('id', { count: 'exact', head: true }).eq('establishment_id', est.id).eq('estado', 'abierta')
   const grupos = [
     { href: '/business', texto: 'Hoy' },
     { titulo: 'Reservas', siempreAbierto: true, items: [
       { href: '/business/reservas', texto: 'Reservas', candado: desde('reservas'), aviso: pendientes ?? 0 },
       { href: '/business/calendario', texto: 'Calendario', candado: desde('reservas') },
       { href: '/business/huespedes', texto: 'Huéspedes', candado: desde('crm') },
+      { href: '/business/cobros', texto: 'Cobrar señas', candado: desde('cobro_mp') },
     ] },
     { titulo: 'Mi alojamiento', items: [
       { href: '/business/alojamiento', texto: 'Datos y servicios' },
@@ -64,6 +66,7 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
     { titulo: 'Resultados', items: [
       { href: '/business/estadisticas', texto: 'Estadísticas', candado: desde('estadisticas_basicas') },
       { href: '/business/opiniones', texto: 'Opiniones', candado: desde('responder_resenas') },
+      { href: '/business/denuncias', texto: 'Denuncias', aviso: denuncias ?? 0 },
     ] },
     { href: '/business/plan', texto: 'Mi plan' },
   ]

@@ -18,5 +18,7 @@ export async function GET(req: Request) {
   if (error) return Response.json({ error: 'La clave no coincide con la de la base (app_settings).' }, { status: 500 })
   const resultados = []
   for (const c of (canales ?? []) as { id: string; name: string; ical_url: string }[]) resultados.push({ canal: c.id, ...(await sincronizarCanal(sb, c, clave)) })
-  return Response.json({ canales: resultados.length, errores: resultados.filter((r) => 'error' in r).length })
+  // De paso, aplica las reglas de denuncias sin resolver (suspende si corresponde)
+  const { data: suspendidos } = await sb.rpc('revisar_denuncias', { p_clave: clave })
+  return Response.json({ canales: resultados.length, errores: resultados.filter((r) => 'error' in r).length, suspendidos: suspendidos ?? 0 })
 }

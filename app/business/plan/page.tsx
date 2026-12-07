@@ -3,10 +3,17 @@ import Planes from '@/components/Planes'
 import { contextoNegocio } from '@/lib/negocio'
 import { getCambio, getPlanes, precioArs } from '@/lib/datos'
 import { ars, fechaLarga } from '@/lib/formato'
-import { pedirPlan } from '../acciones'
+import { aceptarPublicidad, pedirPlan } from '../acciones'
 import Link from 'next/link'
 import { incluidos, suma } from '@/lib/beneficios'
 import { MESES_ANUAL } from '@/components/Planes'
+
+// El plan Pro incluye salir en nuestras publicidades: se pide la autorización al contratarlo
+const Autorizo = ({ requerido }: { requerido?: boolean }) => (
+  <label className="check"><input type="checkbox" name="publicidad" value="si" required={requerido} />
+    <span>{requerido ? '' : 'Si elegís Pro: '}autorizo a RentalMundo a usar el nombre, logo, fotos y videos de mi alojamiento en publicidad en Instagram, Facebook y otros medios, mientras el plan esté activo. Declaro que tengo los derechos sobre ese material. <Link href="/condiciones" target="_blank">Condiciones</Link></span>
+  </label>
+)
 
 const ESTADO: Record<string, string> = { activa: 'Activa', prueba: 'Prueba gratis', pendiente_pago: 'Pago pendiente', vencida: 'Vencida', cancelada: 'Cancelada' }
 
@@ -18,6 +25,9 @@ export default async function MiPlan() {
     sb.from('subscriptions').select('plan_code, status, current_period_end, grace_days').eq('org_id', est.org_id).maybeSingle(),
     sb.from('plan_requests').select('plan_code, status, created_at').eq('org_id', est.org_id).order('created_at', { ascending: false }).limit(5),
   ])
+  const { data: org } = plan?.features.includes('publicidad_redes')
+    ? await sb.from('organizations').select('publicidad_aceptada_at').eq('id', est.org_id).maybeSingle()
+    : { data: null }
   const usados = establecimientos.filter((e) => e.org_id === est.org_id).length
   const otros = planes.filter((p) => p.code !== plan?.code)
   // El siguiente escalón: el plan de rango inmediato superior al actual
@@ -38,6 +48,12 @@ export default async function MiPlan() {
       : sus?.current_period_end && <p style={{ margin: 0 }}>Período pago hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Si no se renueva, tenés {sus.grace_days} días de gracia; después se pausan las funciones pagas y tus datos quedan guardados.</p>}
       {sus && sus.plan_code !== plan?.code && <p className="aviso info">Tu suscripción al plan pago venció: por ahora funcionás con el plan {plan?.name}. Renovala para recuperar todas las funciones. Tus datos están intactos.</p>}
 
+      {org && !org.publicidad_aceptada_at && (
+        <section className="tarjeta" style={{ display: 'grid', gap: 10 }}>
+          <p style={{ margin: 0 }}><strong>Para salir en nuestras publicidades necesitamos tu autorización.</strong> Sin ella no usamos tu material.</p>
+          <Formulario accion={aceptarPublicidad} boton="Autorizar"><Autorizo requerido /></Formulario>
+        </section>
+      )}
       {plan && (
         <section className="tarjeta" aria-labelledby="t-incluye" style={{ display: 'grid', gap: 14 }}>
           <h2 id="t-incluye" className="subtitulo" style={{ fontSize: 22 }}>Lo que incluye tu plan {plan.name}</h2>
@@ -64,6 +80,7 @@ export default async function MiPlan() {
               <label><input type="radio" name="periodo" value="anual" /><span>Anual{precioArs(siguiente, cambio) ? ` · ${ars(precioArs(siguiente, cambio) * MESES_ANUAL)} (2 meses gratis)` : ''}</span></label>
             </fieldset>
 
+            {siguiente.code === 'pro' && <Autorizo requerido />}
             <input type="hidden" name="notes" value="Pedido desde Mi plan" />
           </Formulario>
         </section>
@@ -82,6 +99,7 @@ export default async function MiPlan() {
             <label><input type="radio" name="periodo" value="mensual" defaultChecked /><span>Mensual</span></label>
             <label><input type="radio" name="periodo" value="anual" /><span>Anual: 2 meses gratis</span></label>
           </fieldset>
+          <Autorizo />
         </Formulario>
         {(pedidos ?? []).length > 0 && <ul className="chica">{(pedidos ?? []).map((p, i) => <li key={i}>{fechaLarga(p.created_at.slice(0, 10))}: pediste {planes.find((x) => x.code === p.plan_code)?.name} · {p.status}</li>)}</ul>}
       </section>

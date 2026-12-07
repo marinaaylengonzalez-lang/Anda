@@ -16,6 +16,7 @@ export const BENEFICIOS: { code: string; nombre: string; detalle: (p: Plan) => s
   { code: 'tarifas', nombre: 'Tarifas, promociones y descuento RentalMundo', detalle: () => 'Temporadas, estadía larga, último momento y descuento para socios, que te sube en el buscador.', href: '/business/tarifas' },
   { code: 'responder_resenas', nombre: 'Responder opiniones', detalle: () => 'Contestás cada opinión en público y mostrás que te importa.', href: '/business/opiniones' },
   { code: 'estadisticas_reservas', nombre: 'Estadísticas de reservas', detalle: () => 'Cuántas solicitudes llegan, cuántas confirmás y cuántas vienen por el descuento.', href: '/business/estadisticas' },
+  { code: 'cobro_mp', nombre: 'Seña online con tu Mercado Pago', detalle: () => 'El viajero paga la seña y entra directo en tu cuenta. La reserva se actualiza sola.', href: '/business/cobros' },
   { code: 'videos', nombre: 'Videos tipo reel', detalle: (p) => `Hasta ${p.max_videos} videos verticales en tu ficha, como los de Instagram.`, href: '/business/videos' },
   { code: 'destacado', nombre: 'Sello Destacado', detalle: () => 'Arriba de todo en tu ciudad y en la página de inicio.' },
   { code: 'crm', nombre: 'Ficha de huéspedes', detalle: () => 'Quién vuelve, cuánto gastó y su próxima reserva; descargable en planilla.', href: '/business/huespedes' },

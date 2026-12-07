@@ -25,6 +25,7 @@ const filas = (maxRank: number): [string, ((p: Plan) => string | boolean) | null
   ['Gestor de reservas y calendario', f('reservas')],
   ['Calendario sincronizado con Booking y Airbnb', f('canales')],
   ['Tarifas, temporadas y promociones', f('tarifas')],
+  ['Cobrás la seña online con tu Mercado Pago', f('cobro_mp')],
   ['Desglose de IVA y limpieza para tu factura', f('reservas')],
   ['Responder opiniones de huéspedes', f('responder_resenas')],
   ['Datos y clientes', null],
@@ -44,14 +45,14 @@ const GANCHO: Record<string, string> = {
   aparece: 'Gratis para siempre, sin tarjeta',
   conecta: 'Insignia Verificado y aparecés antes que los perfiles gratis',
   reserva: 'Reservas online sin comisión. Probalo 30 días gratis',
-  gestiona: 'Sello Destacado y videos tipo reel en tu ficha',
+  gestiona: 'Cobrás la seña con tu Mercado Pago y sumás videos tipo reel',
   pro: 'Primero en los resultados y en nuestras publicidades en redes',
 }
 const LISTA: Record<string, string[]> = {
   aparece: ['Tu ficha en el buscador y el mapa', 'Hasta 5 fotos', 'Las opiniones de tus huéspedes'],
   conecta: ['Botón de WhatsApp con las fechas ya escritas', 'Teléfono, email, web y redes', 'Hasta 20 fotos', 'Cuántos te visitan, cuántos te escriben y en qué lugar aparecés'],
   reserva: ['Todo lo de Conectá, más:', 'Reservas online y gestor con calendario', 'Sincronizado con Booking y Airbnb', 'Tarifas, promociones y descuento RentalMundo', 'Respondés opiniones · 40 fotos'],
-  gestiona: ['Todo lo de Reservá, más:', 'Videos tipo reel en tu ficha (hasta 3)', 'Ficha de huéspedes: quién vuelve y cuánto gastó', 'Ocupación, ingresos y tarifa promedio', 'Mensajes listos: recordatorio, opinión y volver', 'Hasta 80 fotos'],
+  gestiona: ['Todo lo de Reservá, más:', 'Seña online con tu Mercado Pago, sin comisión de RentalMundo', 'Videos tipo reel en tu ficha (hasta 3)', 'Ficha de huéspedes: quién vuelve y cuánto gastó', 'Ocupación, ingresos y tarifa promedio', 'Mensajes listos: recordatorio, opinión y volver', 'Hasta 80 fotos'],
   pro: ['Todo lo de Gestioná, más:', 'Salís en nuestras publicidades en Instagram y Facebook', 'Hasta 10 alojamientos con distinta dirección', 'Hasta 10 videos y fotos sin límite', 'Soporte prioritario por WhatsApp'],
 }
 

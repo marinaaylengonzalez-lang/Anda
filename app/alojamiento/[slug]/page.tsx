@@ -107,6 +107,10 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
     : { data: null }
   // Videos tipo reel: la base solo los devuelve si el plan del alojamiento los incluye
   const { data: videos } = f.informativo ? { data: [] } : await r.sb.from('establishment_videos').select('path, caption').eq('establishment_id', f.id).order('sort').order('created_at')
+  // A quién se le paga la seña: el titular de la cuenta de Mercado Pago del alojamiento
+  const { data: cobroData } = f.informativo ? { data: null } : await r.sb.rpc('cobro_mp_publico', { p_est: f.id })
+  const cobro = cobroData as { titular: string; sena_pct: number } | null
+  const textoCobro = cobro && t({ es: `Seña del ${cobro.sena_pct}% por Mercado Pago, directo a la cuenta de ${cobro.titular} (titular del alojamiento). RentalMundo no cobra ni retiene tu dinero.`, en: `${cobro.sena_pct}% deposit via Mercado Pago, paid straight to ${cobro.titular} (the property’s account holder). RentalMundo never collects or holds your money.`, pt: `Sinal de ${cobro.sena_pct}% pelo Mercado Pago, direto na conta de ${cobro.titular} (titular da hospedagem). O RentalMundo não cobra nem retém seu dinheiro.` })
   const { data: completos } = f.rooms.length > 0 ? await r.sb.rpc('dias_completos', { p_slug: f.slug, p_dias: 62 }) : { data: [] }
   const entrada = esFecha(sp.entrada) && sp.entrada >= hoy ? sp.entrada : ''
   const salida = esFecha(sp.salida) && entrada && sp.salida > entrada ? sp.salida : ''
@@ -219,9 +223,11 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
               {f.description && <div><h2 className="subtitulo">{t({ es: 'Sobre el alojamiento', en: 'About this place', pt: 'Sobre a hospedagem' })}</h2><p style={{ whiteSpace: 'pre-line' }}>{f.description}</p></div>}
               {f.amenities.length > 0 && <div><h2 className="subtitulo">{t({ es: 'Servicios', en: 'Amenities', pt: 'Comodidades' })}</h2><ul className="sellos" style={{ listStyle: 'none', padding: 0 }}>{f.amenities.map((a) => <li key={a} className="sello dir">{servicioEn(l, a)}</li>)}</ul></div>}
               {(f.check_in_time || f.check_out_time) && <p><strong>{t({ es: 'Horarios:', en: 'Times:', pt: 'Horários:' })}</strong> {f.check_in_time && `${t({ es: 'entrada desde las', en: 'check-in from', pt: 'entrada a partir das' })} ${f.check_in_time.slice(0, 5)}`}{f.check_in_time && f.check_out_time && ' · '}{f.check_out_time && `${t({ es: 'salida hasta las', en: 'check-out until', pt: 'saída até as' })} ${f.check_out_time.slice(0, 5)}`}</p>}
-              {(f.policies || f.cancelacion) && <div><h2 className="subtitulo">{t({ es: 'Políticas', en: 'Policies', pt: 'Políticas' })}</h2>
+              {(f.policies || f.cancelacion || cobro) && <div><h2 className="subtitulo">{t({ es: 'Políticas', en: 'Policies', pt: 'Políticas' })}</h2>
                 {f.cancelacion && <p><strong>{t({ es: 'Cancelación', en: 'Cancellation', pt: 'Cancelamento' })} {t(CANCELACION[f.cancelacion].nombre).toLowerCase()}:</strong> {t(CANCELACION[f.cancelacion])}</p>}
+                {textoCobro && <p><strong>{t({ es: 'Pago de la seña:', en: 'Deposit:', pt: 'Pagamento do sinal:' })}</strong> {textoCobro}</p>}
                 {f.policies && <p style={{ whiteSpace: 'pre-line' }}>{f.policies}</p>}</div>}
+              {!f.informativo && <p className="chica" style={{ margin: 0 }}><Link href={`/denunciar?a=${f.slug}`}>{t({ es: 'Denunciar este alojamiento', en: 'Report this property', pt: 'Denunciar esta hospedagem' })}</Link></p>}
               {f.rooms.length > 0 && (
                 <div><h2 className="subtitulo">{t({ es: 'Habitaciones', en: 'Rooms', pt: 'Quartos' })}</h2>
                   <div className="tabla" style={{ marginTop: 12 }}><table>
@@ -265,6 +271,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                   <h2 className="subtitulo" style={{ fontSize: 20 }}>{t({ es: 'Disponibilidad', en: 'Availability', pt: 'Disponibilidade' })}</h2>
                   <CalendarioLibre completos={(completos ?? []) as string[]} hoy={hoy} l={l} />
                   {f.cancelacion && <p className="chica" style={{ margin: 0 }}><strong>{t({ es: 'Cancelación', en: 'Cancellation', pt: 'Cancelamento' })}:</strong> {t(CANCELACION[f.cancelacion])}</p>}
+                  {textoCobro && <p className="chica" style={{ margin: 0 }}>{textoCobro}</p>}
                 </div>
               )}
 

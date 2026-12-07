@@ -116,3 +116,22 @@ export async function avisarConfirmacion(r: Confirmada, e: Alojamiento) {
     responderA: e.email,
   })
 }
+
+/** El alojamiento aceptó la solicitud y pide la seña: el viajero la paga desde "Seguí tu reserva". */
+export async function avisarSena(r: Confirmada, e: { name: string; email: string | null }, monto: number, titular: string) {
+  if (!r.guests?.email) return false
+  const t = traductor(r.lang)
+  return enviarEmail({
+    para: r.guests.email,
+    asunto: t({ es: `${e.name} aceptó tu reserva: falta la seña · ${r.code}`, en: `${e.name} accepted your booking: deposit pending · ${r.code}`, pt: `${e.name} aceitou sua reserva: falta o sinal · ${r.code}` }),
+    titulo: t({ es: `${r.guests.full_name.split(' ')[0]}, ¡tu lugar te espera!`, en: `${r.guests.full_name.split(' ')[0]}, your place is waiting!`, pt: `${r.guests.full_name.split(' ')[0]}, seu lugar está esperando!` }),
+    lineas: [
+      t({ es: `${e.name} aceptó tu reserva ${r.code}. Para confirmarla, pagá la seña de ${ars(monto)} con Mercado Pago.`, en: `${e.name} accepted your booking ${r.code}. To confirm it, pay the ${ars(monto)} deposit with Mercado Pago.`, pt: `${e.name} aceitou sua reserva ${r.code}. Para confirmar, pague o sinal de ${ars(monto)} com Mercado Pago.` }),
+      `${r.rooms?.type_name ?? ''} · ${fechaEn(r.lang, r.check_in)} → ${fechaEn(r.lang, r.check_out)}`,
+      t({ es: `El pago va directo al alojamiento (cuenta de Mercado Pago de ${titular}). RentalMundo no cobra ni retiene tu dinero.`, en: `The payment goes straight to the host (Mercado Pago account of ${titular}). RentalMundo never collects or holds your money.`, pt: `O pagamento vai direto para a hospedagem (conta do Mercado Pago de ${titular}). O RentalMundo não cobra nem retém seu dinheiro.` }),
+      t({ es: 'Para entrar vas a necesitar el código de reserva y el email con el que reservaste.', en: 'You’ll need your booking code and the email you booked with.', pt: 'Você vai precisar do código da reserva e do e-mail usado.' }),
+    ],
+    boton: { texto: t({ es: 'Pagar la seña', en: 'Pay the deposit', pt: 'Pagar o sinal' }), url: `${SITIO()}/mi-reserva?c=${r.code}` },
+    responderA: e.email,
+  })
+}

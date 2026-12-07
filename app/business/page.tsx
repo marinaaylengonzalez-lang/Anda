@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import InstalarApp from '@/components/InstalarApp'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
 import { ars, enlaceWhatsApp, ESTADOS, fecha, hoyAR, noches, sumarDias } from '@/lib/formato'
@@ -106,6 +107,8 @@ export default async function Inicio() {
           <Link className="btn chico" href="/business/reservas/nueva">+ Cargar reserva</Link>
         </div>}
       </header>
+      <InstalarApp />
+      {est.status === 'suspendido' && <p className="aviso error" role="alert">Tu alojamiento está suspendido y no aparece en el buscador. Revisá <Link href="/business/denuncias">Denuncias</Link> o escribinos.</p>}
 
       {est.status !== 'publicado' && checklist}
 
