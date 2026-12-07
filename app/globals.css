@@ -115,7 +115,7 @@ img { max-width: 100% }
 .grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px }
 .ficha { border-radius: var(--radio); background: var(--blanco); color: var(--carbon); overflow: hidden; box-shadow: var(--sombra); border: 1px solid var(--linea); display: flex; flex-direction: column; text-decoration: none; transition: transform .2s ease }
 .ficha:hover { box-shadow: 0 2px 4px rgba(7, 59, 104, .08), 0 12px 28px rgba(7, 59, 104, .12) }
-.ficha .foto { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; display: block; background: var(--gris) }
+.ficha .foto { aspect-ratio: 16 / 9; width: 100%; height: auto; object-fit: cover; display: block; background: var(--gris) }
 .ficha .cuerpo { padding: 18px 20px 22px; display: grid; gap: 4px; flex: 1; align-content: start }
 .ficha h3 { font-size: 21px; font-weight: 700 }
 .ficha .donde { margin: 0 0 6px; font-size: 15px; color: var(--suave) }
@@ -269,15 +269,15 @@ details.caja > div { padding: 0 20px 20px }
 .galeria figure { margin: 0; display: grid; gap: 6px }
 .galeria img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 14px; background: var(--gris) }
 .galeria .acciones { display: flex; flex-wrap: wrap; gap: 6px }
-.galeria { position: relative; display: grid; gap: 8px; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); aspect-ratio: 16/7; border-radius: var(--radio); overflow: hidden; margin: 0 0 24px }
-.galeria button:not(.ver-todas) { position: relative; padding: 0; border: 0; cursor: zoom-in; background: var(--hielo); overflow: hidden }
-.galeria .principal { grid-row: span 2 }
-.galeria.n1 { grid-template-columns: 1fr; grid-template-rows: 1fr } .galeria.n1 .principal { grid-row: auto }
-.galeria.n2, .galeria.n3 { grid-template-columns: 2fr 1fr }
-.galeria button img { transition: transform .4s ease }
-.galeria button:hover img { transform: scale(1.03) }
-.galeria .ver-todas { position: absolute; right: 12px; bottom: 12px; background: var(--blanco); color: var(--petroleo) }
-@media (max-width: 760px) { .galeria { grid-template-columns: 1fr; grid-template-rows: 1fr; aspect-ratio: 4/3 } .galeria button:not(.principal):not(.ver-todas) { display: none } .galeria .principal { grid-row: auto } }
+.galeria-ficha { position: relative; display: grid; gap: 8px; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); aspect-ratio: 16/7; border-radius: var(--radio); overflow: hidden; margin: 0 0 24px }
+.galeria-ficha button:not(.ver-todas) { position: relative; padding: 0; border: 0; cursor: zoom-in; background: var(--hielo); overflow: hidden }
+.galeria-ficha .principal { grid-row: span 2 }
+.galeria-ficha.n1 { grid-template-columns: 1fr; grid-template-rows: 1fr } .galeria-ficha.n1 .principal { grid-row: auto }
+.galeria-ficha.n2, .galeria-ficha.n3 { grid-template-columns: 2fr 1fr }
+.galeria-ficha button img { transition: transform .4s ease }
+.galeria-ficha button:hover img { transform: scale(1.03) }
+.galeria-ficha .ver-todas { position: absolute; right: 12px; bottom: 12px; background: var(--blanco); color: var(--petroleo) }
+@media (max-width: 760px) { .galeria-ficha { grid-template-columns: 1fr; grid-template-rows: 1fr; aspect-ratio: 4/3 } .galeria-ficha button:not(.principal):not(.ver-todas) { display: none } .galeria-ficha .principal { grid-row: auto } }
 .visor { width: 100vw; height: 100svh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #06213B; color: #fff }
 .visor::backdrop { background: rgba(6, 33, 59, .9) }
 .visor-cab { position: absolute; inset: 0 0 auto 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-weight: 600 }
@@ -368,3 +368,26 @@ main:focus { outline: none }
 .cargando span { display: block; height: 18px; border-radius: 8px; background: linear-gradient(90deg, var(--hielo), #F6FAFD, var(--hielo)); background-size: 200% 100%; animation: brillo 1.2s linear infinite }
 @keyframes brillo { to { background-position: -200% 0 } }
 @media (prefers-reduced-motion: reduce) { .cargando span { animation: none } }
+
+/* Planes: selector mensual / anual */
+.periodo { justify-self: center; display: inline-flex; gap: 4px; padding: 4px; margin: 0; border: 1px solid var(--linea); border-radius: 14px; background: var(--blanco) }
+.periodo label { position: relative; cursor: pointer }
+.periodo input { position: absolute; opacity: 0; width: 1px; height: 1px }
+.periodo span { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; font-weight: 600; color: var(--petroleo) }
+.periodo b { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--ambar); color: var(--petroleo) }
+.periodo input:checked + span { background: var(--petroleo); color: var(--blanco) }
+.periodo input:focus-visible + span { outline: 3px solid var(--foco); outline-offset: 2px }
+.solo-anual { display: none }
+.con-periodo:has(input[value="anual"]:checked) .solo-anual { display: block }
+.con-periodo:has(input[value="anual"]:checked) .solo-mensual { display: none }
+.plan .ahorro { display: inline-block; margin: 6px 0 0; padding: 4px 10px; border-radius: 999px; background: #DDF2E6; color: #145C33; font-size: 13px; font-weight: 700 }
+.plan.marca .ahorro { background: var(--ambar); color: var(--petroleo) }
+
+/* Videos tipo reel: verticales, en fila que se desliza */
+.reels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 240px); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px }
+.reels figure { margin: 0; display: grid; gap: 8px; scroll-snap-align: start }
+.reels video { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 16px; background: #06213B }
+.reels figcaption { display: grid; gap: 6px; font-size: 14px; color: var(--suave) }
+.material { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px }
+.material a { display: grid; gap: 4px; text-decoration: none; font-size: 12px; color: var(--suave) }
+.material img, .material video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--hielo) }

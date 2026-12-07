@@ -6,6 +6,7 @@ import { ars, fechaLarga } from '@/lib/formato'
 import { pedirPlan } from '../acciones'
 import Link from 'next/link'
 import { incluidos, suma } from '@/lib/beneficios'
+import { MESES_ANUAL } from '@/components/Planes'
 
 const ESTADO: Record<string, string> = { activa: 'Activa', prueba: 'Prueba gratis', pendiente_pago: 'Pago pendiente', vencida: 'Vencida', cancelada: 'Cancelada' }
 
@@ -57,6 +58,12 @@ export default async function MiPlan() {
           ))}</ul>
           <Formulario accion={pedirPlan} boton={`Quiero el plan ${siguiente.name}`}>
             <input type="hidden" name="plan" value={siguiente.code} />
+            <fieldset className="segmentos">
+              <legend>Forma de pago</legend>
+              <label><input type="radio" name="periodo" value="mensual" defaultChecked /><span>Mensual{precioArs(siguiente, cambio) ? ` · ${ars(precioArs(siguiente, cambio))}` : ''}</span></label>
+              <label><input type="radio" name="periodo" value="anual" /><span>Anual{precioArs(siguiente, cambio) ? ` · ${ars(precioArs(siguiente, cambio) * MESES_ANUAL)} (2 meses gratis)` : ''}</span></label>
+            </fieldset>
+
             <input type="hidden" name="notes" value="Pedido desde Mi plan" />
           </Formulario>
         </section>
@@ -70,6 +77,11 @@ export default async function MiPlan() {
             <label>Plan<select name="plan" required defaultValue="">{[<option key="" value="" disabled>Elegí</option>, ...otros.map((p) => <option key={p.code} value={p.code}>{p.name} · {precioArs(p, cambio) ? `${ars(precioArs(p, cambio))} por mes` : 'Gratis'}</option>)]}</select></label>
             <label>Comentario (opcional)<input name="notes" maxLength={500} placeholder="Mejor horario para llamarte, dudas…" /></label>
           </div>
+          <fieldset className="segmentos">
+            <legend>Forma de pago</legend>
+            <label><input type="radio" name="periodo" value="mensual" defaultChecked /><span>Mensual</span></label>
+            <label><input type="radio" name="periodo" value="anual" /><span>Anual: 2 meses gratis</span></label>
+          </fieldset>
         </Formulario>
         {(pedidos ?? []).length > 0 && <ul className="chica">{(pedidos ?? []).map((p, i) => <li key={i}>{fechaLarga(p.created_at.slice(0, 10))}: pediste {planes.find((x) => x.code === p.plan_code)?.name} · {p.status}</li>)}</ul>}
       </section>

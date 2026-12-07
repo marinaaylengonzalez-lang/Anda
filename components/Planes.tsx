@@ -19,6 +19,7 @@ const filas = (maxRank: number): [string, ((p: Plan) => string | boolean) | null
   ['Botón de WhatsApp directo', f('whatsapp')],
   ['Teléfono, email, web y redes', f('contacto')],
   ['Fotos por alojamiento', (p) => lim(p.max_photos)],
+  ['Videos tipo reel en tu ficha', (p) => (p.features.includes('videos') ? `Hasta ${p.max_videos}` : false)],
   ['Reservas', null],
   ['Reservas online sin comisión', f('reservas_online')],
   ['Gestor de reservas y calendario', f('reservas')],
@@ -34,6 +35,7 @@ const filas = (maxRank: number): [string, ((p: Plan) => string | boolean) | null
   ['Mensajes listos por WhatsApp', f('mensajes')],
   ['Varios alojamientos', null],
   ['Alojamientos incluidos', (p) => String(p.max_establishments)],
+  ['Tu alojamiento en nuestras publicidades en Instagram y Facebook', f('publicidad_redes')],
   ['Soporte prioritario por WhatsApp', f('soporte_prioritario')],
 ]
 
@@ -42,31 +44,49 @@ const GANCHO: Record<string, string> = {
   aparece: 'Gratis para siempre, sin tarjeta',
   conecta: 'Insignia Verificado y aparecés antes que los perfiles gratis',
   reserva: 'Reservas online sin comisión. Probalo 30 días gratis',
-  gestiona: 'Sello Destacado: arriba de todo en tu ciudad',
-  pro: 'Primero en los resultados y en la página de inicio',
+  gestiona: 'Sello Destacado y videos tipo reel en tu ficha',
+  pro: 'Primero en los resultados y en nuestras publicidades en redes',
 }
 const LISTA: Record<string, string[]> = {
   aparece: ['Tu ficha en el buscador y el mapa', 'Hasta 5 fotos', 'Las opiniones de tus huéspedes'],
   conecta: ['Botón de WhatsApp con las fechas ya escritas', 'Teléfono, email, web y redes', 'Hasta 20 fotos', 'Cuántos te visitan, cuántos te escriben y en qué lugar aparecés'],
   reserva: ['Todo lo de Conectá, más:', 'Reservas online y gestor con calendario', 'Sincronizado con Booking y Airbnb', 'Tarifas, promociones y descuento RentalMundo', 'Respondés opiniones · 40 fotos'],
-  gestiona: ['Todo lo de Reservá, más:', 'Ficha de huéspedes: quién vuelve y cuánto gastó', 'Ocupación, ingresos y tarifa promedio', 'Mensajes listos: recordatorio, opinión y volver', 'Hasta 80 fotos'],
-  pro: ['Todo lo de Gestioná, más:', 'Hasta 10 alojamientos con distinta dirección', 'Un solo panel para todos', 'Fotos sin límite', 'Soporte prioritario por WhatsApp'],
+  gestiona: ['Todo lo de Reservá, más:', 'Videos tipo reel en tu ficha (hasta 3)', 'Ficha de huéspedes: quién vuelve y cuánto gastó', 'Ocupación, ingresos y tarifa promedio', 'Mensajes listos: recordatorio, opinión y volver', 'Hasta 80 fotos'],
+  pro: ['Todo lo de Gestioná, más:', 'Salís en nuestras publicidades en Instagram y Facebook', 'Hasta 10 alojamientos con distinta dirección', 'Hasta 10 videos y fotos sin límite', 'Soporte prioritario por WhatsApp'],
 }
 
 export default function Planes({ planes, cambio, actual }: { planes: Plan[]; cambio: Cambio; actual?: string }) {
   const precio = (p: Plan) => precioArs(p, cambio)
   const base = planes.find((p) => p.features.includes('reservas') && p.max_establishments === 1)
   return (
-    <div style={{ display: 'grid', gap: 24 }}>
+    <div className="con-periodo" style={{ display: 'grid', gap: 24 }}>
+      {/* Mensual o anual: cambia todos los precios a la vez, sin JavaScript (radios + CSS) */}
+      <fieldset className="periodo">
+        <legend className="sr">Forma de pago</legend>
+        <label><input type="radio" name="periodo-vista" value="mensual" defaultChecked /><span>Mensual</span></label>
+        <label><input type="radio" name="periodo-vista" value="anual" /><span>Anual <b>2 meses gratis</b></span></label>
+      </fieldset>
       <div className="planes">
         {planes.map((p) => (
           <article key={p.code} className={`plan${p.code === base?.code ? ' marca' : ''}${p.code === actual ? ' actual' : ''}`}>
             {p.code === actual ? <span className="pop">Tu plan actual</span> : p.code === base?.code ? <span className="pop">Recomendado para empezar a vender</span> : null}
             <h3>{p.name}</h3>
             {p.tagline && <p className="para">{p.tagline}</p>}
-            <p className="monto">{precio(p) > 0 ? ars(precio(p)) : 'Gratis'} {precio(p) > 0 && <small>por mes</small>}</p>
-            <p className="pesos">{precio(p) > 0 ? 'Precio final en pesos' : 'Para siempre'}</p>
-            {precio(p) > 0 && <p className="anual">o {ars(precio(p) * MESES_ANUAL)} pagando el año: 2 meses de regalo</p>}
+            {precio(p) > 0 ? (<>
+              <div className="solo-mensual">
+                <p className="monto">{ars(precio(p))} <small>por mes</small></p>
+                <p className="pesos">Precio final en pesos</p>
+                <p className="anual">Pagando el año: {ars(precio(p) * MESES_ANUAL)} (2 meses gratis)</p>
+              </div>
+              <div className="solo-anual">
+                <p className="monto">{ars(precio(p) * MESES_ANUAL)} <small>por año</small></p>
+                <p className="pesos">Equivale a {ars(Math.round((precio(p) * MESES_ANUAL) / 12))} por mes</p>
+                <p className="ahorro">Ahorrás {ars(precio(p) * (12 - MESES_ANUAL))} al año</p>
+              </div>
+            </>) : (<>
+              <p className="monto">Gratis</p>
+              <p className="pesos">Para siempre</p>
+            </>)}
             {GANCHO[p.code] && <p className="gancho">{GANCHO[p.code]}</p>}
             {p.max_establishments > 1 && <p className="pesos" style={{ fontWeight: 700, opacity: 1 }}>{ars(precio(p) / p.max_establishments)} por alojamiento con {p.max_establishments}</p>}
             <ul>{(LISTA[p.code] ?? []).map((x) => <li key={x}>{x}</li>)}</ul>
@@ -99,7 +119,7 @@ export default function Planes({ planes, cambio, actual }: { planes: Plan[]; cam
               })}</tr>)}</tbody>
         </table>
       </div>
-      <p className="chica" style={{ margin: 0 }}>Precios mensuales en pesos argentinos. Sin comisión por reserva en ningún plan. Cambiás o cancelás cuando quieras.</p>
+      <p className="chica" style={{ margin: 0 }}>Precios en pesos argentinos. Pagando el año abonás 10 meses y usás 12. Sin comisión por reserva en ningún plan. Cambiás o cancelás cuando quieras.</p>
       <p className="chica" style={{ margin: 0 }}>En camino: cobro de señas online con Mercado Pago, avisos por email, portal del huésped y control de limpieza y caja. Van a sumarse a los planes sin cambiar el precio de quienes ya estén.</p>
     </div>
   )

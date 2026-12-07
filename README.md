@@ -1,4 +1,4 @@
-# RentalMundo · v0.14.0
+# RentalMundo · v0.16.0
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
@@ -56,6 +56,7 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 12. En otra query, pegá `supabase/migrations/011_rentalmundo.sql` y tocá **Run** (cambia el nombre ANDÁ por RentalMundo en los textos guardados en la base).
 13. En otra query, pegá `supabase/migrations/012_seguridad.sql` y tocá **Run** (tope de solicitudes sin cuenta por alojamiento, permisos más estrictos y nombre en los mensajes).
 14. En otra query, pegá `supabase/migrations/013_fechas_cancelacion_favoritos.sql` y tocá **Run** (buscar por fechas libres, días ocupados en la ficha, política de cancelación y favoritos).
+15. En otra query, pegá `supabase/migrations/014_videos_y_publicidad.sql` y tocá **Run** (videos tipo reel para Gestioná y Pro, publicidad en redes para Pro).
 
 **App del alojamiento en el celular:** el panel (`/business`) se adapta al celular con una barra abajo (Hoy, Calendario, + Reserva, Reservas, Más). Para instalarlo como app: abrí el panel en el celular y elegí "Agregar a pantalla de inicio" (Android: menú ⋮ → Instalar app; iPhone: Compartir → Agregar a inicio). Abre directo en "Hoy".
 

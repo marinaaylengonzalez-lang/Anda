@@ -11,6 +11,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline' https://unpkg.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
+  `media-src 'self' ${supabase}`,
   `connect-src 'self' ${supabase} ${supabase.replace('https://', 'wss://')} https://nominatim.openstreetmap.org`,
   "frame-src 'none'",
   "frame-ancestors 'none'",

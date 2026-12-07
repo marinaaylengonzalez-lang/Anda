@@ -346,10 +346,13 @@ export async function borrarBloqueo(_: Estado, fd: FormData): Promise<Estado> {
 export async function pedirPlan(_: Estado, fd: FormData): Promise<Estado> {
   const { sb, est } = await ctx()
   const plan = campo(fd, 'plan', 40)
-  const { error } = await sb.from('plan_requests').insert({ org_id: est.org_id, plan_code: plan, notes: campo(fd, 'notes', 500) || null })
+  // La forma de pago viaja en la nota del pedido para que la administración la vea al activarlo
+  const periodo = fd.get('periodo') === 'anual' ? 'Pago ANUAL (12 meses al precio de 10)' : 'Pago mensual'
+  const nota = campo(fd, 'notes', 450)
+  const { error } = await sb.from('plan_requests').insert({ org_id: est.org_id, plan_code: plan, notes: nota ? `${periodo} · ${nota}` : periodo })
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business/plan')
-  return { ok: 'Recibimos tu pedido. Te contactamos para activarlo y coordinar el pago.' }
+  return { ok: fd.get('periodo') === 'anual' ? 'Recibimos tu pedido con pago anual: 12 meses al precio de 10. Te contactamos para activarlo.' : 'Recibimos tu pedido. Te contactamos para activarlo y coordinar el pago.' }
 }
 
 // ---------- Fotos ----------
@@ -377,6 +380,32 @@ export async function borrarFoto(_: Estado, fd: FormData): Promise<Estado> {
   await sb.storage.from('fotos').remove([foto.path])
   revalidatePath('/business/fotos')
   return { ok: 'Foto borrada.' }
+}
+
+// ---------- Videos (tipo reel) ----------
+
+export async function registrarVideo(path: string, caption: string): Promise<Estado> {
+  const { sb, est } = await ctx()
+  if (typeof path !== 'string' || !RUTA_FOTO.test(path) || !path.startsWith(est.id + '/')) return { error: 'Video inválido.' }
+  const texto = typeof caption === 'string' ? caption.trim().slice(0, 140) : ''
+  const { data: ult } = await sb.from('establishment_videos').select('sort').eq('establishment_id', est.id).order('sort', { ascending: false }).limit(1).maybeSingle()
+  const { error } = await sb.from('establishment_videos').insert({ establishment_id: est.id, path, caption: texto || null, sort: (ult?.sort ?? 0) + 1 })
+  if (error) return { error: mensajeError(error, 'No pudimos guardar el video. Revisá tu plan o el cupo de videos.') }
+  revalidatePath('/business/videos')
+  return { ok: 'Video guardado.' }
+}
+
+export async function borrarVideo(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const id = campo(fd, 'id', 40)
+  if (!UUID.test(id)) return { error: 'Video inválido.' }
+  const { data: video } = await sb.from('establishment_videos').select('path').eq('id', id).eq('establishment_id', est.id).maybeSingle()
+  if (!video) return { error: 'Ese video ya no está.' }
+  const { error } = await sb.from('establishment_videos').delete().eq('id', id)
+  if (error) return { error: mensajeError(error) }
+  await sb.storage.from('videos').remove([video.path])
+  revalidatePath('/business/videos')
+  return { ok: 'Video borrado.' }
 }
 
 export async function fotoDePortada(_: Estado, fd: FormData): Promise<Estado> {

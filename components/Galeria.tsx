@@ -19,7 +19,7 @@ export default function Galeria({ fotos, textos }: { fotos: Foto[]; textos: { ve
 
   return (
     <>
-      <div className={`galeria n${Math.min(fotos.length, 5)}`}>
+      <div className={`galeria-ficha n${Math.min(fotos.length, 5)}`}>
         {fotos.slice(0, 5).map((f, i) => (
           <button key={f.src} type="button" className={i === 0 ? 'principal' : undefined} onClick={() => abrir(i)} aria-label={`${textos.ver} · ${i + 1} ${textos.de} ${fotos.length}`}>
             <Image src={f.src} alt={f.alt} fill sizes={i === 0 ? '(max-width: 760px) 100vw, 60vw' : '(max-width: 760px) 50vw, 20vw'} priority={i === 0} style={{ objectFit: 'cover' }} />

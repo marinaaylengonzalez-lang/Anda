@@ -56,18 +56,24 @@ export function Cabana() {
   )
 }
 
-/** Paisaje de reemplazo cuando el alojamiento todavía no subió foto. El tono sale del nombre. */
+/**
+ * Reemplazo sobrio cuando el alojamiento todavía no subió fotos: fondo de la marca y el pin con la órbita.
+ * El tono varía apenas según el nombre, para que una grilla de perfiles sin foto no se vea repetida.
+ */
 export function Paisaje({ semilla, className }: { semilla: string; className?: string }) {
   let h = 0
-  for (const c of semilla) h = (h * 31 + c.charCodeAt(0)) % 360
+  for (const c of semilla) h = (h * 31 + c.charCodeAt(0)) % 4
+  const fondo = ['#EEF6FB', '#E8F1F8', '#F1F6FA', '#E6EFF6'][h]
   return (
     <svg className={className} viewBox="0 0 340 190" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-      <rect width="340" height="190" fill={`hsl(${h} 45% 82%)`} />
-      <circle cx="262" cy="56" r="26" fill={`hsl(${h} 70% 92%)`} />
-      <path d="M0 130 Q80 70 170 118 T340 100 V190 H0Z" fill={`hsl(${(h + 120) % 360} 32% 38%)`} />
-      <path d="M0 160 Q110 120 210 150 T340 140 V190 H0Z" fill="#073B68" />
-      <rect x="128" y="98" width="70" height="46" fill={`hsl(${h} 40% 52%)`} />
-      <path d="M120 102 L163 72 L206 102Z" fill="#183247" /><rect x="155" y="118" width="16" height="26" fill="#F6D58E" />
+      <rect width="340" height="190" fill={fondo} />
+      <path d="M0 190 L340 120 V190Z" fill="#073B68" opacity=".04" />
+      <g transform="translate(170 92)">
+        <path d="M0 46 C-12 30 -30 12 -30 -6 a30 30 0 0 1 60 0 C30 12 12 30 0 46Z" fill="#D3E3EF" />
+        <circle cx="0" cy="-6" r="14" fill="none" stroke="#B9CFE0" strokeWidth="3" />
+        <path d="M-14 -6 h28 M0 -20 v28" stroke="#B9CFE0" strokeWidth="2" />
+        <path d="M-40 -18 A44 44 0 0 1 34 -36" fill="none" stroke="#FFC27A" strokeWidth="4" strokeLinecap="round" />
+      </g>
     </svg>
   )
 }

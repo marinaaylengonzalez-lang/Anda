@@ -8,7 +8,7 @@ import Formulario from '@/components/Formulario'
 import { Paisaje } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
 import { ars, esBot, esFecha, estrellas, fecha, fechaLarga, hoyAR, sumarDias } from '@/lib/formato'
-import { urlFoto } from '@/lib/fotos'
+import { urlFoto, urlVideo } from '@/lib/fotos'
 import { textoPrecio, type ModoPrecio } from '@/lib/reservas'
 import { refUsd, servicioEn, textos, tipoEn, traductor, type Idioma } from '@/lib/idioma'
 import { getCambio } from '@/lib/datos'
@@ -105,6 +105,8 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
   const { data: fav } = auth.user && !f.informativo
     ? await r.sb.from('favorites').select('establishment_id').eq('user_id', auth.user.id).eq('establishment_id', f.id).maybeSingle()
     : { data: null }
+  // Videos tipo reel: la base solo los devuelve si el plan del alojamiento los incluye
+  const { data: videos } = f.informativo ? { data: [] } : await r.sb.from('establishment_videos').select('path, caption').eq('establishment_id', f.id).order('sort').order('created_at')
   const { data: completos } = f.rooms.length > 0 ? await r.sb.rpc('dias_completos', { p_slug: f.slug, p_dias: 62 }) : { data: [] }
   const entrada = esFecha(sp.entrada) && sp.entrada >= hoy ? sp.entrada : ''
   const salida = esFecha(sp.salida) && entrada && sp.salida > entrada ? sp.salida : ''
@@ -189,6 +191,18 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
           {f.photos.length > 0 && (
             <Galeria fotos={f.photos.map((p, i) => ({ src: urlFoto(p), alt: `${t({ es: 'Foto', en: 'Photo', pt: 'Foto' })} ${i + 1} · ${f.name}` }))}
               textos={{ ver: t({ es: 'Ver fotos', en: 'See photos', pt: 'Ver fotos' }), cerrar: t({ es: 'Cerrar', en: 'Close', pt: 'Fechar' }), anterior: t({ es: 'Foto anterior', en: 'Previous photo', pt: 'Foto anterior' }), siguiente: t({ es: 'Foto siguiente', en: 'Next photo', pt: 'Próxima foto' }), de: t({ es: 'de', en: 'of', pt: 'de' }) }} />
+          )}
+
+          {(videos ?? []).length > 0 && (
+            <section aria-labelledby="t-videos" style={{ display: 'grid', gap: 12, marginBottom: 24 }}>
+              <h2 id="t-videos" className="subtitulo">{t({ es: 'Videos', en: 'Videos', pt: 'Vídeos' })}</h2>
+              <div className="reels">{(videos ?? []).map((v, i) => (
+                <figure key={v.path}>
+                  <video src={urlVideo(v.path)} controls playsInline preload="metadata" aria-label={v.caption ?? `${t({ es: 'Video', en: 'Video', pt: 'Vídeo' })} ${i + 1} · ${f.name}`} />
+                  {v.caption && <figcaption>{v.caption}</figcaption>}
+                </figure>
+              ))}</div>
+            </section>
           )}
 
           {f.informativo && (
