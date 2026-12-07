@@ -1,6 +1,6 @@
 /** Ilustraciones de marca (SVG propios). Solo usan archivos del propio sitio. */
 
-export function Llave() {
+export function Llave({ texto = 'Tu reserva' }: { texto?: string }) {
   return (
     <svg className="objeto" viewBox="0 0 400 520" role="img" aria-label="Llave de habitación con llavero de RentalMundo" style={{ ['--ow' as string]: '400px' }}>
       <ellipse cx="205" cy="500" rx="120" ry="13" fill="rgba(0,0,0,.28)" />
@@ -16,7 +16,7 @@ export function Llave() {
         <rect x="112" y="112" width="180" height="314" rx="28" fill="none" stroke="#FF8A00" strokeWidth="3" />
         <circle cx="202" cy="150" r="15" fill="#073B68" />
         <image href="/simbolo.png" x="147" y="190" width="110" height="130" preserveAspectRatio="xMidYMid meet" />
-        <text x="202" y="392" textAnchor="middle" fontWeight="600" fontSize="20" fill="#073B68" style={{ fontFamily: 'inherit' }}>Habitación 7</text>
+        <text x="202" y="392" textAnchor="middle" fontWeight="700" fontSize="24" fill="#073B68" style={{ fontFamily: 'inherit' }}>{texto}</text>
       </g>
     </svg>
   )

@@ -58,7 +58,7 @@ export default async function Inicio() {
         <section className="escena" data-bg="#073B68" data-fg="#F5F9FC" style={escena('#073B68', '#F5F9FC', '#105A99')} aria-labelledby="t1">
           <div className="escenario">
             <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(6rem,26vw,25rem)' }} data-v="0.18">MUNDO</p>
-            <Llave />
+            <Llave texto={t({ es: 'Tu reserva', en: 'Your stay', pt: 'Sua reserva' })} />
           </div>
           <div className="info">
             <div>
