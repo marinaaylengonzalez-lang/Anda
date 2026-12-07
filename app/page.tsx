@@ -55,7 +55,7 @@ export default async function Inicio() {
       <Escenas />
       <Encabezado flotante />
       <main id="contenido" tabIndex={-1}>
-        <section className="escena" data-bg="#073B68" data-fg="#F5F9FC" style={escena('#073B68', '#F5F9FC', '#0B4A80')} aria-labelledby="t1">
+        <section className="escena" data-bg="#073B68" data-fg="#F5F9FC" style={escena('#073B68', '#F5F9FC', '#105A99')} aria-labelledby="t1">
           <div className="escenario">
             <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(6rem,26vw,25rem)' }} data-v="0.18">MUNDO</p>
             <Llave />
@@ -84,7 +84,7 @@ export default async function Inicio() {
           </div>
         </section>
 
-        <section className="escena" id="destinos" data-bg="#EEF6FB" data-fg="#073B68" style={escena('#EEF6FB', '#073B68', '#D3E6F4')} aria-labelledby="t2">
+        <section className="escena" id="destinos" data-bg="#EEF6FB" data-fg="#073B68" style={escena('#EEF6FB', '#073B68', '#AFCFEA')} aria-labelledby="t2">
           <div className="escenario">
             <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(5rem,21vw,20rem)' }} data-v="0.18">VIAJÁ</p>
             <Montana />
@@ -107,7 +107,7 @@ export default async function Inicio() {
           </div>
         </section>
 
-        <section className="escena" id="categorias" data-bg="#FFFFFF" data-fg="#183247" style={escena('#FFFFFF', '#183247', '#FFE7C7')} aria-labelledby="t3">
+        <section className="escena" id="categorias" data-bg="#FFFFFF" data-fg="#183247" style={escena('#FFFFFF', '#183247', '#FFCB8A')} aria-labelledby="t3">
           <div className="escenario">
             <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(4rem,15vw,15rem)' }} data-v="0.18">QUEDATE</p>
             <Cabana />
