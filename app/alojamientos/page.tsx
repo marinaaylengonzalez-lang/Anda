@@ -9,7 +9,7 @@ import { getCambio, getProvincias, getTipos } from '@/lib/datos'
 import { textos, tipoEn } from '@/lib/idioma'
 import JsonLd from '@/components/JsonLd'
 import { alternos, LOCALE, MARCA, OG_IMAGEN, SITIO } from '@/lib/seo'
-import { ars, esFecha } from '@/lib/formato'
+import { ars, esFecha, noches } from '@/lib/formato'
 import MapaResultados from '@/components/MapaResultados'
 
 
@@ -68,6 +68,8 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
     sb.rpc('buscar_alojamientos', {
       p_provincia: provincia ?? null, p_ciudad: ciudad ?? null, p_tipo: tipo ?? null,
       p_huespedes: huespedes ?? null, p_limite: POR_PAGINA + 1, p_desde: (pagina - 1) * POR_PAGINA,
+      // Con fechas, solo aparecen los que tienen lugar (los que no cargaron habitaciones quedan al final)
+      p_entrada: entrada && salida ? entrada : null, p_salida: entrada && salida ? salida : null,
     }),
   ])
   const filas = (data ?? []) as Resultado[]
@@ -102,7 +104,7 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
     <>
       {lista && <JsonLd datos={lista} />}
       <Encabezado />
-      <main className="banda" style={{ paddingTop: 24 }}>
+      <main id="contenido" tabIndex={-1} className="banda" style={{ paddingTop: 24 }}>
         <div className="ancho" style={{ display: 'grid', gap: 28 }}>
           <h1 className="titulo">{(() => {
             const tip = tipos.find((x) => x.code === tipo)
@@ -131,7 +133,7 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
                 ? <MapaResultados puntos={puntos} textoVer={t({ es: 'Ver alojamiento', en: 'See place', pt: 'Ver hospedagem' })} textoError={t({ es: 'No pudimos cargar el mapa. Podés ver los resultados en la lista.', en: 'We couldn’t load the map. You can still browse the list.', pt: 'Não conseguimos carregar o mapa. Veja os resultados na lista.' })} />
                 : <p className="aviso info">{t({ es: 'Estos alojamientos todavía no marcaron su ubicación en el mapa.', en: 'These places haven’t set their location on the map yet.', pt: 'Estas hospedagens ainda não marcaram sua localização no mapa.' })}</p>)}
               {mapa && puntos.length > 0 && puntos.length < resultados.length && <p className="chica" style={{ margin: 0 }}>{t({ es: `${resultados.length - puntos.length} de estos alojamientos todavía no marcaron su ubicación: los ves en la lista de abajo.`, en: `${resultados.length - puntos.length} of these places haven’t set their location yet: see them in the list below.`, pt: `${resultados.length - puntos.length} destas hospedagens ainda não marcaram a localização: veja na lista abaixo.` })}</p>}
-              <div className="grilla">{resultados.map((a) => <TarjetaAlojamiento key={a.slug} a={a} consulta={consulta ? `?${consulta}` : ''} l={l} cambio={cambio?.ars_per_usd} />)}</div>
+              <div className="grilla">{resultados.map((a) => <TarjetaAlojamiento key={a.slug} a={a} consulta={consulta ? `?${consulta}` : ''} l={l} cambio={cambio?.ars_per_usd} noches={entrada && salida ? noches(entrada, salida) : undefined} />)}</div>
             </>
           )}
           {(pagina > 1 || hayMas) && (

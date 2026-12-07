@@ -19,7 +19,7 @@ export default async function Huespedes({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <header><div><h1>Huéspedes</h1><p style={{ margin: '.4em 0 0' }}>Todos los que se alojaron o tienen reserva, sin repetidos.</p></div></header>
+      <header><div><h1>Huéspedes</h1><p style={{ margin: '.4em 0 0' }}>Todos los que se alojaron o tienen reserva, sin repetidos.</p></div><a className="btn linea chico" href="/business/exportar/huespedes" download>Descargar planilla</a></header>
       <div className="kpis">
         <div className="kpi"><span>Huéspedes</span><strong>{lista.length}</strong></div>
         <div className="kpi"><span>Volvieron más de una vez</span><strong>{vuelven}</strong></div>

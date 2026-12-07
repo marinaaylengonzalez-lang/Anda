@@ -54,7 +54,7 @@ export default async function Inicio() {
       <JsonLd datos={datos} />
       <Escenas />
       <Encabezado flotante />
-      <main>
+      <main id="contenido" tabIndex={-1}>
         <section className="escena" data-bg="#073B68" data-fg="#F5F9FC" style={escena('#073B68', '#F5F9FC', '#0B4A80')} aria-labelledby="t1">
           <div className="escenario">
             <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(6rem,26vw,25rem)' }} data-v="0.18">MUNDO</p>

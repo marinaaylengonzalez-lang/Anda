@@ -24,6 +24,9 @@ export default async function MiCuenta() {
   ])
   const reservas = (data ?? []) as unknown as Fila[]
   const hoy = hoyAR()
+  const { data: favoritos } = await sb.from('favorites').select('establishments(slug, name, city, status)').eq('user_id', user.id).order('created_at', { ascending: false })
+  const misFavoritos = ((favoritos ?? []) as unknown as { establishments: { slug: string; name: string; city: string | null; status: string } | null }[])
+    .map((x) => x.establishments).filter((e): e is NonNullable<typeof e> => !!e && e.status === 'publicado')
   const { data: hechas } = reservas.length ? await sb.from('reviews').select('reservation_id').eq('traveler_id', user.id) : { data: [] }
   const opinadas = new Set((hechas ?? []).map((o) => o.reservation_id))
   const paraOpinar = reservas.filter((r) => !opinadas.has(r.id) && (r.status === 'finalizada' || (['confirmada', 'parcialmente_pagada', 'pagada', 'check_in'].includes(r.status) && r.check_out <= hoy)))
@@ -31,7 +34,7 @@ export default async function MiCuenta() {
   return (
     <>
       <Encabezado />
-      <main className="banda" style={{ paddingTop: 24 }}>
+      <main id="contenido" tabIndex={-1} className="banda" style={{ paddingTop: 24 }}>
         <div className="ancho" style={{ display: 'grid', gap: 28 }}>
           <div className="cabeza" style={{ marginBottom: 0 }}>
             <div><h1 className="titulo">Hola{perfil?.full_name ? `, ${perfil.full_name.split(' ')[0]}` : ''}</h1><p>Acá ves tus solicitudes de reserva y su estado.</p>{perfil?.is_admin && <p><Link className="btn chico oscuro" href="/admin">Administración RentalMundo</Link></p>}</div>
@@ -40,6 +43,13 @@ export default async function MiCuenta() {
               <form action={salir}><button className="btn linea" type="submit">Salir</button></form>
             </div>
           </div>
+
+          <section className="tarjeta" aria-labelledby="t-fav" style={{ display: 'grid', gap: 12 }}>
+            <h2 id="t-fav" className="subtitulo">Mis favoritos</h2>
+            {misFavoritos.length === 0
+              ? <p style={{ margin: 0 }}>Tocá <strong>♡ Guardar en favoritos</strong> en cualquier alojamiento para tenerlo a mano acá.</p>
+              : <ul className="lista-fav">{misFavoritos.map((e) => <li key={e.slug}><Link href={`/alojamiento/${e.slug}`}><strong>{e.name}</strong>{e.city && <span className="chica"> · {e.city}</span>}</Link></li>)}</ul>}
+          </section>
 
           {reservas.length === 0 ? (
             <div className="vacio"><h2 className="subtitulo">Todavía no pediste reservas</h2><p>Buscá un alojamiento y pedí tu reserva directo, sin comisiones.</p><Link className="btn oscuro" href="/alojamientos">Buscar alojamiento</Link></div>

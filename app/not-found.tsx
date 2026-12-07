@@ -6,7 +6,7 @@ export default function NoEncontrado() {
   return (
     <>
       <Encabezado />
-      <main className="banda"><div className="vacio ancho">
+      <main id="contenido" tabIndex={-1} className="banda"><div className="vacio ancho">
         <h1 className="titulo">No encontramos esta página</h1>
         <p>Puede que el alojamiento ya no esté publicado o que el enlace tenga un error.</p>
         <Link className="btn oscuro" href="/alojamientos">Buscar alojamientos</Link>

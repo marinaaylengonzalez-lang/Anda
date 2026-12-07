@@ -24,7 +24,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const l = await idioma()
   return (
     <html lang={IDIOMAS.find((i) => i.code === l)?.html ?? 'es-AR'} className={inter.variable}>
-      <body>{children}</body>
+      <body>
+        {/* Para teclado y lectores de pantalla: salta el menú y va directo a lo importante */}
+        <a className="saltar" href="#contenido">Saltar al contenido</a>
+        {children}
+      </body>
     </html>
   )
 }

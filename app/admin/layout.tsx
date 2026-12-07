@@ -33,7 +33,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
           <form action={salir}><button className="btn linea chico" type="submit" style={{ color: 'inherit' }}>Salir</button></form>
         </div>
       </aside>
-      <main className="contenido">{children}</main>
+      <main id="contenido" tabIndex={-1} className="contenido">{children}</main>
     </div>
   )
 }

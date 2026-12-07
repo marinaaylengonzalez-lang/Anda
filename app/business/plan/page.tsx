@@ -4,6 +4,8 @@ import { contextoNegocio } from '@/lib/negocio'
 import { getCambio, getPlanes, precioArs } from '@/lib/datos'
 import { ars, fechaLarga } from '@/lib/formato'
 import { pedirPlan } from '../acciones'
+import Link from 'next/link'
+import { incluidos, suma } from '@/lib/beneficios'
 
 const ESTADO: Record<string, string> = { activa: 'Activa', prueba: 'Prueba gratis', pendiente_pago: 'Pago pendiente', vencida: 'Vencida', cancelada: 'Cancelada' }
 
@@ -17,6 +19,10 @@ export default async function MiPlan() {
   ])
   const usados = establecimientos.filter((e) => e.org_id === est.org_id).length
   const otros = planes.filter((p) => p.code !== plan?.code)
+  // El siguiente escalón: el plan de rango inmediato superior al actual
+  const siguiente = plan ? planes.filter((p) => p.rank > plan.rank).sort((a, b) => a.rank - b.rank)[0] : undefined
+  const nuevos = plan && siguiente ? suma(plan, siguiente) : []
+  const diferencia = plan && siguiente ? precioArs(siguiente, cambio) - precioArs(plan, cambio) : 0
 
   return (
     <>
@@ -30,6 +36,31 @@ export default async function MiPlan() {
       {sus?.status === 'prueba' && sus.current_period_end ? <p className="aviso info" style={{ margin: 0 }}>Estás probando el plan {plan?.name} gratis hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Después seguís con el plan gratis, sin perder nada de lo que cargaste. Si querés seguir con {plan?.name}, pedilo abajo.</p>
       : sus?.current_period_end && <p style={{ margin: 0 }}>Período pago hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Si no se renueva, tenés {sus.grace_days} días de gracia; después se pausan las funciones pagas y tus datos quedan guardados.</p>}
       {sus && sus.plan_code !== plan?.code && <p className="aviso info">Tu suscripción al plan pago venció: por ahora funcionás con el plan {plan?.name}. Renovala para recuperar todas las funciones. Tus datos están intactos.</p>}
+
+      {plan && (
+        <section className="tarjeta" aria-labelledby="t-incluye" style={{ display: 'grid', gap: 14 }}>
+          <h2 id="t-incluye" className="subtitulo" style={{ fontSize: 22 }}>Lo que incluye tu plan {plan.name}</h2>
+          <ul className="beneficios">{incluidos(plan).map((b) => (
+            <li key={b.code}><span className="tilde" aria-hidden="true">✓</span><div><strong>{b.href ? <Link href={b.href}>{b.nombre}</Link> : b.nombre}</strong><span>{b.detalle(plan)}</span></div></li>
+          ))}</ul>
+        </section>
+      )}
+
+      {siguiente && nuevos.length > 0 && (
+        <section className="tarjeta subir" aria-labelledby="t-subir" style={{ display: 'grid', gap: 14 }}>
+          <div>
+            <h2 id="t-subir" className="subtitulo" style={{ fontSize: 22 }}>Con {siguiente.name} sumás</h2>
+            <p style={{ margin: '.3em 0 0' }}>{siguiente.tagline}{diferencia > 0 ? ` · ${ars(diferencia)} más por mes` : ''}</p>
+          </div>
+          <ul className="beneficios">{nuevos.map((b) => (
+            <li key={b.nombre}><span className="tilde mas" aria-hidden="true">+</span><div><strong>{b.nombre}</strong><span>{b.detalle(siguiente)}</span></div></li>
+          ))}</ul>
+          <Formulario accion={pedirPlan} boton={`Quiero el plan ${siguiente.name}`}>
+            <input type="hidden" name="plan" value={siguiente.code} />
+            <input type="hidden" name="notes" value="Pedido desde Mi plan" />
+          </Formulario>
+        </section>
+      )}
 
       <section className="tarjeta">
         <h2 className="subtitulo" style={{ fontSize: 22, marginBottom: 8 }}>Cambiar de plan</h2>

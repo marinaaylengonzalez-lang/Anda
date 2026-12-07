@@ -63,3 +63,10 @@ const SERVICIOS: Record<string, [string, string]> = {
   'Vista a la pileta': ['Pool view', 'Vista para a piscina'],
 }
 export const servicioEn = (l: Idioma, s: string) => (l === 'es' ? s : SERVICIOS[s]?.[l === 'en' ? 0 : 1] ?? s)
+
+/** Políticas de cancelación estándar que elige el alojamiento (las mismas palabras en el panel y en la ficha). */
+export const CANCELACION: Record<'flexible' | 'moderada' | 'estricta', Txt & { nombre: Txt }> = {
+  flexible: { nombre: { es: 'Flexible', en: 'Flexible', pt: 'Flexível' }, es: 'Cancelación sin costo hasta 24 horas antes de la llegada.', en: 'Free cancellation up to 24 hours before arrival.', pt: 'Cancelamento sem custo até 24 horas antes da chegada.' },
+  moderada: { nombre: { es: 'Moderada', en: 'Moderate', pt: 'Moderada' }, es: 'Cancelación sin costo hasta 7 días antes de la llegada. Después, el alojamiento puede retener la seña.', en: 'Free cancellation up to 7 days before arrival. After that, the host may keep the deposit.', pt: 'Cancelamento sem custo até 7 dias antes da chegada. Depois, a hospedagem pode reter o sinal.' },
+  estricta: { nombre: { es: 'Estricta', en: 'Strict', pt: 'Rígida' }, es: 'Cancelación sin costo hasta 30 días antes de la llegada. Después, el alojamiento puede retener la seña.', en: 'Free cancellation up to 30 days before arrival. After that, the host may keep the deposit.', pt: 'Cancelamento sem custo até 30 dias antes da chegada. Depois, a hospedagem pode reter o sinal.' },
+}

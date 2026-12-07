@@ -84,6 +84,7 @@ export async function guardarAlojamiento(_: Estado, fd: FormData): Promise<Estad
     website: web || null, cover_url: portada || null,
     check_in_time: campo(fd, 'check_in_time', 5) || null, check_out_time: campo(fd, 'check_out_time', 5) || null, kids_free_under: ninosGratis,
     vat_mode: iva, cleaning_fee_ars: limpieza, foreign_vat_refund: fd.get('foreign_vat_refund') === 'si',
+    cancel_policy: ['flexible', 'moderada', 'estricta'].includes(String(fd.get('cancel_policy'))) ? String(fd.get('cancel_policy')) : null,
     amenities: fd.getAll('amenities').map(String).filter((a) => a.length <= 40).slice(0, 40),
   }).eq('id', est.id)
   if (error) return { error: mensajeError(error) }

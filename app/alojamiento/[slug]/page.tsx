@@ -12,19 +12,22 @@ import { urlFoto } from '@/lib/fotos'
 import { textoPrecio, type ModoPrecio } from '@/lib/reservas'
 import { refUsd, servicioEn, textos, tipoEn, traductor, type Idioma } from '@/lib/idioma'
 import { getCambio } from '@/lib/datos'
-import { solicitarReserva } from './acciones'
+import { alternarFavorito, solicitarReserva } from './acciones'
 import JsonLd from '@/components/JsonLd'
+import Galeria from '@/components/Galeria'
+import CalendarioLibre from '@/components/CalendarioLibre'
+import { CANCELACION } from '@/lib/idioma-textos'
 import { alternos, LOCALE, MARCA, OG_IMAGEN, resumen, SITIO } from '@/lib/seo'
 
 type Habitacion = { id: string; name: string; capacity: number; beds: string | null; description: string | null; price: number | null; modo: ModoPrecio; incluidas: number; extra: number | null
   size: number | null; amenities: string[]; min_noches: number; unidades: number }
 type Ficha = {
-  slug: string; name: string; description: string | null; city: string | null; address: string | null; province: string | null
+  id: string; slug: string; name: string; description: string | null; city: string | null; address: string | null; province: string | null
   type_name: string | null; cover_url: string | null; amenities: string[]; policies: string | null
   check_in_time: string | null; check_out_time: string | null; lat: number | null; lng: number | null
   whatsapp: string | null; phone: string | null; email: string | null; website: string | null
   reserva_online: boolean; rooms: Habitacion[]
-  informativo: boolean; source_url: string | null; ninos_gratis_hasta: number | null; photos: string[]; puntaje: number | null; opiniones: number
+  informativo: boolean; source_url: string | null; ninos_gratis_hasta: number | null; photos: string[]; cancelacion: keyof typeof CANCELACION | null; puntaje: number | null; opiniones: number
   reviews: { author: string; rating: number; comment: string | null; response: string | null; date: string }[]
   descuento_socio: number; planes: Plan[]; promos: Promo[]
   iva_modo: 'incluido' | 'mas_iva' | 'no_aplica'; limpieza: number | null; iva_extranjeros: boolean
@@ -98,6 +101,11 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
   }
   const usd = (n: number | null) => refUsd(l, n, cambio?.ars_per_usd)
   const hoy = hoyAR()
+  // Días sin ninguna unidad libre en los próximos dos meses, para el calendario de la ficha
+  const { data: fav } = auth.user && !f.informativo
+    ? await r.sb.from('favorites').select('establishment_id').eq('user_id', auth.user.id).eq('establishment_id', f.id).maybeSingle()
+    : { data: null }
+  const { data: completos } = f.rooms.length > 0 ? await r.sb.rpc('dias_completos', { p_slug: f.slug, p_dias: 62 }) : { data: [] }
   const entrada = esFecha(sp.entrada) && sp.entrada >= hoy ? sp.entrada : ''
   const salida = esFecha(sp.salida) && entrada && sp.salida > entrada ? sp.salida : ''
   const huespedes = Math.min(Math.max(Number(sp.huespedes) || 2, 1), 30)
@@ -153,27 +161,34 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
   return (
     <>
       <Encabezado />
-      <main className="banda" style={{ paddingTop: 24 }}>
+      <main id="contenido" tabIndex={-1} className="banda" style={{ paddingTop: 24 }}>
         {!f.informativo && <JsonLd datos={jsonLd} />}
         <article className="ancho" style={{ display: 'grid', gap: 28 }}>
           <nav className="chica" aria-label="Ruta"><Link href="/alojamientos">{t({ es: 'Alojamientos', en: 'Places to stay', pt: 'Hospedagens' })}</Link>{f.province && <> · {f.province}</>}{f.city && <> · {f.city}</>}</nav>
-          <header className="dos">
+          <header className={f.photos.length ? undefined : 'dos'}>
             <div>
               <p className="chica" style={{ margin: 0 }}>{tipoEn(l, f.type_name)}</p>
               <h1 className="titulo">{f.name}</h1>
               <p style={{ margin: '.5em 0 0' }}>{[f.address, lugar].filter(Boolean).join(' · ')}</p>
               {f.opiniones > 0 && f.puntaje != null && <p style={{ margin: '.5em 0 0' }}><span className="estrellas" aria-hidden="true">{estrellas(f.puntaje)}</span> <strong>{Number(f.puntaje).toLocaleString('es-AR')}</strong> / 5 · <a href="#opiniones">{f.opiniones} {f.opiniones === 1 ? t({ es: 'opinión', en: 'review', pt: 'avaliação' }) : t({ es: 'opiniones', en: 'reviews', pt: 'avaliações' })}</a></p>}
+              {!f.informativo && (
+                <form action={alternarFavorito} style={{ marginTop: 12 }}>
+                  <input type="hidden" name="slug" value={f.slug} />
+                  <button type="submit" className={`btn chico ${fav ? 'oscuro' : 'linea'}`} aria-pressed={!!fav}>
+                    <span aria-hidden="true">{fav ? '♥' : '♡'}</span> {fav ? t({ es: 'Guardado en favoritos', en: 'Saved to favorites', pt: 'Salvo nos favoritos' }) : t({ es: 'Guardar en favoritos', en: 'Save to favorites', pt: 'Salvar nos favoritos' })}
+                  </button>
+                </form>
+              )}
               {f.informativo && <p className="sello" style={{ marginTop: 12 }}>{t({ es: 'Perfil informativo · Administrado por RentalMundo', en: 'Info profile · Managed by RentalMundo', pt: 'Perfil informativo · Administrado pelo RentalMundo' })}</p>}
             </div>
-            {f.photos[0]
-              ? <img src={urlFoto(f.photos[0])} alt={`${t({ es: 'Foto de', en: 'Photo of', pt: 'Foto de' })} ${f.name}`} style={{ width: '100%', borderRadius: 'var(--radio)', aspectRatio: '16/10', objectFit: 'cover' }} />
-              : f.cover_url
+            {f.photos.length === 0 && (f.cover_url
               ? <img src={f.cover_url} alt={`${t({ es: 'Foto de', en: 'Photo of', pt: 'Foto de' })} ${f.name}`} style={{ width: '100%', borderRadius: 'var(--radio)', aspectRatio: '16/10', objectFit: 'cover' }} />
-              : <Paisaje semilla={f.slug} className="foto" />}
+              : <Paisaje semilla={f.slug} className="foto" />)}
           </header>
 
-          {f.photos.length > 1 && (
-            <div className="fotos-ficha">{f.photos.slice(1).map((p, i) => <img key={p} src={urlFoto(p)} alt={`${t({ es: 'Foto', en: 'Photo', pt: 'Foto' })} ${i + 2} · ${f.name}`} loading="lazy" width={440} height={330} />)}</div>
+          {f.photos.length > 0 && (
+            <Galeria fotos={f.photos.map((p, i) => ({ src: urlFoto(p), alt: `${t({ es: 'Foto', en: 'Photo', pt: 'Foto' })} ${i + 1} · ${f.name}` }))}
+              textos={{ ver: t({ es: 'Ver fotos', en: 'See photos', pt: 'Ver fotos' }), cerrar: t({ es: 'Cerrar', en: 'Close', pt: 'Fechar' }), anterior: t({ es: 'Foto anterior', en: 'Previous photo', pt: 'Foto anterior' }), siguiente: t({ es: 'Foto siguiente', en: 'Next photo', pt: 'Próxima foto' }), de: t({ es: 'de', en: 'of', pt: 'de' }) }} />
           )}
 
           {f.informativo && (
@@ -190,7 +205,9 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
               {f.description && <div><h2 className="subtitulo">{t({ es: 'Sobre el alojamiento', en: 'About this place', pt: 'Sobre a hospedagem' })}</h2><p style={{ whiteSpace: 'pre-line' }}>{f.description}</p></div>}
               {f.amenities.length > 0 && <div><h2 className="subtitulo">{t({ es: 'Servicios', en: 'Amenities', pt: 'Comodidades' })}</h2><ul className="sellos" style={{ listStyle: 'none', padding: 0 }}>{f.amenities.map((a) => <li key={a} className="sello dir">{servicioEn(l, a)}</li>)}</ul></div>}
               {(f.check_in_time || f.check_out_time) && <p><strong>{t({ es: 'Horarios:', en: 'Times:', pt: 'Horários:' })}</strong> {f.check_in_time && `${t({ es: 'entrada desde las', en: 'check-in from', pt: 'entrada a partir das' })} ${f.check_in_time.slice(0, 5)}`}{f.check_in_time && f.check_out_time && ' · '}{f.check_out_time && `${t({ es: 'salida hasta las', en: 'check-out until', pt: 'saída até as' })} ${f.check_out_time.slice(0, 5)}`}</p>}
-              {f.policies && <div><h2 className="subtitulo">{t({ es: 'Políticas', en: 'Policies', pt: 'Políticas' })}</h2><p style={{ whiteSpace: 'pre-line' }}>{f.policies}</p></div>}
+              {(f.policies || f.cancelacion) && <div><h2 className="subtitulo">{t({ es: 'Políticas', en: 'Policies', pt: 'Políticas' })}</h2>
+                {f.cancelacion && <p><strong>{t({ es: 'Cancelación', en: 'Cancellation', pt: 'Cancelamento' })} {t(CANCELACION[f.cancelacion].nombre).toLowerCase()}:</strong> {t(CANCELACION[f.cancelacion])}</p>}
+                {f.policies && <p style={{ whiteSpace: 'pre-line' }}>{f.policies}</p>}</div>}
               {f.rooms.length > 0 && (
                 <div><h2 className="subtitulo">{t({ es: 'Habitaciones', en: 'Rooms', pt: 'Quartos' })}</h2>
                   <div className="tabla" style={{ marginTop: 12 }}><table>
@@ -228,6 +245,14 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                 {f.website && <p style={{ margin: 0 }}><a href={`/ir/${f.slug}/web`} target="_blank" rel="noopener noreferrer nofollow">{t({ es: 'Sitio web del alojamiento', en: 'Property website', pt: 'Site da hospedagem' })}</a></p>}
                 <p className="chica" style={{ margin: 0 }}>{t({ es: 'RentalMundo no cobra comisión: lo que pagás va completo al alojamiento.', en: 'RentalMundo charges no commission: everything you pay goes to your host.', pt: 'O RentalMundo não cobra comissão: tudo o que você paga vai para a hospedagem.' })}</p>
               </div>
+
+              {f.rooms.length > 0 && (
+                <div className="tarjeta" style={{ display: 'grid', gap: 12 }}>
+                  <h2 className="subtitulo" style={{ fontSize: 20 }}>{t({ es: 'Disponibilidad', en: 'Availability', pt: 'Disponibilidade' })}</h2>
+                  <CalendarioLibre completos={(completos ?? []) as string[]} hoy={hoy} l={l} />
+                  {f.cancelacion && <p className="chica" style={{ margin: 0 }}><strong>{t({ es: 'Cancelación', en: 'Cancellation', pt: 'Cancelamento' })}:</strong> {t(CANCELACION[f.cancelacion])}</p>}
+                </div>
+              )}
 
               {f.reserva_online && f.rooms.length > 0 && (
                 <div className="tarjeta" id="reservar">

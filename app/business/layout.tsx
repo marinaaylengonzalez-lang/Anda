@@ -21,7 +21,7 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
   if (!est) {
     const [provincias, tipos] = await Promise.all([getProvincias(sb), getTipos(sb)])
     return (
-      <main className="banda">
+      <main id="contenido" tabIndex={-1} className="banda">
         <div className="tarjeta" style={{ maxWidth: 560, margin: '0 auto', display: 'grid', gap: 16 }}>
           <Logo negativo />
           <h1 className="titulo" style={{ fontSize: 34 }}>Sumá tu alojamiento</h1>
@@ -88,7 +88,7 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
         <Logo href="/business" negativo />
         <span>{est.name}</span>
       </header>
-      <main className="contenido">{children}</main>
+      <main id="contenido" tabIndex={-1} className="contenido">{children}</main>
       <BarraMovil pendientes={pendientes ?? 0}>{menu}{pie}</BarraMovil>
     </div>
   )

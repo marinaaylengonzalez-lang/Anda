@@ -1,5 +1,6 @@
 import MapaUbicacion from '@/components/MapaUbicacion'
 import Link from 'next/link'
+import { CANCELACION } from '@/lib/idioma-textos'
 import Formulario from '@/components/Formulario'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, getProvincias, getTipos, planQueIncluye } from '@/lib/datos'
@@ -70,7 +71,11 @@ export default async function MiAlojamiento() {
           <label>Limpieza por estadía (ARS)<input name="cleaning_fee_ars" type="number" min={0} step={100} defaultValue={e?.cleaning_fee_ars ?? 0} /><span className="ayuda">Se suma una vez por reserva. 0 si no cobrás.</span></label>
         </div>
         <label className="check"><input type="checkbox" name="foreign_vat_refund" value="si" defaultChecked={e?.foreign_vat_refund} /> Bonifico el IVA de alojamiento a turistas extranjeros (soy responsable inscripto y aplico el régimen de reintegro cuando pagan con tarjeta o cuenta del exterior)</label>
-        <label>Políticas (cancelación, seña, mascotas, horarios de silencio)<textarea name="policies" maxLength={4000} defaultValue={e?.policies ?? ''} /></label>
+        <label>Política de cancelación<select name="cancel_policy" defaultValue={e?.cancel_policy ?? ''}>
+          <option value="">Sin elegir (solo el texto de abajo)</option>
+          {(Object.keys(CANCELACION) as (keyof typeof CANCELACION)[]).map((k) => <option key={k} value={k}>{CANCELACION[k].nombre.es}: {CANCELACION[k].es}</option>)}
+        </select><span className="ayuda">Se muestra junto al calendario y al precio, traducida al idioma del viajero. Es lo que más miran antes de reservar.</span></label>
+        <label>Otras políticas (seña, mascotas, horarios de silencio)<textarea name="policies" maxLength={4000} defaultValue={e?.policies ?? ''} /></label>
 
         <h2 className="subtitulo" style={{ fontSize: 22, marginTop: 8 }}>Contacto</h2>
         <div className="fila">

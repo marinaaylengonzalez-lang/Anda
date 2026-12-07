@@ -57,7 +57,7 @@ export default async function PublicarAlojamiento() {
     <>
       <Escenas />
       <Encabezado flotante />
-      <main>
+      <main id="contenido" tabIndex={-1}>
         <section className="escena" data-bg="#073B68" data-fg="#F5F9FC" style={escena('#073B68', '#F5F9FC', '#0A4A7F')} aria-labelledby="t1">
           <div className="escenario">
             <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(8rem,34vw,30rem)' }} data-v="0.18">0%</p>

@@ -33,8 +33,16 @@ const seguridad = [
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
 ]
 
+// Fotos del bucket público de Supabase: Next las sirve en el tamaño justo y en WebP
+const hostFotos = supabase ? new URL(supabase).hostname : 'localhost'
+
 const config: NextConfig = {
   poweredByHeader: false,
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: hostFotos, pathname: '/storage/v1/object/public/**' }],
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+  },
   async headers() {
     return [{ source: '/:path*', headers: seguridad }]
   },

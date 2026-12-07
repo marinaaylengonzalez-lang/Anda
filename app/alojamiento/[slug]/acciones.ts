@@ -1,4 +1,6 @@
 'use server'
+import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { supabaseServidor } from '@/lib/supabase'
 import { campo, esFecha } from '@/lib/formato'
 import { mensajeError, type Estado } from '@/lib/errores'
@@ -41,4 +43,20 @@ export async function solicitarReserva(_: Estado, fd: FormData): Promise<Estado>
   return auth.user
     ? { ok: l === 'en' ? `Done! Your request ${data} was sent. The host has to confirm it: track it in “My bookings”.` : l === 'pt' ? `Pronto! Seu pedido ${data} foi enviado. A hospedagem precisa confirmar: acompanhe em “Minhas reservas”.` : `Listo. Tu solicitud ${data} quedó enviada. El alojamiento la tiene que confirmar: la seguís en “Mi cuenta”.` }
     : { ok: l === 'en' ? `Done! Your request ${data} was sent. Save this code: with it and your email you can track it on RentalMundo (Track your booking). The host will confirm.` : l === 'pt' ? `Pronto! Seu pedido ${data} foi enviado. Guarde este código: com ele e seu e-mail você acompanha no RentalMundo (Acompanhe sua reserva). A hospedagem vai confirmar.` : `Listo. Tu solicitud ${data} quedó enviada. Guardá ese código: con él y tu email la seguís en RentalMundo (Mi reserva). El alojamiento te va a confirmar.` }
+}
+
+/** Guarda o quita un alojamiento de los favoritos del viajero. Sin sesión, lo manda a ingresar y vuelve a la ficha. */
+export async function alternarFavorito(fd: FormData) {
+  const slug = campo(fd, 'slug', 90)
+  if (!/^[a-z0-9-]{3,90}$/.test(slug)) return
+  const sb = await supabaseServidor()
+  const { data: { user } } = await sb.auth.getUser()
+  if (!user) redirect(`/login?volver=${encodeURIComponent(`/alojamiento/${slug}`)}`)
+  const { data: est } = await sb.from('establishments').select('id').eq('slug', slug).eq('status', 'publicado').maybeSingle()
+  if (!est) return
+  const { data: ya } = await sb.from('favorites').select('establishment_id').eq('user_id', user.id).eq('establishment_id', est.id).maybeSingle()
+  if (ya) await sb.from('favorites').delete().eq('user_id', user.id).eq('establishment_id', est.id)
+  else await sb.from('favorites').insert({ user_id: user.id, establishment_id: est.id })
+  revalidatePath(`/alojamiento/${slug}`)
+  revalidatePath('/mi-cuenta')
 }

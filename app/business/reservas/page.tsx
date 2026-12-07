@@ -66,7 +66,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <header><div><h1>Reservas</h1><p style={{ margin: '.4em 0 0' }}>Confirmá solicitudes, registrá señas y seguí cada estadía.</p></div><Link className="btn" href="/business/reservas/nueva">+ Cargar reserva</Link></header>
+      <header><div><h1>Reservas</h1><p style={{ margin: '.4em 0 0' }}>Confirmá solicitudes, registrá señas y seguí cada estadía.</p></div><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><a className="btn linea chico" href="/business/exportar/reservas" download>Descargar planilla</a><Link className="btn" href="/business/reservas/nueva">+ Cargar reserva</Link></div></header>
       <nav aria-label="Filtrar reservas" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {Object.entries(VISTAS).map(([k, t]) => <Link key={k} className={`btn chico ${k === ver ? 'oscuro' : 'linea'}`} href={`/business/reservas?ver=${k}`}>{t}</Link>)}
       </nav>
