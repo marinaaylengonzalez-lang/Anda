@@ -13,6 +13,8 @@ import { textoPrecio, type ModoPrecio } from '@/lib/reservas'
 import { refUsd, servicioEn, textos, tipoEn, traductor, type Idioma } from '@/lib/idioma'
 import { getCambio } from '@/lib/datos'
 import { solicitarReserva } from './acciones'
+import JsonLd from '@/components/JsonLd'
+import { alternos, LOCALE, MARCA, OG_IMAGEN, resumen, SITIO } from '@/lib/seo'
 
 type Habitacion = { id: string; name: string; capacity: number; beds: string | null; description: string | null; price: number | null; modo: ModoPrecio; incluidas: number; extra: number | null
   size: number | null; amenities: string[]; min_noches: number; unidades: number }
@@ -58,16 +60,27 @@ async function cargar(slug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
-  const r = await cargar(slug)
-  if (!r?.ficha) return { title: 'Alojamiento no encontrado' }
+  const [r, { l, t }] = await Promise.all([cargar(slug), textos()])
+  if (!r?.ficha) return { title: t({ es: 'Alojamiento no encontrado', en: 'Place not found', pt: 'Hospedagem não encontrada' }), robots: { index: false } }
   const f = r.ficha
   const lugar = [f.city, f.province].filter(Boolean).join(', ')
+  const desde = f.rooms.map((h) => h.price).filter((p): p is number => p != null).sort((a, b) => a - b)[0]
+  // La descripción la escribe el alojamiento en castellano; en inglés y portugués armamos una propia con datos concretos
+  const descripcion = l === 'es' && f.description
+    ? resumen(f.description)
+    : resumen(t({
+        es: `${f.type_name ?? 'Alojamiento'} en ${lugar}.${desde ? ` Desde ${ars(desde)} por noche.` : ''} Reservá directo con el alojamiento, sin comisiones.`,
+        en: `Place to stay in ${lugar}, Argentina.${desde ? ` From ${ars(desde)} (ARS) per night.` : ''} Book directly with the host, no booking fees.`,
+        pt: `Hospedagem em ${lugar}, Argentina.${desde ? ` A partir de ${ars(desde)} (ARS) por noite.` : ''} Reserve direto com a hospedagem, sem comissões.`,
+      }))
+  const imagen = f.photos?.[0] ? { url: urlFoto(f.photos[0]), alt: f.name } : f.cover_url ? { url: f.cover_url, alt: f.name } : OG_IMAGEN
   return {
     title: `${f.name}${lugar ? ` · ${lugar}` : ''}`,
-    description: (f.description ?? `${f.type_name ?? 'Alojamiento'} en ${lugar}. Reservá directo, sin comisiones.`).slice(0, 160),
-    alternates: { canonical: `/alojamiento/${f.slug}` },
-    openGraph: { title: f.name, images: f.photos?.[0] ? [urlFoto(f.photos[0])] : f.cover_url ? [f.cover_url] : undefined },
-    robots: f.informativo ? { index: false } : undefined,
+    description: descripcion,
+    alternates: alternos(`/alojamiento/${f.slug}`, l),
+    openGraph: { title: f.name, description: descripcion, type: 'website', siteName: MARCA, locale: LOCALE[l], images: [imagen] },
+    // Los perfiles informativos (sin reclamar) tienen poco contenido propio: no se indexan hasta que el dueño los complete
+    robots: f.informativo ? { index: false, follow: true } : undefined,
   }
 }
 
@@ -96,20 +109,52 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
     ? `Olá! Vi ${f.name} no RentalMundo e gostaria de consultar disponibilidade` + (entrada && salida ? ` de ${entrada} a ${salida}` : '') + ` para ${huespedes} ${huespedes === 1 ? 'pessoa' : 'pessoas'}.`
     : `Hola, vi ${f.name} en RentalMundo y quería consultar disponibilidad` + (entrada && salida ? ` del ${fechaLarga(entrada)} al ${fechaLarga(salida)}` : '') + ` para ${huespedes} ${huespedes === 1 ? 'persona' : 'personas'}.`
   const sitio = process.env.NEXT_PUBLIC_SITE_URL || ''
+  const url = `${SITIO}/alojamiento/${f.slug}`
+  const precios = f.rooms.map((h) => h.price).filter((p): p is number => p != null)
   const jsonLd = {
-    '@context': 'https://schema.org', '@type': 'LodgingBusiness', name: f.name, description: f.description ?? undefined,
-    url: `${sitio}/alojamiento/${f.slug}`, image: f.photos[0] ? urlFoto(f.photos[0]) : f.cover_url ?? undefined,
-    address: { '@type': 'PostalAddress', streetAddress: f.address ?? undefined, addressLocality: f.city ?? undefined, addressRegion: f.province ?? undefined, addressCountry: 'AR' },
-    geo: f.lat && f.lng ? { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } : undefined,
-    aggregateRating: f.opiniones > 0 && f.puntaje ? { '@type': 'AggregateRating', ratingValue: f.puntaje, reviewCount: f.opiniones, bestRating: 5 } : undefined,
-    telephone: f.phone ?? undefined, amenityFeature: f.amenities.map((a) => ({ '@type': 'LocationFeatureSpecification', name: a, value: true })),
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'LodgingBusiness', '@id': `${url}#alojamiento`, name: f.name, description: f.description ?? undefined, url,
+        image: f.photos.length ? f.photos.slice(0, 8).map(urlFoto) : f.cover_url ?? undefined,
+        address: { '@type': 'PostalAddress', streetAddress: f.address ?? undefined, addressLocality: f.city ?? undefined, addressRegion: f.province ?? undefined, addressCountry: 'AR' },
+        geo: f.lat && f.lng ? { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } : undefined,
+        telephone: f.phone ?? undefined,
+        checkinTime: f.check_in_time?.slice(0, 5) ?? undefined, checkoutTime: f.check_out_time?.slice(0, 5) ?? undefined,
+        priceRange: precios.length ? `${ars(Math.min(...precios))} – ${ars(Math.max(...precios))} por noche` : undefined,
+        currenciesAccepted: 'ARS',
+        amenityFeature: f.amenities.map((a) => ({ '@type': 'LocationFeatureSpecification', name: a, value: true })),
+        aggregateRating: f.opiniones > 0 && f.puntaje ? { '@type': 'AggregateRating', ratingValue: f.puntaje, reviewCount: f.opiniones, bestRating: 5, worstRating: 1 } : undefined,
+        review: f.reviews.slice(0, 5).map((v) => ({ '@type': 'Review', author: { '@type': 'Person', name: v.author }, datePublished: v.date, reviewBody: v.comment ?? undefined, reviewRating: { '@type': 'Rating', ratingValue: v.rating, bestRating: 5 } })),
+        containsPlace: f.rooms.map((h) => ({
+          '@type': 'Accommodation', name: h.name, description: h.description ?? undefined,
+          occupancy: { '@type': 'QuantitativeValue', maxValue: h.capacity },
+          floorSize: h.size ? { '@type': 'QuantitativeValue', value: h.size, unitCode: 'MTK' } : undefined,
+          amenityFeature: h.amenities.map((a) => ({ '@type': 'LocationFeatureSpecification', name: a, value: true })),
+        })),
+        makesOffer: f.rooms.filter((h) => h.price != null).map((h) => ({
+          '@type': 'Offer', name: h.name, url, priceCurrency: 'ARS', availability: 'https://schema.org/InStock',
+          priceSpecification: { '@type': 'UnitPriceSpecification', price: h.price, priceCurrency: 'ARS', unitText: h.modo === 'persona' ? 'noche por persona' : 'noche', valueAddedTaxIncluded: f.iva_modo === 'incluido' },
+        })),
+        isPartOf: { '@id': `${SITIO}/#sitio` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: MARCA, item: SITIO },
+          { '@type': 'ListItem', position: 2, name: f.province ?? 'Alojamientos', item: `${SITIO}/alojamientos` },
+          ...(f.city ? [{ '@type': 'ListItem', position: 3, name: f.city, item: `${SITIO}/alojamientos?ciudad=${encodeURIComponent(f.city)}` }] : []),
+          { '@type': 'ListItem', position: f.city ? 4 : 3, name: f.name, item: url },
+        ],
+      },
+    ],
   }
 
   return (
     <>
       <Encabezado />
       <main className="banda" style={{ paddingTop: 24 }}>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+        {!f.informativo && <JsonLd datos={jsonLd} />}
         <article className="ancho" style={{ display: 'grid', gap: 28 }}>
           <nav className="chica" aria-label="Ruta"><Link href="/alojamientos">{t({ es: 'Alojamientos', en: 'Places to stay', pt: 'Hospedagens' })}</Link>{f.province && <> · {f.province}</>}{f.city && <> · {f.city}</>}</nav>
           <header className="dos">

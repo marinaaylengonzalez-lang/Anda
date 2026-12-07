@@ -1,4 +1,4 @@
-# RentalMundo · v0.12.0
+# RentalMundo · v0.13.0
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
@@ -54,6 +54,7 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 10. En otra query, pegá `supabase/migrations/009_planes_y_estadisticas.sql` y tocá **Run** (planes diferenciados, escalera de visibilidad, estadísticas de la ficha y ficha de huéspedes).
 11. En otra query, pegá `supabase/migrations/010_avisos_y_mapa.sql` y tocá **Run** (emails de aviso de reservas y mapa en el buscador).
 12. En otra query, pegá `supabase/migrations/011_rentalmundo.sql` y tocá **Run** (cambia el nombre ANDÁ por RentalMundo en los textos guardados en la base).
+13. En otra query, pegá `supabase/migrations/012_seguridad.sql` y tocá **Run** (tope de solicitudes sin cuenta por alojamiento, permisos más estrictos y nombre en los mensajes).
 
 **App del alojamiento en el celular:** el panel (`/business`) se adapta al celular con una barra abajo (Hoy, Calendario, + Reserva, Reservas, Más). Para instalarlo como app: abrí el panel en el celular y elegí "Agregar a pantalla de inicio" (Android: menú ⋮ → Instalar app; iPhone: Compartir → Agregar a inicio). Abre directo en "Hoy".
 
@@ -151,3 +152,10 @@ insert into exchange_rates (ars_per_usd, source, valid_on) values (1650, 'Dólar
 - Tarifas por temporada en pantalla (la tabla `room_rates` ya existe).
 - Funciones de Gestioná y Pro: huéspedes, portal del huésped, tareas, caja, mensajes automáticos, RentalMundo AI, publicidad.
 - Mapa en el buscador.
+
+## SEO y GEO
+- Cada página existe en castellano, inglés (`?lang=en`) y portugués (`?lang=pt`), con `hreflang` y canónica por idioma.
+- Las búsquedas por provincia, ciudad y tipo son páginas indexables (`/alojamientos?provincia=14&ciudad=Puerto Iguazú`) y van en el mapa del sitio. Las que llevan fechas, huéspedes, mapa o página 2+ no se indexan.
+- Datos estructurados: Organization y WebSite (con buscador) en el inicio, LodgingBusiness con habitaciones, precios, horarios y opiniones en cada ficha, BreadcrumbList, ItemList en las búsquedas y FAQPage en la página para alojamientos.
+- `/llms.txt` resume el sitio para asistentes de IA. `/og.png` es la imagen para compartir en redes.
+- Después de cada cambio de dominio: dar de alta el sitio en Google Search Console y Bing Webmaster Tools y enviar `/sitemap.xml`.

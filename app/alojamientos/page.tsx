@@ -6,20 +6,48 @@ import Buscador from '@/components/Buscador'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
 import { supabaseServidor } from '@/lib/supabase'
 import { getCambio, getProvincias, getTipos } from '@/lib/datos'
-import { textos } from '@/lib/idioma'
+import { textos, tipoEn } from '@/lib/idioma'
+import JsonLd from '@/components/JsonLd'
+import { alternos, LOCALE, MARCA, OG_IMAGEN, SITIO } from '@/lib/seo'
 import { ars, esFecha } from '@/lib/formato'
 import MapaResultados from '@/components/MapaResultados'
 
-export const metadata: Metadata = {
-  title: 'Buscar alojamientos',
-  description: 'Hoteles, cabañas, departamentos y más en toda la Argentina. Reservá directo, sin comisiones.',
-  alternates: { canonical: '/alojamientos' },
-}
 
 const POR_PAGINA = 24
 type Params = Record<string, string | string[] | undefined>
 const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || undefined
 
+/**
+ * Cada búsqueda por lugar o tipo es una página propia para Google ("Cabañas en Puerto Iguazú, Misiones").
+ * Las que dependen de fechas, huéspedes, vista de mapa o páginas siguientes no se indexan: son variantes de la misma.
+ */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }): Promise<Metadata> {
+  const sp = await searchParams
+  const { l, t } = await textos()
+  const sb = await supabaseServidor()
+  const [provincias, tipos] = await Promise.all([getProvincias(sb), getTipos(sb)])
+  const provincia = Number(uno(sp.provincia)) || undefined
+  const ciudad = uno(sp.ciudad)?.slice(0, 60)
+  const tipo = uno(sp.tipo)?.slice(0, 40)
+  const prov = provincias.find((p) => p.id === provincia)
+  const tip = tipos.find((x) => x.code === tipo)
+  const lugar = [ciudad, prov?.name].filter(Boolean).join(', ')
+  const que = tip ? (l === 'es' ? tip.name : tipoEn(l, tip.code)) : t({ es: 'Alojamientos', en: 'Places to stay', pt: 'Hospedagens' })
+  const titulo = lugar ? `${que} ${t({ es: 'en', en: 'in', pt: 'em' })} ${lugar}` : `${que} ${t({ es: 'en toda la Argentina', en: 'all over Argentina', pt: 'em toda a Argentina' })}`
+  const descripcion = t({
+    es: `${titulo}: compará precios y reservá directo con el alojamiento, sin comisión por reserva. Hablás por WhatsApp con quien te recibe.`,
+    en: `${titulo}: compare prices and book directly with your host, with no booking commission. Chat on WhatsApp with the people who host you.`,
+    pt: `${titulo}: compare preços e reserve direto com a hospedagem, sem comissão por reserva. Fale pelo WhatsApp com quem te recebe.`,
+  })
+  const limpia = new URLSearchParams(Object.entries({ provincia: prov ? String(prov.id) : undefined, ciudad, tipo: tip?.code }).filter(([, v]) => v) as [string, string][])
+  const ruta = `/alojamientos${limpia.size ? `?${limpia}` : ''}`
+  const variante = ['entrada', 'salida', 'huespedes', 'vista', 'pagina'].some((k) => uno(sp[k]))
+  return {
+    title: titulo, description: descripcion, alternates: alternos(ruta, l),
+    openGraph: { title: `${titulo} · ${MARCA}`, description: descripcion, locale: LOCALE[l], siteName: MARCA, images: [OG_IMAGEN] },
+    robots: variante ? { index: false, follow: true } : undefined,
+  }
+}
 export default async function Alojamientos({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams
   const provincia = Number(uno(sp.provincia)) || undefined
@@ -64,12 +92,23 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
   }))
   const lugar = [ciudad, provincias.find((p) => p.id === provincia)?.name].filter(Boolean).join(', ')
 
+  // Lista de resultados para buscadores y asistentes de IA
+  const lista = resultados.length > 0 && {
+    '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: resultados.length,
+    itemListElement: resultados.map((a, i) => ({ '@type': 'ListItem', position: (pagina - 1) * POR_PAGINA + i + 1, url: `${SITIO}/alojamiento/${a.slug}`, name: a.name })),
+  }
+
   return (
     <>
+      {lista && <JsonLd datos={lista} />}
       <Encabezado />
       <main className="banda" style={{ paddingTop: 24 }}>
         <div className="ancho" style={{ display: 'grid', gap: 28 }}>
-          <h1 className="titulo">{lugar ? `${t({ es: 'Alojamientos en', en: 'Places to stay in', pt: 'Hospedagens em' })} ${lugar}` : t({ es: 'Alojamientos en toda la Argentina', en: 'Places to stay all over Argentina', pt: 'Hospedagens em toda a Argentina' })}</h1>
+          <h1 className="titulo">{(() => {
+            const tip = tipos.find((x) => x.code === tipo)
+            const que = tip ? (l === 'es' ? tip.name : tipoEn(l, tip.code)) : t({ es: 'Alojamientos', en: 'Places to stay', pt: 'Hospedagens' })
+            return lugar ? `${que} ${t({ es: 'en', en: 'in', pt: 'em' })} ${lugar}` : `${que} ${t({ es: 'en toda la Argentina', en: 'all over Argentina', pt: 'em toda a Argentina' })}`
+          })()}</h1>
           <Buscador provincias={provincias} tipos={tipos} valores={{ provincia: provincia ? String(provincia) : '', ciudad, tipo, huespedes: huespedes ? String(huespedes) : undefined, entrada, salida }} />
           {error && <p className="aviso error">{t({ es: 'No pudimos cargar los resultados. Probá de nuevo en un momento.', en: 'We couldn’t load the results. Please try again in a moment.', pt: 'Não conseguimos carregar os resultados. Tente de novo em instantes.' })}</p>}
           {!error && resultados.length === 0 && (

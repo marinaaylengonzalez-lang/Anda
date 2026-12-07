@@ -8,11 +8,14 @@ import Calculadora from '@/components/Calculadora'
 import { supabaseServidor } from '@/lib/supabase'
 import { getCambio, getPlanes, planQueIncluye, precioArs } from '@/lib/datos'
 import { ars } from '@/lib/formato'
+import JsonLd from '@/components/JsonLd'
+import { MARCA, OG_IMAGEN } from '@/lib/seo'
 
 export const metadata: Metadata = {
   title: 'Publicá tu alojamiento sin comisiones',
   description: 'Sumá tu hotel, cabaña o departamento a RentalMundo. Plan mensual fijo, cero comisiones por reserva. Empezás gratis.',
   alternates: { canonical: '/publicar-alojamiento' },
+  openGraph: { title: 'Publicá tu alojamiento sin comisiones · RentalMundo', siteName: MARCA, locale: 'es_AR', images: [OG_IMAGEN] },
 }
 
 const HERRAMIENTAS = [
@@ -38,6 +41,17 @@ export default async function PublicarAlojamiento() {
   const [planes, cambio] = await Promise.all([getPlanes(sb), getCambio(sb)])
   const pagos = planes.filter((p) => precioArs(p, cambio) > 0)
   const base = planQueIncluye(planes, 'reservas')
+  // Preguntas frecuentes: se muestran en la página y van como FAQPage para buscadores y asistentes de IA
+  const listaPlanes = planes.map((p) => `${p.name} ${precioArs(p, cambio) > 0 ? `${ars(precioArs(p, cambio))} por mes` : 'gratis'}`).join(', ')
+  const faq: [string, string][] = [
+    ['¿RentalMundo cobra comisión por reserva?', 'No. RentalMundo no cobra comisión por reserva en ningún plan. El alojamiento paga un plan mensual fijo en pesos y se queda con el 100% de lo que paga el huésped.'],
+    ['¿Cuánto cuesta publicar mi alojamiento?', `Hay un plan gratis para siempre y planes pagos con más herramientas y más visibilidad: ${listaPlanes}. Cambiás o cancelás cuando quieras.`],
+    ['¿Se conecta con Booking y Airbnb?', `Sí, desde el plan ${base?.name ?? 'Reservá'}. Cada habitación o cabaña tiene un enlace de calendario (iCal) que pegás en Booking, Airbnb o Expedia, y pegás el de ellos en RentalMundo: lo que se reserva en un lado se bloquea en el otro.`],
+    ['¿Cómo me pagan los huéspedes?', 'El huésped le paga directo al alojamiento, por el medio que acuerden (transferencia, efectivo, tarjeta). RentalMundo no cobra ni retiene el dinero de las reservas.'],
+    ['¿Quién hace la factura?', 'La factura la emite el alojamiento. Cada reserva muestra el desglose del alojamiento, la limpieza y el IVA, según si tus precios incluyen IVA, lo suman aparte o no aplica.'],
+    ['¿Puedo manejar todo desde el celular?', 'Sí. El panel funciona en el celular y se puede instalar como app: ves quién entra y sale hoy, cargás reservas en dos pasos y manejás el calendario con el dedo.'],
+    ['¿Puedo probarlo antes de pagar?', `Sí. Empezás gratis y podés probar el plan ${base?.name ?? 'Reservá'} 30 días sin costo.`],
+  ]
 
   return (
     <>
@@ -123,6 +137,14 @@ export default async function PublicarAlojamiento() {
               </ul>
               <p className="chica" style={{ margin: 0 }}>Desde el plan Reservá.</p>
             </div>
+          </div>
+        </section>
+
+        <section className="banda banda-e" id="preguntas" data-bg="#FFFFFF" data-fg="#183247" style={escena('#FFFFFF', '#183247', '#0877B8')} aria-labelledby="tfaq">
+          <div className="ancho" style={{ display: 'grid', gap: 20, maxWidth: 860 }}>
+            <h2 id="tfaq" className="titulo">Preguntas frecuentes</h2>
+            <div className="faq">{faq.map(([q, r]) => <details key={q}><summary>{q}</summary><p>{r}</p></details>)}</div>
+            <JsonLd datos={{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, r]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: r } })) }} />
           </div>
         </section>
 

@@ -1,4 +1,7 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
+import JsonLd from '@/components/JsonLd'
+import { alternos, LOCALE, MARCA, OG_IMAGEN, ORGANIZACION, SITIO } from '@/lib/seo'
 import Encabezado from '@/components/Encabezado'
 import Pie from '@/components/Pie'
 import Escenas from '@/components/Escenas'
@@ -17,6 +20,13 @@ const DESTINOS = [
   { n: 'Sierras de Córdoba', p: 'Córdoba' }, { n: 'Ciudad de Buenos Aires', p: 'Ciudad Autónoma de Buenos Aires' },
 ]
 
+export async function generateMetadata(): Promise<Metadata> {
+  const { l, t } = await textos()
+  const titulo = t({ es: 'RentalMundo · Alojamientos en Argentina sin comisiones', en: 'RentalMundo · Places to stay in Argentina, no booking fees', pt: 'RentalMundo · Hospedagens na Argentina sem comissões' })
+  const descripcion = t({ es: 'Reservá directo con hoteles, cabañas y departamentos de toda la Argentina. Sin comisión por reserva: hablás con el alojamiento y le pagás a él.', en: 'Book directly with hotels, cabins and apartments all over Argentina. No booking commission: talk to your host and pay them directly.', pt: 'Reserve direto com hotéis, chalés e apartamentos em toda a Argentina. Sem comissão por reserva: fale com a hospedagem e pague direto a ela.' })
+  return { title: { absolute: titulo }, description: descripcion, alternates: alternos('/', l), openGraph: { title: titulo, description: descripcion, locale: LOCALE[l], url: '/', siteName: MARCA, type: 'website', images: [OG_IMAGEN] } }
+}
+
 const escena = (bg: string, fg: string, ac: string) => ({ ['--bg-e' as string]: bg, ['--fg-e' as string]: fg, ['--ac-e' as string]: ac })
 
 export default async function Inicio() {
@@ -30,8 +40,18 @@ export default async function Inicio() {
   ])
   const idProv = (nombre: string) => provincias.find((p) => p.name === nombre)?.id
 
+  const datos = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ORGANIZACION,
+      { '@type': 'WebSite', '@id': `${SITIO}/#sitio`, url: SITIO, name: MARCA, inLanguage: ['es-AR', 'en', 'pt-BR'], publisher: { '@id': `${SITIO}/#organizacion` },
+        potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${SITIO}/alojamientos?ciudad={ciudad}` }, 'query-input': 'required name=ciudad' } },
+    ],
+  }
+
   return (
     <>
+      <JsonLd datos={datos} />
       <Escenas />
       <Encabezado flotante />
       <main>

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { sincronizarCanal } from '@/lib/canales'
 
@@ -6,9 +7,12 @@ import { sincronizarCanal } from '@/lib/canales'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
+// Compara la clave en tiempo constante, para que no se pueda adivinar letra por letra midiendo tiempos
+const igual = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
+
 export async function GET(req: Request) {
   const clave = process.env.CRON_SECRET
-  if (!clave || req.headers.get('authorization') !== `Bearer ${clave}`) return new Response('No autorizado', { status: 401 })
+  if (!clave || clave.length < 24 || !igual(req.headers.get('authorization') ?? '', `Bearer ${clave}`)) return new Response('No autorizado', { status: 401 })
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } })
   const { data: canales, error } = await sb.rpc('canales_a_sincronizar', { p_clave: clave })
   if (error) return Response.json({ error: 'La clave no coincide con la de la base (app_settings).' }, { status: 500 })
