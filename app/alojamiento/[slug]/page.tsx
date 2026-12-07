@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import Link from 'next/link'
+import Cotizacion from '@/components/Cotizacion'
 import { notFound } from 'next/navigation'
 import Encabezado from '@/components/Encabezado'
 import Pie from '@/components/Pie'
@@ -12,7 +13,7 @@ import { urlFoto, urlVideo } from '@/lib/fotos'
 import { textoPrecio, type ModoPrecio } from '@/lib/reservas'
 import { refUsd, servicioEn, textos, tipoEn, traductor, type Idioma } from '@/lib/idioma'
 import { getCambio } from '@/lib/datos'
-import { alternarFavorito, solicitarReserva } from './acciones'
+import { alternarFavorito, cotizar, solicitarReserva } from './acciones'
 import JsonLd from '@/components/JsonLd'
 import Galeria from '@/components/Galeria'
 import CalendarioLibre from '@/components/CalendarioLibre'
@@ -164,6 +165,20 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
     ],
   }
 
+  const reservaDirecta = f.reserva_online && f.rooms.length > 0
+  const contacto = (
+              <div className="tarjeta" style={{ display: 'grid', gap: 12 }}>
+                <h2 className="subtitulo" style={{ fontSize: reservaDirecta ? 20 : undefined }}>{reservaDirecta ? t({ es: '¿Tenés dudas antes de reservar?', en: 'Questions before booking?', pt: 'Dúvidas antes de reservar?' }) : t({ es: 'Contactá directo', en: 'Contact the host directly', pt: 'Fale direto' })}</h2>
+                {f.whatsapp ? (
+                  <a className="btn" style={{ background: '#25D366', color: '#0B3B1F' }} href={`/ir/${f.slug}/whatsapp?m=${encodeURIComponent(mensaje)}`} target="_blank" rel="noopener noreferrer nofollow">{t({ es: 'Consultar por WhatsApp', en: 'Ask on WhatsApp', pt: 'Consultar pelo WhatsApp' })}</a>
+                ) : <p className="aviso info">{f.informativo ? t({ es: 'Este es un perfil informativo: el alojamiento todavía no se sumó a RentalMundo.', en: 'This is an info profile: the property hasn’t joined RentalMundo yet.', pt: 'Este é um perfil informativo: a hospedagem ainda não entrou no RentalMundo.' }) : t({ es: 'Este alojamiento todavía no tiene contacto directo en RentalMundo.', en: 'This place doesn’t offer direct contact on RentalMundo yet.', pt: 'Esta hospedagem ainda não tem contato direto no RentalMundo.' })}</p>}
+                {f.phone && <p style={{ margin: 0 }}>{t({ es: 'Teléfono:', en: 'Phone:', pt: 'Telefone:' })} <a href={`tel:${f.phone.replace(/[^0-9+]/g, '')}`}>{f.phone}</a></p>}
+                {f.email && <p style={{ margin: 0 }}>Email: <a href={`mailto:${f.email}`}>{f.email}</a></p>}
+                {f.website && <p style={{ margin: 0 }}><a href={`/ir/${f.slug}/web`} target="_blank" rel="noopener noreferrer nofollow">{t({ es: 'Sitio web del alojamiento', en: 'Property website', pt: 'Site da hospedagem' })}</a></p>}
+                <p className="chica" style={{ margin: 0 }}>{t({ es: 'RentalMundo no cobra comisión: lo que pagás va completo al alojamiento.', en: 'RentalMundo charges no commission: everything you pay goes to your host.', pt: 'O RentalMundo não cobra comissão: tudo o que você paga vai para a hospedagem.' })}</p>
+              </div>
+  )
+
   return (
     <>
       <Encabezado />
@@ -177,6 +192,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
               <h1 className="titulo">{f.name}</h1>
               <p style={{ margin: '.5em 0 0' }}>{[f.address, lugar].filter(Boolean).join(' · ')}</p>
               {f.opiniones > 0 && f.puntaje != null && <p style={{ margin: '.5em 0 0' }}><span className="estrellas" aria-hidden="true">{estrellas(f.puntaje)}</span> <strong>{Number(f.puntaje).toLocaleString('es-AR')}</strong> / 5 · <a href="#opiniones">{f.opiniones} {f.opiniones === 1 ? t({ es: 'opinión', en: 'review', pt: 'avaliação' }) : t({ es: 'opiniones', en: 'reviews', pt: 'avaliações' })}</a></p>}
+              {f.reserva_online && f.rooms.length > 0 && <p style={{ margin: '12px 0 0' }}><a className="btn" href="#reservar">{t({ es: 'Reservar', en: 'Book now', pt: 'Reservar' })}</a></p>}
               {!f.informativo && (
                 <form action={alternarFavorito} style={{ marginTop: 12 }}>
                   <input type="hidden" name="slug" value={f.slug} />
@@ -255,17 +271,8 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
             </section>
 
             <aside style={{ display: 'grid', gap: 16, position: 'sticky', top: 90 }}>
-              <div className="tarjeta" style={{ display: 'grid', gap: 12 }}>
-                <h2 className="subtitulo">{t({ es: 'Contactá directo', en: 'Contact the host directly', pt: 'Fale direto' })}</h2>
-                {f.whatsapp ? (
-                  <a className="btn" style={{ background: '#25D366', color: '#0B3B1F' }} href={`/ir/${f.slug}/whatsapp?m=${encodeURIComponent(mensaje)}`} target="_blank" rel="noopener noreferrer nofollow">{t({ es: 'Consultar por WhatsApp', en: 'Ask on WhatsApp', pt: 'Consultar pelo WhatsApp' })}</a>
-                ) : <p className="aviso info">{f.informativo ? t({ es: 'Este es un perfil informativo: el alojamiento todavía no se sumó a RentalMundo.', en: 'This is an info profile: the property hasn’t joined RentalMundo yet.', pt: 'Este é um perfil informativo: a hospedagem ainda não entrou no RentalMundo.' }) : t({ es: 'Este alojamiento todavía no tiene contacto directo en RentalMundo.', en: 'This place doesn’t offer direct contact on RentalMundo yet.', pt: 'Esta hospedagem ainda não tem contato direto no RentalMundo.' })}</p>}
-                {f.phone && <p style={{ margin: 0 }}>{t({ es: 'Teléfono:', en: 'Phone:', pt: 'Telefone:' })} <a href={`tel:${f.phone.replace(/[^0-9+]/g, '')}`}>{f.phone}</a></p>}
-                {f.email && <p style={{ margin: 0 }}>Email: <a href={`mailto:${f.email}`}>{f.email}</a></p>}
-                {f.website && <p style={{ margin: 0 }}><a href={`/ir/${f.slug}/web`} target="_blank" rel="noopener noreferrer nofollow">{t({ es: 'Sitio web del alojamiento', en: 'Property website', pt: 'Site da hospedagem' })}</a></p>}
-                <p className="chica" style={{ margin: 0 }}>{t({ es: 'RentalMundo no cobra comisión: lo que pagás va completo al alojamiento.', en: 'RentalMundo charges no commission: everything you pay goes to your host.', pt: 'O RentalMundo não cobra comissão: tudo o que você paga vai para a hospedagem.' })}</p>
-              </div>
-
+              {/* Con reserva online: primero disponibilidad y reservar; el WhatsApp queda abajo para dudas */}
+              {reservaDirecta ? <>
               {f.rooms.length > 0 && (
                 <div className="tarjeta" style={{ display: 'grid', gap: 12 }}>
                   <h2 className="subtitulo" style={{ fontSize: 20 }}>{t({ es: 'Disponibilidad', en: 'Availability', pt: 'Disponibilidade' })}</h2>
@@ -274,10 +281,9 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                   {textoCobro && <p className="chica" style={{ margin: 0 }}>{textoCobro}</p>}
                 </div>
               )}
-
               {f.reserva_online && f.rooms.length > 0 && (
                 <div className="tarjeta" id="reservar">
-                  <h2 className="subtitulo" style={{ marginBottom: 12 }}>{t({ es: 'Pedí tu reserva', en: 'Request your booking', pt: 'Peça sua reserva' })}</h2>
+                  <h2 className="subtitulo" style={{ marginBottom: 12 }}>{t({ es: 'Reservá directo', en: 'Book direct', pt: 'Reserve direto' })}</h2>
                   {f.descuento_socio > 0 && (auth.user
                     ? <p className="aviso ok" style={{ marginTop: 0 }}><b>{Number(f.descuento_socio)}% {t({ es: 'de descuento RentalMundo', en: 'RentalMundo discount', pt: 'de desconto RentalMundo' })}</b> {t({ es: 'por reservar con tu cuenta. Se aplica solo.', en: 'for booking with your account. Applied automatically.', pt: 'por reservar com sua conta. Aplicado automaticamente.' })}</p>
                     : <p className="aviso info" style={{ marginTop: 0 }}><b>{Number(f.descuento_socio)}% {t({ es: 'menos con tu cuenta RentalMundo.', en: 'off with an RentalMundo account.', pt: 'a menos com sua conta RentalMundo.' })}</b> <Link href={`/login?volver=${encodeURIComponent(`/alojamiento/${f.slug}#reservar`)}`}>{t({ es: 'Ingresá', en: 'Sign in', pt: 'Entre' })}</Link> {t({ es: 'o', en: 'or', pt: 'ou' })} <Link href={`/registro?volver=${encodeURIComponent(`/alojamiento/${f.slug}#reservar`)}`}>{t({ es: 'creá tu cuenta gratis', en: 'create a free account', pt: 'crie sua conta grátis' })}</Link> {t({ es: 'antes de enviar. También podés reservar sin cuenta.', en: 'before sending. You can also book without an account.', pt: 'antes de enviar. Também dá para reservar sem conta.' })}</p>)}
@@ -285,10 +291,10 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                     f.iva_modo === 'mas_iva' ? t({ es: 'Los precios no incluyen IVA: se suma 21 %.', en: 'Prices exclude VAT: 21% is added.', pt: 'Os preços não incluem IVA: soma-se 21%.' })
                       : f.iva_modo === 'incluido' ? t({ es: 'Precios con IVA incluido.', en: 'Prices include VAT.', pt: 'Preços com IVA incluído.' }) : t({ es: 'Precios sin IVA (no corresponde).', en: 'No VAT applies.', pt: 'Sem IVA (não se aplica).' }),
                     Number(f.limpieza) > 0 ? `${t({ es: 'Limpieza por estadía:', en: 'Cleaning fee per stay:', pt: 'Taxa de limpeza por estadia:' })} ${ars(Number(f.limpieza))}${usd(Number(f.limpieza))}.` : null,
-                    t({ es: 'El total con el desglose te lo confirmamos al enviar.', en: 'You’ll see the full breakdown when you send.', pt: 'O total detalhado aparece ao enviar.' }),
+                    t({ es: 'No pagás nada ahora: el alojamiento confirma y te avisamos por email.', en: 'You pay nothing now: the host confirms and we email you.', pt: 'Você não paga nada agora: a hospedagem confirma e avisamos por e-mail.' }),
                   ].filter(Boolean).join(' ')}</p>
                   {f.iva_extranjeros && l !== 'es' && <p className="aviso ok" style={{ marginTop: 0 }}>{t({ es: '', en: 'Foreign tourists: this property deducts the 21% VAT on lodging when you pay with a foreign card or account (show your passport).', pt: 'Turistas estrangeiros: esta hospedagem desconta os 21% de IVA da hospedagem se você pagar com cartão ou conta do exterior (apresente o passaporte).' })}</p>}
-                  <Formulario accion={solicitarReserva} boton={t({ es: 'Enviar solicitud de reserva', en: 'Send booking request', pt: 'Enviar pedido de reserva' })}>
+                  <Formulario accion={solicitarReserva} boton={t({ es: 'Reservar', en: 'Book now', pt: 'Reservar' })}>
                     <input type="hidden" name="slug" value={f.slug} />
                     <label>{t({ es: 'Habitación', en: 'Room', pt: 'Quarto' })}<select name="habitacion" required defaultValue="">
                       <option value="" disabled>{t({ es: 'Elegí una', en: 'Choose one', pt: 'Escolha um' })}</option>
@@ -312,12 +318,25 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                     {!auth.user && <label>Email<input name="email" type="email" required maxLength={160} autoComplete="email" /><span className="ayuda">{t({ es: 'Para mandarte el código y que sigas tu reserva.', en: 'To send you the code so you can track your booking.', pt: 'Para enviar o código e você acompanhar a reserva.' })}</span></label>}
                     <label>{t({ es: 'Teléfono o WhatsApp (con código de país)', en: 'Phone or WhatsApp (with country code)', pt: 'Telefone ou WhatsApp (com código do país)' })}<input name="telefono" type="tel" required={!auth.user} maxLength={25} autoComplete="tel" pattern="[0-9+ ()\-]{8,25}" placeholder={l === 'es' ? 'Ej.: 3757 123456' : '+55 45 99999 9999'} /></label>
                     <label>{t({ es: 'Comentarios para el alojamiento', en: 'Notes for the host', pt: 'Comentários para a hospedagem' })}<textarea name="notas" maxLength={1000} /></label>
+                    <Cotizacion cotizar={cotizar} l={l} />
                     <label className="check"><input type="checkbox" name="acepto" value="si" required /> {t({ es: 'Acepto las políticas del alojamiento. La reserva queda firme cuando el alojamiento la confirma.', en: 'I accept the property’s policies. The booking is final once the host confirms it.', pt: 'Aceito as políticas da hospedagem. A reserva fica firme quando a hospedagem confirma.' })}</label>
                   </Formulario>
                   {f.promos.length > 0 && <ul className="chica" style={{ margin: '12px 0 0', paddingLeft: 18 }}>{f.promos.map((p) => <li key={p.name}><b>{p.name}:</b> {textoPromo(p, l)}</li>)}</ul>}
                   {!auth.user && <p className="chica" style={{ margin: '12px 0 0' }}>{t({ es: 'Con tu cuenta RentalMundo seguís todas tus reservas en un lugar, dejás opiniones y accedés a descuentos exclusivos.', en: 'With an RentalMundo account you track all your bookings in one place, leave reviews and get exclusive discounts.', pt: 'Com sua conta RentalMundo você acompanha todas as reservas, deixa avaliações e tem descontos exclusivos.' })} <Link href="/registro">{t({ es: 'Crear cuenta', en: 'Create account', pt: 'Criar conta' })}</Link></p>}
                 </div>
               )}
+              {contacto}
+              </> : <>
+              {contacto}
+              {f.rooms.length > 0 && (
+                <div className="tarjeta" style={{ display: 'grid', gap: 12 }}>
+                  <h2 className="subtitulo" style={{ fontSize: 20 }}>{t({ es: 'Disponibilidad', en: 'Availability', pt: 'Disponibilidade' })}</h2>
+                  <CalendarioLibre completos={(completos ?? []) as string[]} hoy={hoy} l={l} />
+                  {f.cancelacion && <p className="chica" style={{ margin: 0 }}><strong>{t({ es: 'Cancelación', en: 'Cancellation', pt: 'Cancelamento' })}:</strong> {t(CANCELACION[f.cancelacion])}</p>}
+                  {textoCobro && <p className="chica" style={{ margin: 0 }}>{textoCobro}</p>}
+                </div>
+              )}
+              </>}
             </aside>
           </div>
         </article>

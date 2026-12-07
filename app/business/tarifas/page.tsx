@@ -101,23 +101,32 @@ export default async function Tarifas() {
         </Formulario>
       </section>
 
-      <section className="tarjeta" style={{ display: 'grid', gap: 12 }} aria-labelledby="t-temp">
-        <h2 id="t-temp" className="subtitulo" style={{ fontSize: 22 }}>Temporadas</h2>
-        <p style={{ margin: 0 }}>Precio por noche distinto en ciertas fechas (vacaciones de invierno, Semana Santa, fin de año). Reemplaza al precio base; el adicional por persona y los descuentos se siguen aplicando.</p>
-        {temps.length > 0 && <div className="tabla"><table><thead><tr><th>Temporada</th><th>Habitación</th><th>Fechas</th><th className="num">Por noche</th><th /></tr></thead><tbody>
+      <section className="tarjeta" style={{ display: 'grid', gap: 12 }} aria-labelledby="t-temp" id="precios-por-fecha">
+        <h2 id="t-temp" className="subtitulo" style={{ fontSize: 22 }}>Precios por fecha</h2>
+        <p style={{ margin: 0 }}>Cobrá distinto en temporada alta, fines de semana largos, fiestas o eventos. Elegí un precio fijo por noche o un aumento sobre tu precio base. El total se calcula solo en tu ficha y el viajero lo ve antes de reservar.</p>
+        {temps.length > 0 && <div className="tabla"><table><thead><tr><th>Nombre</th><th>Habitación</th><th>Fechas</th><th className="num">Por noche</th><th /></tr></thead><tbody>
           {temps.map((t) => <tr key={`${t.type_id}${t.starts_on}${t.ends_on}`}><td>{t.name}</td><td>{t.type_name}</td><td>{fecha(t.starts_on)} al {fecha(t.ends_on)}</td><td className="num">{ars(t.price_ars)}</td>
-            <td><Formulario accion={borrarTemporada} boton="Borrar" claseBoton="chico linea" className="rapido" confirmar="¿Borrar esta temporada?"><input type="hidden" name="type_id" value={t.type_id} /><input type="hidden" name="starts_on" value={t.starts_on} /><input type="hidden" name="ends_on" value={t.ends_on} /></Formulario></td></tr>)}
+            <td><Formulario accion={borrarTemporada} boton="Borrar" claseBoton="chico linea" className="rapido" confirmar="¿Borrar este precio especial?"><input type="hidden" name="type_id" value={t.type_id} /><input type="hidden" name="starts_on" value={t.starts_on} /><input type="hidden" name="ends_on" value={t.ends_on} /></Formulario></td></tr>)}
         </tbody></table></div>}
         {tipos.length === 0 ? <p className="aviso info">Primero cargá tus habitaciones.</p> : (
-          <Formulario accion={guardarTemporada} boton="Agregar temporada">
+          <Formulario accion={guardarTemporada} boton="Agregar precio especial">
             <div className="fila">
-              <label>Nombre<input name="name" required maxLength={60} placeholder="Ej.: Vacaciones de invierno" /></label>
-              <label>Habitación<select name="type_id" required defaultValue="">{[<option key="" value="" disabled>Elegí</option>, ...tipos.map((t) => <option key={t.type_id} value={t.type_id}>{t.type_name}</option>)]}</select></label>
+              <label>Nombre<input name="name" required maxLength={60} list="nombres-fecha" placeholder="Ej.: Fin de semana largo" /></label>
+              <label>Habitación<select name="type_id" required defaultValue="todas"><option value="todas">Todas las habitaciones</option>{tipos.map((t) => <option key={t.type_id} value={t.type_id}>{t.type_name}</option>)}</select></label>
             </div>
+            <datalist id="nombres-fecha">{['Temporada alta', 'Fin de semana largo', 'Vacaciones de invierno', 'Semana Santa', 'Carnaval', 'Navidad y Año Nuevo', 'Evento especial'].map((n) => <option key={n} value={n} />)}</datalist>
             <div className="fila">
               <label>Desde<input name="starts_on" type="date" required min={hoy} /></label>
-              <label>Hasta (sin incluir)<input name="ends_on" type="date" required min={hoy} /></label>
-              <label>Precio por noche (ARS)<input name="price_ars" type="number" required min={0} step={100} /></label>
+              <label>Hasta (día de salida)<input name="ends_on" type="date" required min={hoy} /></label>
+            </div>
+            <fieldset className="segmentos">
+              <legend>Cómo cambia el precio</legend>
+              <label><input type="radio" name="modo" value="pct" defaultChecked /><span>Aumento %</span></label>
+              <label><input type="radio" name="modo" value="fijo" /><span>Precio fijo</span></label>
+            </fieldset>
+            <div className="fila">
+              <label>Aumento sobre el precio base (%)<input name="pct" type="number" min={-90} max={300} step={1} placeholder="Ej.: 30" /><span className="ayuda">Para bajar el precio, poné un número negativo.</span></label>
+              <label>O precio fijo por noche (ARS)<input name="price_ars" type="number" min={0} step={100} placeholder="Ej.: 95000" /></label>
             </div>
           </Formulario>
         )}

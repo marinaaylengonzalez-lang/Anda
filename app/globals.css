@@ -398,3 +398,39 @@ main:focus { outline: none }
 .pago-sena { display: grid; gap: 8px; justify-items: start }
 .instalar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between }
 .instalar p { margin: 0 }
+.cotizacion { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--hielo); display: grid; gap: 2px }
+.cotizacion strong { font-size: 24px; color: var(--petroleo) }
+.cotizacion small { font-size: 13px; color: var(--suave) }
+
+/* Calendario v0.17.2: nombre del huésped sobre la barra y agenda por día para el celular */
+.calendario td { position: relative }
+.calendario td .nombre { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); z-index: 1; white-space: nowrap; font-size: 12px; font-weight: 700; pointer-events: none }
+.calendario td.ocupado .nombre { color: var(--blanco) }
+.calendario td.pedido .nombre { color: #7A4A12 }
+.calendario td.llega { box-shadow: inset 3px 0 0 var(--petroleo) }
+.calendario th.unidad { z-index: 2 }
+.agenda { list-style: none; margin: 0; padding: 0; display: none; gap: 8px }
+.agenda > li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; background: var(--blanco); border: 1px solid var(--linea); border-radius: 14px; padding: 12px }
+.agenda > li.hoy { border-color: var(--ambar); box-shadow: inset 4px 0 0 var(--ambar) }
+.agenda .dia { display: grid; justify-items: center; align-content: start; color: var(--petroleo) }
+.agenda .dia small { font-size: 12px; color: var(--suave) }
+.agenda .dia strong { font-size: 24px; line-height: 1.1 }
+.agenda .eventos { display: grid; gap: 6px; min-width: 0 }
+.agenda .ocupacion { margin: 0; font-size: 13px; color: var(--suave); display: flex; align-items: center; gap: 8px }
+.agenda .barra { flex: none; width: 64px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--turquesa) var(--p), var(--hielo) var(--p)) }
+.agenda .evento { display: block; padding: 8px 10px; border-radius: 10px; font-size: 15px; font-weight: 600; text-decoration: none; color: var(--carbon); min-height: 44px; box-sizing: border-box; display: flex; align-items: center }
+.agenda .evento.llega { background: #DCEEFA; color: var(--petroleo) }
+.agenda .evento.pedido { background: #FFE2BF; color: #7A4A12 }
+.agenda .evento.sale { background: var(--gris); border: 1px solid var(--linea) }
+.agenda .evento.externo { background: #CFC2E8; color: #3B2A63 }
+.agenda .libres { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.agenda .libres a { padding: 8px 12px; border: 1px dashed var(--turquesa); border-radius: 999px; text-decoration: none; color: var(--turquesa); font-weight: 600 }
+.vistas { display: grid; gap: 12px }
+.solo-movil { display: none }
+@media (max-width: 700px) {
+  .solo-movil { display: inline-flex }
+  .meses { flex-wrap: wrap }
+  .vistas:not(.grilla) .agenda { display: grid }
+  .vistas:not(.grilla) .calendario, .vistas:not(.grilla) .leyenda { display: none }
+  .calendario th.unidad { min-width: 84px; max-width: 110px; padding: 0 8px; font-size: 12px }
+}

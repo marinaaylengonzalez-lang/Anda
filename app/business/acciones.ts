@@ -546,21 +546,29 @@ export async function borrarTarifaOPromo(_: Estado, fd: FormData): Promise<Estad
   return { ok: 'Borrado.' }
 }
 
-/** Temporadas: precio por noche distinto entre dos fechas, para todas las unidades de un tipo. */
+/** Precios por fecha (temporadas y fechas especiales): precio fijo o aumento % sobre el precio base, para un tipo o para todas las habitaciones. */
 export async function guardarTemporada(_: Estado, fd: FormData): Promise<Estado> {
   const { sb, est } = await ctx()
   const tipo = campo(fd, 'type_id', 40), nombre = campo(fd, 'name', 60), desde = campo(fd, 'starts_on', 10), hasta = campo(fd, 'ends_on', 10)
-  const precio = num(fd, 'price_ars')
-  if (!UUID.test(tipo)) return { error: 'Elegí el tipo de habitación.' }
-  if (nombre.length < 2) return { error: 'Poné un nombre (ej.: Vacaciones de invierno).' }
+  const modo = fd.get('modo') === 'pct' ? 'pct' : 'fijo'
+  const precio = num(fd, 'price_ars'), pct = num(fd, 'pct')
+  if (tipo !== 'todas' && !UUID.test(tipo)) return { error: 'Elegí la habitación.' }
+  if (nombre.length < 2) return { error: 'Poné un nombre (ej.: Fin de semana largo).' }
   if (!esFecha(desde) || !esFecha(hasta) || hasta <= desde) return { error: 'La fecha "hasta" tiene que ser posterior a "desde".' }
-  if (precio == null || isNaN(precio) || precio < 0) return { error: 'Indicá el precio por noche de la temporada.' }
-  const { data: unidades } = await sb.from('rooms').select('id').eq('establishment_id', est.id).eq('type_id', tipo)
-  if (!unidades?.length) return { error: 'Ese tipo de habitación no existe.' }
-  const { error } = await sb.from('room_rates').insert(unidades.map((u) => ({ room_id: u.id, name: nombre, starts_on: desde, ends_on: hasta, price_ars: precio })))
+  if (modo === 'fijo' && (precio == null || isNaN(precio) || precio < 0)) return { error: 'Indicá el precio por noche.' }
+  if (modo === 'pct' && (pct == null || isNaN(pct) || pct < -90 || pct > 300 || pct === 0)) return { error: 'Indicá el porcentaje (ej.: 30 para subir 30 %, -10 para bajar 10 %).' }
+  let q = sb.from('rooms').select('id, base_price_ars').eq('establishment_id', est.id)
+  if (tipo !== 'todas') q = q.eq('type_id', tipo)
+  const { data: unidades } = await q
+  const filas = (unidades ?? []).flatMap((u) => {
+    const valor = modo === 'fijo' ? precio! : u.base_price_ars == null ? null : Math.round(Number(u.base_price_ars) * (1 + pct! / 100) / 100) * 100
+    return valor == null ? [] : [{ room_id: u.id, name: nombre, starts_on: desde, ends_on: hasta, price_ars: valor }]
+  })
+  if (!filas.length) return { error: modo === 'pct' ? 'Esas habitaciones no tienen precio base cargado: cargalo en Habitaciones o usá precio fijo.' : 'No encontramos esas habitaciones.' }
+  const { error } = await sb.from('room_rates').insert(filas)
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business/tarifas')
-  return { ok: `Temporada cargada para ${unidades.length} ${unidades.length === 1 ? 'unidad' : 'unidades'}.` }
+  return { ok: `Listo: precio especial cargado en ${filas.length} ${filas.length === 1 ? 'unidad' : 'unidades'}. Ya se cobra así en tu ficha.` }
 }
 
 export async function borrarTemporada(_: Estado, fd: FormData): Promise<Estado> {

@@ -24,7 +24,7 @@ const filas = (maxRank: number): [string, ((p: Plan) => string | boolean) | null
   ['Reservas online sin comisión', f('reservas_online')],
   ['Gestor de reservas y calendario', f('reservas')],
   ['Calendario sincronizado con Booking y Airbnb', f('canales')],
-  ['Tarifas, temporadas y promociones', f('tarifas')],
+  ['Precios por fecha (temporada alta, findes largos), tarifas y promociones', f('tarifas')],
   ['Cobrás la seña online con tu Mercado Pago', f('cobro_mp')],
   ['Desglose de IVA y limpieza para tu factura', f('reservas')],
   ['Responder opiniones de huéspedes', f('responder_resenas')],

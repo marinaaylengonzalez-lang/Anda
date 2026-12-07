@@ -60,3 +60,18 @@ export async function alternarFavorito(fd: FormData) {
   revalidatePath(`/alojamiento/${slug}`)
   revalidatePath('/mi-cuenta')
 }
+
+export type Cotizacion = { noches: number; total: number; limpieza: number; iva: number; iva_modo: string | null; promo: string | null; descuento: number | null; socio: number | null; plan: string | null } | null
+
+/** Total en vivo mientras el viajero elige habitación y fechas (mismo cálculo que la reserva: temporadas, tarifa, promos y descuento). */
+export async function cotizar(fd: FormData): Promise<Cotizacion> {
+  const habitacion = campo(fd, 'habitacion', 40), entrada = campo(fd, 'entrada', 10), salida = campo(fd, 'salida', 10), plan = campo(fd, 'plan', 40)
+  const adultos = Number(fd.get('adultos') || 1), ninos = Number(fd.get('ninos') || 0)
+  if (!/^[0-9a-f-]{36}$/.test(habitacion) || !esFecha(entrada) || !esFecha(salida) || salida <= entrada) return null
+  if (!Number.isInteger(adultos) || adultos < 1 || adultos > 30 || !Number.isInteger(ninos) || ninos < 0 || ninos > 30) return null
+  if (plan && !/^[0-9a-f-]{36}$/.test(plan)) return null
+  const sb = await supabaseServidor()
+  const { data: auth } = await sb.auth.getUser()
+  const { data } = await sb.rpc('cotizar_estadia', { p_room: habitacion, p_in: entrada, p_out: salida, p_adultos: adultos, p_ninos: ninos, p_plan: plan || null, p_socio: !!auth.user })
+  return (data as Cotizacion) ?? null
+}
