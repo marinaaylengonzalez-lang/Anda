@@ -9,6 +9,10 @@ import { campo, esFecha } from '@/lib/formato'
 import { mensajeError, type Estado } from '@/lib/errores'
 import { totalSugerido } from '@/lib/reservas'
 import { CANALES, sincronizarCanal, urlSegura } from '@/lib/canales'
+import { getCambio, getPlanes, precioArs } from '@/lib/datos'
+import { claveServidor } from '@/lib/mercadopago'
+import { cancelarSuscripcion, crearSuscripcion, planesMpListo } from '@/lib/mp-planes'
+import { MESES_ANUAL } from '@/components/Planes'
 
 const UUID = /^[0-9a-f-]{36}$/
 const num = (fd: FormData, k: string) => {
@@ -365,8 +369,38 @@ export async function pedirPlan(_: Estado, fd: FormData): Promise<Estado> {
     const { error } = await sb.rpc('aceptar_publicidad', { p_org: est.org_id })
     if (error) return { error: mensajeError(error) }
   }
-  // La forma de pago viaja en la nota del pedido para que la administración la vea al activarlo
-  const periodo = fd.get('periodo') === 'anual' ? 'Pago ANUAL (12 meses al precio de 10)' : 'Pago mensual'
+  // Con Mercado Pago configurado, los planes pagos se cobran solos: vamos a su pantalla de pago
+  const anual = fd.get('periodo') === 'anual'
+  const elegido = (await getPlanes(sb)).find((p) => p.code === plan)
+  if (!elegido) return { error: 'Elegí un plan.' }
+  const mensual = precioArs(elegido, await getCambio(sb))
+  if (planesMpListo() && mensual > 0) {
+    const { data: { user } } = await sb.auth.getUser()
+    const email = campo(fd, 'mp_email', 160) || user?.email || ''
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: 'Escribí el email de tu cuenta de Mercado Pago.' }
+    // Si ya pagaba otro plan, cancelamos esa renovación para que no se cobren dos
+    const { data: previas } = await sb.from('mp_suscripciones').select('id').eq('org_id', est.org_id).eq('estado', 'authorized')
+    for (const v of previas ?? []) {
+      await cancelarSuscripcion(v.id).catch(() => null)
+      await sb.rpc('sus_estado', { p_clave: claveServidor(), p_id: v.id, p_estado: 'cancelled' })
+    }
+    let enlace: string
+    try {
+      const monto = anual ? mensual * MESES_ANUAL : mensual
+      const s = await crearSuscripcion({ org: est.org_id, plan, nombre: elegido.name, periodo: anual ? 'anual' : 'mensual', monto, email })
+      const { error } = await sb.rpc('sus_registrar', { p_clave: claveServidor(), p_org: est.org_id, p_id: s.id, p_plan: plan, p_periodo: anual ? 'anual' : 'mensual', p_monto: monto })
+      if (error) return { error: mensajeError(error) }
+      enlace = s.init_point!
+    } catch (e) {
+      console.error('Suscripción de Mercado Pago', e)
+      return { error: (e as { status?: number }).status === 400
+        ? 'Mercado Pago no reconoce ese email. Usá el mismo email con el que entrás a tu cuenta de Mercado Pago.'
+        : 'Mercado Pago no respondió bien. Probá de nuevo en unos minutos.' }
+    }
+    redirect(enlace)
+  }
+  // Sin Mercado Pago (o plan gratis): queda como pedido y la administración lo activa
+  const periodo = anual ? 'Pago ANUAL (12 meses al precio de 10)' : 'Pago mensual'
   const nota = campo(fd, 'notes', 450)
   const { error } = await sb.from('plan_requests').insert({ org_id: est.org_id, plan_code: plan, notes: nota ? `${periodo} · ${nota}` : periodo })
   if (error) return { error: mensajeError(error) }
@@ -633,4 +667,21 @@ export async function responderDenuncia(_: Estado, fd: FormData): Promise<Estado
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business', 'layout')
   return { ok: 'Recibimos tu respuesta. La administración la tiene en cuenta al revisar.' }
+}
+
+/** Corta la renovación automática: el plan sigue hasta el final del período ya pagado. */
+export async function cancelarRenovacion(_: Estado): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const { data: activas } = await sb.from('mp_suscripciones').select('id').eq('org_id', est.org_id).eq('estado', 'authorized')
+  if (!activas?.length) return { error: 'No tenés una renovación automática activa.' }
+  try {
+    for (const v of activas) {
+      await cancelarSuscripcion(v.id)
+      await sb.rpc('sus_estado', { p_clave: claveServidor(), p_id: v.id, p_estado: 'cancelled' })
+    }
+  } catch {
+    return { error: 'Mercado Pago no respondió. Probá de nuevo o cancelala desde tu cuenta de Mercado Pago.' }
+  }
+  revalidatePath('/business/plan')
+  return { ok: 'Listo: no se va a cobrar más. Tu plan sigue hasta el final del período pagado.' }
 }

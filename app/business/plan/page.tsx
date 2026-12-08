@@ -3,7 +3,8 @@ import Planes from '@/components/Planes'
 import { contextoNegocio } from '@/lib/negocio'
 import { getCambio, getPlanes, precioArs } from '@/lib/datos'
 import { ars, fechaLarga } from '@/lib/formato'
-import { aceptarPublicidad, pedirPlan } from '../acciones'
+import { aceptarPublicidad, cancelarRenovacion, pedirPlan } from '../acciones'
+import { planesMpListo } from '@/lib/mp-planes'
 import Link from 'next/link'
 import { incluidos, suma } from '@/lib/beneficios'
 import { MESES_ANUAL } from '@/components/Planes'
@@ -17,9 +18,18 @@ const Autorizo = ({ requerido }: { requerido?: boolean }) => (
 
 const ESTADO: Record<string, string> = { activa: 'Activa', prueba: 'Prueba gratis', pendiente_pago: 'Pago pendiente', vencida: 'Vencida', cancelada: 'Cancelada' }
 
-export default async function MiPlan() {
+// Email de la cuenta de Mercado Pago: tiene que ser el mismo con el que el dueño entra a Mercado Pago
+const EmailMP = ({ email }: { email?: string }) => (
+  <label>Email de tu cuenta de Mercado Pago<input name="mp_email" type="email" required maxLength={160} defaultValue={email} autoComplete="email" /></label>
+)
+
+export default async function MiPlan({ searchParams }: { searchParams: Promise<{ mp?: string }> }) {
   const { sb, est, plan, establecimientos } = await contextoNegocio()
   if (!est) return null
+  const { mp } = await searchParams
+  const online = planesMpListo()
+  const { data: { user } } = await sb.auth.getUser()
+  const { data: renovacion } = await sb.from('mp_suscripciones').select('plan_code, periodo, monto').eq('org_id', est.org_id).eq('estado', 'authorized').order('created_at', { ascending: false }).limit(1).maybeSingle()
   const [planes, cambio, { data: sus }, { data: pedidos }] = await Promise.all([
     getPlanes(sb), getCambio(sb),
     sb.from('subscriptions').select('plan_code, status, current_period_end, grace_days').eq('org_id', est.org_id).maybeSingle(),
@@ -48,6 +58,15 @@ export default async function MiPlan() {
       : sus?.current_period_end && <p style={{ margin: 0 }}>Período pago hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Si no se renueva, tenés {sus.grace_days} días de gracia; después se pausan las funciones pagas y tus datos quedan guardados.</p>}
       {sus && sus.plan_code !== plan?.code && <p className="aviso info">Tu suscripción al plan pago venció: por ahora funcionás con el plan {plan?.name}. Renovala para recuperar todas las funciones. Tus datos están intactos.</p>}
 
+      {mp === 'volvio' && <p className="aviso ok" role="status">¡Gracias! Cuando Mercado Pago confirme el pago, tu plan se activa solo. Suele tardar unos minutos.</p>}
+      {renovacion && (
+        <section className="tarjeta" style={{ display: 'grid', gap: 10 }}>
+          <p style={{ margin: 0 }}>Renovación automática con Mercado Pago: plan <strong>{planes.find((p) => p.code === renovacion.plan_code)?.name}</strong>, {ars(Number(renovacion.monto))} {renovacion.periodo === 'anual' ? 'por año' : 'por mes'}.</p>
+          <Formulario accion={cancelarRenovacion} boton="Cancelar la renovación" claseBoton="linea chico" confirmar="¿Cancelar la renovación automática? Tu plan sigue hasta el final del período pagado y después pasa al plan gratis.">
+            <span className="chica">Podés cancelarla cuando quieras, sin costo.</span>
+          </Formulario>
+        </section>
+      )}
       {org && !org.publicidad_aceptada_at && (
         <section className="tarjeta" style={{ display: 'grid', gap: 10 }}>
           <p style={{ margin: 0 }}><strong>Para salir en nuestras publicidades necesitamos tu autorización.</strong> Sin ella no usamos tu material.</p>
@@ -72,7 +91,7 @@ export default async function MiPlan() {
           <ul className="beneficios">{nuevos.map((b) => (
             <li key={b.nombre}><span className="tilde mas" aria-hidden="true">+</span><div><strong>{b.nombre}</strong><span>{b.detalle(siguiente)}</span></div></li>
           ))}</ul>
-          <Formulario accion={pedirPlan} boton={`Quiero el plan ${siguiente.name}`}>
+          <Formulario accion={pedirPlan} boton={online ? `Pagar ${siguiente.name} con Mercado Pago` : `Quiero el plan ${siguiente.name}`}>
             <input type="hidden" name="plan" value={siguiente.code} />
             <fieldset className="segmentos">
               <legend>Forma de pago</legend>
@@ -80,6 +99,7 @@ export default async function MiPlan() {
               <label><input type="radio" name="periodo" value="anual" /><span>Anual{precioArs(siguiente, cambio) ? ` · ${ars(precioArs(siguiente, cambio) * MESES_ANUAL)} (2 meses gratis)` : ''}</span></label>
             </fieldset>
 
+            {online && <EmailMP email={user?.email} />}
             {siguiente.code === 'pro' && <Autorizo requerido />}
             <input type="hidden" name="notes" value="Pedido desde Mi plan" />
           </Formulario>
@@ -88,8 +108,10 @@ export default async function MiPlan() {
 
       <section className="tarjeta">
         <h2 className="subtitulo" style={{ fontSize: 22, marginBottom: 8 }}>Cambiar de plan</h2>
-        <p style={{ marginTop: 0 }}>El pago online con Mercado Pago se habilita en la próxima etapa. Mientras tanto, pedí el plan que querés y te contactamos para activarlo y coordinar el pago en pesos.</p>
-        <Formulario accion={pedirPlan} boton="Pedir este plan">
+        <p style={{ marginTop: 0 }}>{online
+          ? 'Pagás con tarjeta o dinero en cuenta de Mercado Pago y el plan se activa solo. Se renueva automáticamente y lo podés cancelar cuando quieras.'
+          : 'Pedí el plan que querés y te contactamos para activarlo y coordinar el pago en pesos.'}</p>
+        <Formulario accion={pedirPlan} boton={online ? 'Pagar con Mercado Pago' : 'Pedir este plan'}>
           <div className="fila">
             <label>Plan<select name="plan" required defaultValue="">{[<option key="" value="" disabled>Elegí</option>, ...otros.map((p) => <option key={p.code} value={p.code}>{p.name} · {precioArs(p, cambio) ? `${ars(precioArs(p, cambio))} por mes` : 'Gratis'}</option>)]}</select></label>
             <label>Comentario (opcional)<input name="notes" maxLength={500} placeholder="Mejor horario para llamarte, dudas…" /></label>
@@ -99,6 +121,7 @@ export default async function MiPlan() {
             <label><input type="radio" name="periodo" value="mensual" defaultChecked /><span>Mensual</span></label>
             <label><input type="radio" name="periodo" value="anual" /><span>Anual: 2 meses gratis</span></label>
           </fieldset>
+          {online && <EmailMP email={user?.email} />}
           <Autorizo />
         </Formulario>
         {(pedidos ?? []).length > 0 && <ul className="chica">{(pedidos ?? []).map((p, i) => <li key={i}>{fechaLarga(p.created_at.slice(0, 10))}: pediste {planes.find((x) => x.code === p.plan_code)?.name} · {p.status}</li>)}</ul>}

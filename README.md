@@ -1,4 +1,4 @@
-# RentalMundo · v0.17.5
+# RentalMundo · v0.18.0
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
@@ -58,6 +58,10 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 14. En otra query, pegá `supabase/migrations/013_fechas_cancelacion_favoritos.sql` y tocá **Run** (buscar por fechas libres, días ocupados en la ficha, política de cancelación y favoritos).
 15. En otra query, pegá `supabase/migrations/014_videos_y_publicidad.sql` y tocá **Run** (videos tipo reel para Gestioná y Pro, publicidad en redes para Pro).
 16. En otra query, pegá `supabase/migrations/015_senas_denuncias_publicidad.sql` y tocá **Run** (seña con Mercado Pago para Gestioná y Pro, denuncias con suspensión y autorización de publicidad del plan Pro).
+
+17. En otra query, pegá `supabase/migrations/016_cobro_planes_mp.sql` y tocá **Run** (cobro automático de los planes con Mercado Pago).
+
+**Planes con Mercado Pago:** en la app de Suscripciones de Mercado Pago Developers, cargá en **Webhooks** la URL `https://www.rentalmundo.com/api/mp/suscripciones` con el evento **Planes y suscripciones**. En Vercel cargá `MP_ACCESS_TOKEN` (Access Token de producción, tipo Secret). La plata de los planes entra a la cuenta de RentalMundo.
 
 **Señas con Mercado Pago:** en Mercado Pago Developers creá una aplicación de Checkout Pro con modelo marketplace y cargá como URL de redirección `https://TU-SITIO/api/mp/vuelta`. En Vercel cargá `MP_CLIENT_ID` y `MP_CLIENT_SECRET` (tipo Secret, sin `NEXT_PUBLIC_`; el secreto nunca se pega en ningún chat). También hace falta `CRON_SECRET` (ver abajo). Cada alojamiento conecta su cuenta desde Panel → Cobrar señas; el dinero va directo a su cuenta y RentalMundo no lo toca.
 
