@@ -9,7 +9,7 @@ import Buscador from '@/components/Buscador'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
 import { Llave, Montana, Cabana } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
-import { getCambio, getProvincias, getTipos } from '@/lib/datos'
+import { conMoneda, getCambio, getProvincias, getTipos } from '@/lib/datos'
 import { textos, tipoEn } from '@/lib/idioma'
 
 
@@ -22,8 +22,8 @@ const DESTINOS = [
 
 export async function generateMetadata(): Promise<Metadata> {
   const { l, t } = await textos()
-  const titulo = t({ es: 'RentalMundo · Alojamientos en Argentina sin comisiones', en: 'RentalMundo · Places to stay in Argentina, no booking fees', pt: 'RentalMundo · Hospedagens na Argentina sem comissões' })
-  const descripcion = t({ es: 'Reservá directo con hoteles, cabañas y departamentos de toda la Argentina. Sin comisión por reserva: hablás con el alojamiento y le pagás a él.', en: 'Book directly with hotels, cabins and apartments all over Argentina. No booking commission: talk to your host and pay them directly.', pt: 'Reserve direto com hotéis, chalés e apartamentos em toda a Argentina. Sem comissão por reserva: fale com a hospedagem e pague direto a ela.' })
+  const titulo = t({ es: 'RentalMundo · Alojamientos en Argentina y Brasil sin comisiones', en: 'RentalMundo · Places to stay in Argentina and Brazil, no booking fees', pt: 'RentalMundo · Hospedagens na Argentina e no Brasil sem comissões' })
+  const descripcion = t({ es: 'Reservá directo con hoteles, cabañas y departamentos de Argentina y Brasil. Sin comisión por reserva: hablás con el alojamiento y le pagás a él.', en: 'Book directly with hotels, cabins and apartments in Argentina and Brazil. No booking commission: talk to your host and pay them directly.', pt: 'Reserve direto com hotéis, chalés e apartamentos na Argentina e no Brasil. Sem comissão por reserva: fale com a hospedagem e pague direto a ela.' })
   return { title: { absolute: titulo }, description: descripcion, alternates: alternos('/', l), openGraph: { title: titulo, description: descripcion, locale: LOCALE[l], url: '/', siteName: MARCA, type: 'website', images: [OG_IMAGEN] } }
 }
 
@@ -35,7 +35,7 @@ export default async function Inicio() {
   const [provincias, tipos, destacados, cambio] = await Promise.all([
     getProvincias(sb),
     getTipos(sb),
-    sb.rpc('buscar_alojamientos', { p_limite: 8 }).then((r) => (r.data ?? []) as Resultado[]),
+    sb.rpc('buscar_alojamientos', { p_limite: 8 }).then((r) => conMoneda(sb, (r.data ?? []) as Resultado[])),
     getCambio(sb),
   ])
   const idProv = (nombre: string) => provincias.find((p) => p.name === nombre)?.id

@@ -45,7 +45,7 @@ values (current_setting('prueba.est')::uuid, current_setting('prueba.room')::uui
 -- 1. Planes
 select pruebas.ok('equipo solo en Gestioná y Pro',
   (select array_agg(code order by rank) from subscription_plans where 'equipo' = any(features)) = '{gestiona,pro}');
-select pruebas.ok('versión de la base al día', version_base() >= 19);
+select pruebas.ok('versión de la base al día', version_base() >= 20);
 
 -- 2. Con un plan sin equipo, el equipo queda en pausa y el dueño no puede invitar
 update subscriptions set plan_code = 'reserva' where org_id = current_setting('prueba.org')::uuid;
@@ -109,5 +109,12 @@ select pruebas.ok('el viajero ve su resumen con código y email', (consultar_res
 select pruebas.ok('con otro email no se ve la reserva', consultar_reserva(current_setting('prueba.codigo'), 'otra@prueba.test') is null);
 select pruebas.rechaza('sin la clave del servidor no se leen los celulares a avisar', format('select push_destinos(%L, %L)', 'clave-falsa', current_setting('prueba.codigo')), '42501');
 reset role;
+
+-- 6. Brasil: el país define la moneda
+update establishments set province_id = 116 where id = current_setting('prueba.est')::uuid;
+select pruebas.ok('un alojamiento en Paraná (Brasil) cobra en reales', (select moneda from establishments where id = current_setting('prueba.est')::uuid) = 'BRL');
+update establishments set province_id = 14 where id = current_setting('prueba.est')::uuid;
+select pruebas.ok('al volver a Misiones cobra en pesos', (select moneda from establishments where id = current_setting('prueba.est')::uuid) = 'ARS');
+select pruebas.ok('hay 24 provincias y 27 estados', (select count(*) filter (where pais = 'AR') = 24 and count(*) filter (where pais = 'BR') = 27 from provinces));
 
 \echo 'Todas las pruebas de la base pasaron.'

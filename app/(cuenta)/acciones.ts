@@ -67,7 +67,7 @@ export async function registrarAlojamiento(_: Estado, fd: FormData): Promise<Est
   const whatsapp = campo(fd, 'whatsapp', 25).replace(/\D/g, '')
   if (nombre.length < 2) return { error: 'Escribí el nombre de la persona responsable.' }
   if (alojamiento.length < 2) return { error: 'Escribí el nombre del alojamiento.' }
-  if (!Number.isInteger(provincia) || provincia < 1) return { error: 'Elegí la provincia.' }
+  if (!Number.isInteger(provincia) || provincia < 1) return { error: 'Elegí la provincia o el estado.' }
   if (ciudad.length < 2) return { error: 'Escribí la ciudad o localidad.' }
   if (!tipo) return { error: 'Elegí el tipo de alojamiento.' }
   if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) return { error: 'Revisá el WhatsApp: con código de área, solo números. Ej.: 5493757123456.' }

@@ -9,7 +9,7 @@ export default async function Pie() {
       <div className="grid">
         <div>
           <Logo negativo />
-          <p style={{ margin: '.6em 0 0', maxWidth: '34ch' }}>{t({ es: 'Reservá directo, sin comisiones. Alojamientos de toda la Argentina.', en: 'Book direct, no commissions. Places to stay all over Argentina.', pt: 'Reserve direto, sem comissões. Hospedagens em toda a Argentina.' })}</p>
+          <p style={{ margin: '.6em 0 0', maxWidth: '34ch' }}>{t({ es: 'Reservá directo, sin comisiones. Alojamientos de Argentina y Brasil.', en: 'Book direct, no commissions. Places to stay in Argentina and Brazil.', pt: 'Reserve direto, sem comissões. Hospedagens na Argentina e no Brasil.' })}</p>
         </div>
         <div><h3>{t({ es: 'Viajeros', en: 'Travelers', pt: 'Viajantes' })}</h3><ul>
           <li><Link href="/alojamientos">{t({ es: 'Buscar alojamiento', en: 'Find a stay', pt: 'Buscar hospedagem' })}</Link></li>

@@ -369,7 +369,9 @@ export async function pedirPlan(_: Estado, fd: FormData): Promise<Estado> {
   const elegido = (await getPlanes(sb)).find((p) => p.code === plan)
   if (!elegido) return { error: 'Elegí un plan.' }
   const mensual = precioArs(elegido, await getCambio(sb))
-  if (planesMpListo() && mensual > 0) {
+  // Brasil: por ahora el plan se paga por PIX y la administración lo activa a mano
+  const brasil = est.moneda === 'BRL'
+  if (planesMpListo() && mensual > 0 && !brasil) {
     const { data: { user } } = await sb.auth.getUser()
     const email = campo(fd, 'mp_email', 160) || user?.email || ''
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: 'Escribí el email de tu cuenta de Mercado Pago.' }
@@ -395,11 +397,12 @@ export async function pedirPlan(_: Estado, fd: FormData): Promise<Estado> {
     redirect(enlace)
   }
   // Sin Mercado Pago (o plan gratis): queda como pedido y la administración lo activa
-  const periodo = anual ? 'Pago ANUAL (12 meses al precio de 10)' : 'Pago mensual'
+  const periodo = (anual ? 'Pago ANUAL (12 meses al precio de 10)' : 'Pago mensual') + (brasil ? ' · BRASIL: cobrar por PIX en reales' : '')
   const nota = campo(fd, 'notes', 450)
   const { error } = await sb.from('plan_requests').insert({ org_id: est.org_id, plan_code: plan, notes: nota ? `${periodo} · ${nota}` : periodo })
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business/plan')
+  if (brasil && mensual > 0) return { ok: 'Recebemos seu pedido. Te enviamos por WhatsApp ou e-mail os dados para pagar por PIX em reais; quando o pagamento entrar, ativamos o plano. / Recibimos tu pedido: te mandamos los datos para pagar por PIX en reales y lo activamos apenas entre el pago.' }
   return { ok: fd.get('periodo') === 'anual' ? 'Recibimos tu pedido con pago anual: 12 meses al precio de 10. Te contactamos para activarlo.' : 'Recibimos tu pedido. Te contactamos para activarlo y coordinar el pago.' }
 }
 

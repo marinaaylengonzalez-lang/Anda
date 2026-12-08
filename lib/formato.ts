@@ -5,6 +5,13 @@ const fmtFecha = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'shor
 const fmtFechaLarga = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 export const ars = (n: number | string | null | undefined) => (n == null || n === '' ? '—' : fmtArs.format(Number(n)))
+/** Moneda del alojamiento: sale del país (Argentina en pesos, Brasil en reales). */
+export type Moneda = 'ARS' | 'BRL'
+const fmtBrl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+export const dinero = (n: number | string | null | undefined, m?: string | null) =>
+  n == null || n === '' ? '—' : m === 'BRL' ? fmtBrl.format(Number(n)) : fmtArs.format(Number(n))
+/** Formateador con la moneda de un alojamiento: plata('BRL')(150) → R$ 150 */
+export const plata = (m?: string | null) => (n: number | string | null | undefined) => dinero(n, m)
 export const usd = (n: number | string) => (Number(n) === 0 ? 'Gratis' : `USD ${Number(n).toLocaleString('es-AR')}`)
 /** Convierte USD a pesos con la cotización cargada, redondeado a centenas. */
 export const enPesos = (usdMonto: number | string, cambio: number | null | undefined) =>
@@ -49,7 +56,8 @@ export const enlaceWhatsApp = (numero: string, texto: string) =>
 export const estrellas = (n: number) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n))
 
 /** Desglose de una reserva para la factura: alojamiento, limpieza e IVA según cómo publica sus precios el alojamiento. */
-export function desglose(total: number | null, limpieza: number | null, iva: number | null, modo: string | null) {
+export function desglose(total: number | null, limpieza: number | null, iva: number | null, modo: string | null, m?: string | null) {
+  const ars = plata(m)
   if (total == null || !modo) return null
   const l = Number(limpieza ?? 0), i = Number(iva ?? 0), t = Number(total)
   const aloj = t - l - (modo === 'mas_iva' ? i : 0)

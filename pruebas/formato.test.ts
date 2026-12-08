@@ -1,7 +1,7 @@
 // Pruebas de fechas y montos que usan reservas y precios. Correr: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ars, esFecha, noches, sumarDias } from '../lib/formato.ts'
+import { ars, dinero, esFecha, noches, sumarDias } from '../lib/formato.ts'
 
 test('cuenta noches sin correrse por el horario de verano', () => {
   assert.equal(noches('2026-12-30', '2027-01-02'), 3)
@@ -21,4 +21,10 @@ test('valida fechas', () => {
 test('muestra pesos sin decimales y guion si falta el dato', () => {
   assert.match(ars(150000), /150\.000/)
   assert.equal(ars(null), '—')
+})
+
+test('muestra reales para alojamientos de Brasil y pesos por defecto', () => {
+  assert.match(dinero(350, 'BRL'), /R\$\s?350/)
+  assert.match(dinero(150000, 'ARS'), /150\.000/)
+  assert.match(dinero(150000), /150\.000/)
 })

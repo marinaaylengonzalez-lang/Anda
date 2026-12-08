@@ -56,7 +56,7 @@ export default function MapaUbicacion({ lat, lng }: { lat: number | null; lng: n
     const form = caja.current?.closest('form')
     const v = (n: string) => (form?.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement | null)
     const prov = v('province_id') as HTMLSelectElement | null
-    const texto = [v('address')?.value, v('city')?.value, prov?.selectedOptions[0]?.value ? prov.selectedOptions[0].text : '', 'Argentina'].filter(Boolean).join(', ')
+    const texto = [v('address')?.value, v('city')?.value, prov?.selectedOptions[0]?.value ? prov.selectedOptions[0].text : '', prov?.selectedOptions[0]?.dataset.pais === 'BR' ? 'Brasil' : 'Argentina'].filter(Boolean).join(', ')
     if (!v('address')?.value && !v('city')?.value) return setAviso('Escribí la dirección y la ciudad primero.')
     setBuscando(true); setAviso('')
     try {

@@ -3,7 +3,7 @@ import Formulario from '@/components/Formulario'
 import Bloqueado from '@/components/Bloqueado'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
-import { ars, esFecha, fecha, hoyAR, noches, sumarDias } from '@/lib/formato'
+import { plata, esFecha, fecha, hoyAR, noches, sumarDias } from '@/lib/formato'
 import { disponibles } from '@/lib/reservas'
 import { crearReservaManual } from '../../acciones'
 
@@ -13,6 +13,7 @@ type Busqueda = { desde?: string; hasta?: string; adultos?: string; ninos?: stri
 export default async function NuevaReserva({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { sb, est, tiene } = await contextoNegocio()
   if (!est) return null
+  const ars = plata(est.moneda) // precios en la moneda del alojamiento (pesos o reales)
   if (!tiene('reservas')) {
     const plan = planQueIncluye(await getPlanes(sb), 'reservas')
     return (<><header><h1>Cargar reserva</h1></header><Bloqueado funcion="Cargar reservas" plan={plan?.name} detalle="Anotá las reservas que te llegan por WhatsApp o teléfono y el sistema te avisa si una fecha ya está ocupada." /></>)

@@ -1,5 +1,5 @@
 // Solo servidor: usa RESEND_API_KEY (nunca con prefijo NEXT_PUBLIC_). Sin clave, no envía y no rompe nada.
-import { ars, desglose, noches } from './formato'
+import { ars, desglose, dinero, noches } from './formato'
 import { traductor, type Idioma } from './idioma-textos'
 import { comoLlegar, etapa, filasReserva, textosEtapa, type ResumenReserva } from './resumen-reserva'
 
@@ -60,7 +60,7 @@ ${m.boton || m.boton2 ? `<p style="margin:20px 0 0">${m.boton ? btn(m.boton) : '
 }
 
 type Aviso = {
-  code: string; estado: string; viajero: string; email: string; telefono: string | null; alojamiento: string; avisar_a: string | null
+  code: string; estado: string; moneda?: string; viajero: string; email: string; telefono: string | null; alojamiento: string; avisar_a: string | null
   habitacion: string | null; check_in: string; check_out: string; adultos: number; ninos: number
   total: number | null; limpieza: number | null; iva: number | null; iva_modo: string | null; tarifa: string | null; notas: string | null
 }
@@ -72,7 +72,7 @@ export async function avisarAlojamiento(a: Aviso) {
   if (!a.avisar_a) return false
   const n = noches(a.check_in, a.check_out)
   const confirmada = a.estado !== 'pendiente'
-  const d = a.total != null ? desglose(a.total, a.limpieza, a.iva, a.iva_modo) : null
+  const d = a.total != null ? desglose(a.total, a.limpieza, a.iva, a.iva_modo, a.moneda) : null
   return enviarEmail({
     para: a.avisar_a,
     asunto: `${confirmada ? 'Reserva nueva confirmada' : 'Nueva solicitud de reserva'} ${a.code} · ${a.viajero}`,
@@ -86,7 +86,7 @@ export async function avisarAlojamiento(a: Aviso) {
       ['Fechas', `${fechaCorta(a.check_in)} → ${fechaCorta(a.check_out)} · ${n} ${n === 1 ? 'noche' : 'noches'}`],
       ['Personas', `${a.adultos} ${a.adultos === 1 ? 'adulto' : 'adultos'}${a.ninos ? ` y ${a.ninos} ${a.ninos === 1 ? 'niño' : 'niños'}` : ''}`],
       ...(a.tarifa ? [['Tarifa', a.tarifa] as [string, string]] : []),
-      ...(a.total != null ? [['Total', ars(a.total) + (d ? ` (${d.join(' · ')})` : '')] as [string, string]] : []),
+      ...(a.total != null ? [['Total', dinero(a.total, a.moneda) + (d ? ` (${d.join(' · ')})` : '')] as [string, string]] : []),
       ...(a.telefono ? [['Teléfono', a.telefono] as [string, string]] : []), ['Email', a.email],
       ...(a.notas ? [['Comentario', a.notas] as [string, string]] : []),
     ],

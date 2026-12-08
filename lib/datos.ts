@@ -34,8 +34,8 @@ export async function getCambio(sb: SupabaseClient): Promise<Cambio> {
 }
 
 export async function getProvincias(sb: SupabaseClient) {
-  const { data } = await sb.from('provinces').select('id, name').order('name')
-  return (data ?? []) as { id: number; name: string }[]
+  const { data } = await sb.from('provinces').select('id, name, pais').order('pais').order('name')
+  return (data ?? []) as { id: number; name: string; pais: string }[]
 }
 
 export async function getTipos(sb: SupabaseClient) {
@@ -49,3 +49,11 @@ export const planQueIncluye = (planes: Plan[], funcion: string) => planes.find((
 /** Precio mensual en pesos: fijo si está cargado; si no, el de referencia en dólares por el cambio. */
 export const precioArs = (p: Plan, cambio?: Cambio) =>
   p.ars_price != null ? Number(p.ars_price) : cambio ? Math.round(Number(p.usd_price) * cambio.ars_per_usd) : 0
+
+/** Suma la moneda (pesos o reales) a una lista de alojamientos por su slug, para mostrar bien los precios. */
+export async function conMoneda<T extends { slug: string }>(sb: SupabaseClient, filas: T[]): Promise<(T & { moneda?: string })[]> {
+  if (!filas.length) return filas
+  const { data } = await sb.from('establishments').select('slug, moneda').in('slug', filas.map((f) => f.slug))
+  const m = new Map((data ?? []).map((x) => [x.slug as string, x.moneda as string]))
+  return filas.map((f) => ({ ...f, moneda: m.get(f.slug) ?? 'ARS' }))
+}

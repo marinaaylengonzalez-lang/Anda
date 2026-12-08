@@ -25,12 +25,12 @@ export default async function Recepcion() {
       </header>
       <AvisosCelular clave={clavePublicaPush()} />
       <div className="hoy">
-        <ListaDia titulo="Entran hoy" filas={dia.entranHoy} vacio="Hoy no entra nadie." alojamiento={est.name} accion="llego" />
-        <ListaDia titulo="Salen hoy" filas={dia.salenHoy} vacio="Hoy no sale nadie." alojamiento={est.name} accion="se-fue" />
-        <ListaDia titulo="Solicitudes por responder" filas={dia.pendientes} vacio="No hay solicitudes pendientes." alojamiento={est.name} enlace={['/business/reservas?ver=pendientes', 'Responder solicitudes']} />
+        <ListaDia moneda={est.moneda} titulo="Entran hoy" filas={dia.entranHoy} vacio="Hoy no entra nadie." alojamiento={est.name} accion="llego" />
+        <ListaDia moneda={est.moneda} titulo="Salen hoy" filas={dia.salenHoy} vacio="Hoy no sale nadie." alojamiento={est.name} accion="se-fue" />
+        <ListaDia moneda={est.moneda} titulo="Solicitudes por responder" filas={dia.pendientes} vacio="No hay solicitudes pendientes." alojamiento={est.name} enlace={['/business/reservas?ver=pendientes', 'Responder solicitudes']} />
       </div>
-      <ListaDia titulo="Están alojados ahora" filas={dia.enCasa} vacio="No hay nadie más alojado, sin contar quienes entran o salen hoy." alojamiento={est.name} />
-      <ListaDia titulo="Llegan mañana" filas={dia.manana} vacio="Mañana no llega nadie." alojamiento={est.name} accion="saldo" enlace={['/business/calendario', 'Ver el calendario']} />
+      <ListaDia moneda={est.moneda} titulo="Están alojados ahora" filas={dia.enCasa} vacio="No hay nadie más alojado, sin contar quienes entran o salen hoy." alojamiento={est.name} />
+      <ListaDia moneda={est.moneda} titulo="Llegan mañana" filas={dia.manana} vacio="Mañana no llega nadie." alojamiento={est.name} accion="saldo" enlace={['/business/calendario', 'Ver el calendario']} />
     </>
   )
 }

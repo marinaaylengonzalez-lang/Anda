@@ -20,7 +20,7 @@ export default function Condiciones() {
           <p className="chica" style={{ margin: 0 }}>Vigentes desde diciembre de 2026.</p>
 
           <h2>Qué es RentalMundo</h2>
-          <p>RentalMundo es una vitrina y una herramienta de gestión para alojamientos de la Argentina. El viajero contrata la estadía directamente con el alojamiento. RentalMundo no es parte de ese contrato, no cobra comisión por reserva y no es agente de viajes.</p>
+          <p>RentalMundo es una vitrina y una herramienta de gestión para alojamientos de Argentina y Brasil. El viajero contrata la estadía directamente con el alojamiento. RentalMundo no es parte de ese contrato, no cobra comisión por reserva y no es agente de viajes.</p>
 
           <h2>Pagos y señas</h2>
           <p>Cuando un alojamiento cobra la seña con Mercado Pago, el pago se hace a la cuenta de Mercado Pago del propio alojamiento. Antes de pagar, el viajero ve el nombre del titular de esa cuenta. RentalMundo no recibe, no retiene y no transfiere el dinero de las reservas.</p>

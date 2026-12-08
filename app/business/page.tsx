@@ -6,12 +6,13 @@ import { clavePublicaPush } from '@/lib/push'
 import { veIngresos } from '@/lib/roles'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
-import { ars, hoyAR, noches, sumarDias } from '@/lib/formato'
+import { plata, hoyAR, noches, sumarDias } from '@/lib/formato'
 import { movimientosDelDia, TOMADAS } from '@/lib/operacion'
 
 export default async function Inicio() {
   const { sb, est, plan, tiene, rol } = await contextoNegocio()
   if (!est) return null
+  const ars = plata(est.moneda) // precios en la moneda del alojamiento (pesos o reales)
   const hoy = hoyAR()
   const inicioMes = hoy.slice(0, 8) + '01'
   const [y, m] = inicioMes.split('-').map(Number)
@@ -83,11 +84,11 @@ export default async function Inicio() {
       {dia ? (
         <>
           <div className="hoy">
-            <ListaDia titulo="Solicitudes por responder" filas={dia.pendientes} vacio="No tenés solicitudes pendientes. ¡Al día!" alojamiento={est.name} enlace={['/business/reservas?ver=pendientes', 'Responder solicitudes']} />
-            <ListaDia titulo="Entran hoy" filas={dia.entranHoy} vacio="Hoy no entra nadie." alojamiento={est.name} accion="llego" />
-            <ListaDia titulo="Salen hoy" filas={dia.salenHoy} vacio="Hoy no sale nadie." alojamiento={est.name} accion="se-fue" enlace={['/business/limpieza', 'Ver la limpieza del día']} />
+            <ListaDia moneda={est.moneda} titulo="Solicitudes por responder" filas={dia.pendientes} vacio="No tenés solicitudes pendientes. ¡Al día!" alojamiento={est.name} enlace={['/business/reservas?ver=pendientes', 'Responder solicitudes']} />
+            <ListaDia moneda={est.moneda} titulo="Entran hoy" filas={dia.entranHoy} vacio="Hoy no entra nadie." alojamiento={est.name} accion="llego" />
+            <ListaDia moneda={est.moneda} titulo="Salen hoy" filas={dia.salenHoy} vacio="Hoy no sale nadie." alojamiento={est.name} accion="se-fue" enlace={['/business/limpieza', 'Ver la limpieza del día']} />
           </div>
-          <ListaDia titulo="Próximas llegadas (7 días)" filas={dia.llegadas} vacio="No hay llegadas en los próximos 7 días." alojamiento={est.name} accion="saldo" enlace={['/business/reservas', 'Ver todas las reservas']} />
+          <ListaDia moneda={est.moneda} titulo="Próximas llegadas (7 días)" filas={dia.llegadas} vacio="No hay llegadas en los próximos 7 días." alojamiento={est.name} accion="saldo" enlace={['/business/reservas', 'Ver todas las reservas']} />
           {veIngresos(rol) && <section aria-labelledby="t-mes" style={{ display: 'grid', gap: 12 }}>
             <h2 id="t-mes" className="subtitulo" style={{ fontSize: 20 }}>Este mes</h2>
             <div className="kpis">{kpis.map((k) => <div className="kpi" key={k.t}><span>{k.t}</span><strong>{k.v}</strong></div>)}</div>

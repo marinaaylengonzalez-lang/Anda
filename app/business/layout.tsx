@@ -9,6 +9,7 @@ import { redirect } from 'next/navigation'
 import { contextoNegocio } from '@/lib/negocio'
 import { inicioDe, permitido, ROLES } from '@/lib/roles'
 import { getPlanes, getProvincias, getTipos, planQueIncluye } from '@/lib/datos'
+import PaisProvincia from '@/components/PaisProvincia'
 import { elegirAlojamiento, crearMiAlojamiento } from './acciones'
 import { salir } from '../(cuenta)/acciones'
 
@@ -46,8 +47,8 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
             <label>Nombre del alojamiento<input name="nombre" required minLength={2} maxLength={120} /></label>
             <div className="fila">
               <label>Tipo<select name="tipo" required defaultValue=""><option value="" disabled>Elegí</option>{tipos.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</select></label>
-              <label>Provincia<select name="provincia" required defaultValue=""><option value="" disabled>Elegí</option>{provincias.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
             </div>
+            <PaisProvincia provincias={provincias} required />
             <label>Ciudad o localidad<input name="ciudad" required maxLength={80} /></label>
           </Formulario>
           <p className="chica" style={{ margin: 0 }}><Link href="/mi-cuenta">Volver a mis reservas</Link></p>

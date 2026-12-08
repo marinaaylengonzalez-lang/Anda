@@ -2,7 +2,7 @@ import Formulario from '@/components/Formulario'
 import Bloqueado from '@/components/Bloqueado'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
-import { ars, fecha, hoyAR } from '@/lib/formato'
+import { plata, fecha, hoyAR } from '@/lib/formato'
 import { borrarTarifaOPromo, borrarTemporada, guardarDescuentoAnda, guardarPlanTarifa, guardarPromo, guardarTemporada } from '../acciones'
 
 type Plan = { id: string; name: string; type_ids: string[]; adjust_pct: number; breakfast: boolean; refundable: boolean; free_cancel_days: number | null; min_nights: number; active: boolean }
@@ -63,6 +63,7 @@ function CamposPromo({ p }: { p?: Promo }) {
 export default async function Tarifas() {
   const { sb, est, tiene } = await contextoNegocio()
   if (!est) return null
+  const ars = plata(est.moneda) // precios en la moneda del alojamiento (pesos o reales)
   if (!tiene('tarifas')) {
     const p = planQueIncluye(await getPlanes(sb), 'tarifas')
     return (<><header><h1>Tarifas y promociones</h1></header><Bloqueado funcion="Tarifas, temporadas y promociones" plan={p?.name} detalle="Armá tarifas como en Booking (no reembolsable, con desayuno), precios de temporada, descuentos por estadía larga o reserva anticipada, y el descuento RentalMundo que te hace aparecer primero." /></>)
@@ -126,7 +127,7 @@ export default async function Tarifas() {
             </fieldset>
             <div className="fila">
               <label>Aumento sobre el precio base (%)<input name="pct" type="number" min={-90} max={300} step={1} placeholder="Ej.: 30" /><span className="ayuda">Para bajar el precio, poné un número negativo.</span></label>
-              <label>O precio fijo por noche (ARS)<input name="price_ars" type="number" min={0} step={100} placeholder="Ej.: 95000" /></label>
+              <label>O precio fijo por noche ({est.moneda === 'BRL' ? 'R$' : '$'})<input name="price_ars" type="number" min={0} step={100} placeholder="Ej.: 95000" /></label>
             </div>
           </Formulario>
         )}

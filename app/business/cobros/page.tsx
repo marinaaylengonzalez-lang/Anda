@@ -44,7 +44,9 @@ export default async function Cobros({ searchParams }: { searchParams: Promise<{
       ) : (
         <section className="tarjeta" style={{ display: 'grid', gap: 12 }}>
           <p style={{ margin: 0 }}>Conectá tu cuenta en un paso: te llevamos a Mercado Pago, entrás con tu usuario y autorizás a RentalMundo a crear cobros a tu nombre. Nunca vemos tu clave.</p>
-          {mpListo()
+          {est.moneda !== 'ARS'
+            ? <p className="aviso info" style={{ margin: 0 }}>Por ahora el cobro de señas con Mercado Pago es solo para alojamientos de Argentina. Para Brasil estamos sumando Mercado Pago Brasil y PIX.</p>
+            : mpListo()
             ? <div><a className="btn" href="/api/mp/conectar">Conectar mi Mercado Pago</a></div>
             : <p className="aviso info" style={{ margin: 0 }}>{ERRORES.config}</p>}
         </section>

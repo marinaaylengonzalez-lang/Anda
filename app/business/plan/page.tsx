@@ -27,7 +27,8 @@ export default async function MiPlan({ searchParams }: { searchParams: Promise<{
   const { sb, est, plan, establecimientos } = await contextoNegocio()
   if (!est) return null
   const { mp } = await searchParams
-  const online = planesMpListo()
+  // Brasil paga por PIX (a mano) hasta que esté Mercado Pago Brasil
+  const online = planesMpListo() && est.moneda !== 'BRL'
   const { data: { user } } = await sb.auth.getUser()
   const { data: renovacion } = await sb.from('mp_suscripciones').select('plan_code, periodo, monto').eq('org_id', est.org_id).eq('estado', 'authorized').order('created_at', { ascending: false }).limit(1).maybeSingle()
   const [planes, cambio, { data: sus }, { data: pedidos }] = await Promise.all([
@@ -110,6 +111,7 @@ export default async function MiPlan({ searchParams }: { searchParams: Promise<{
         <h2 className="subtitulo" style={{ fontSize: 22, marginBottom: 8 }}>Cambiar de plan</h2>
         <p style={{ marginTop: 0 }}>{online
           ? 'Pagás con tarjeta o dinero en cuenta de Mercado Pago y el plan se activa solo. Se renueva automáticamente y lo podés cancelar cuando quieras.'
+          : est.moneda === 'BRL' ? 'Pedí el plan que querés y te mandamos los datos para pagar por PIX en reales, al cambio del día. Lo activamos apenas entra el pago.'
           : 'Pedí el plan que querés y te contactamos para activarlo y coordinar el pago en pesos.'}</p>
         <Formulario accion={pedirPlan} boton={online ? 'Pagar con Mercado Pago' : 'Pedir este plan'}>
           <div className="fila">

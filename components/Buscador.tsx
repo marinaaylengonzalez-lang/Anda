@@ -2,7 +2,7 @@ import { hoyAR, sumarDias } from '@/lib/formato'
 import { textos, tipoEn } from '@/lib/idioma'
 
 type Props = {
-  provincias: { id: number; name: string }[]
+  provincias: { id: number; name: string; pais?: string }[]
   tipos: { code: string; name: string }[]
   valores?: Record<string, string | undefined>
 }
@@ -14,10 +14,12 @@ export default async function Buscador({ provincias, tipos, valores = {} }: Prop
   return (
     <form className="buscador" action="/alojamientos" method="get" role="search" aria-label={t({ es: 'Buscar alojamientos', en: 'Search places to stay', pt: 'Buscar hospedagens' })}>
       <div className="campo ancho2">
-        <label htmlFor="b-prov">{t({ es: 'Provincia', en: 'Province', pt: 'Província' })}</label>
+        <label htmlFor="b-prov">{t({ es: 'Provincia o estado', en: 'Province or state', pt: 'Província ou estado' })}</label>
         <select id="b-prov" name="provincia" defaultValue={valores.provincia ?? ''}>
-          <option value="">{t({ es: 'Todo el país', en: 'All of Argentina', pt: 'Toda a Argentina' })}</option>
-          {provincias.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <option value="">{t({ es: 'Todos los destinos', en: 'All destinations', pt: 'Todos os destinos' })}</option>
+          {[['AR', 'Argentina'], ['BR', t({ es: 'Brasil', en: 'Brazil', pt: 'Brasil' })]].map(([c, n]) => (
+            <optgroup key={c} label={n}>{provincias.filter((p) => (p.pais ?? 'AR') === c).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>
+          ))}
         </select>
       </div>
       <div className="campo ancho2">

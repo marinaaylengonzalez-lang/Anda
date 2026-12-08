@@ -2,7 +2,7 @@ import Formulario from '@/components/Formulario'
 import Bloqueado from '@/components/Bloqueado'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
-import { ars } from '@/lib/formato'
+import { plata } from '@/lib/formato'
 import { textoPrecio, type ModoPrecio } from '@/lib/reservas'
 import { duplicarTipo, guardarTipo } from '../acciones'
 
@@ -17,7 +17,7 @@ type Tipo = Unidad & { unidades: Unidad[] }
 const SERVICIOS_HAB = ['Baño privado', 'Aire acondicionado', 'Calefacción', 'Ventilador', 'Wi-Fi', 'TV', 'Cocina', 'Heladera', 'Microondas', 'Pava eléctrica',
   'Vajilla', 'Ropa de cama', 'Toallas', 'Secador de pelo', 'Caja fuerte', 'Escritorio', 'Parrilla privada', 'Balcón o terraza', 'Cochera', 'Vista al jardín', 'Vista a la pileta', 'Lavarropas']
 
-function Campos({ t }: { t?: Tipo }) {
+function Campos({ t, moneda }: { t?: Tipo; moneda: string }) {
   const servicios = [...new Set([...SERVICIOS_HAB, ...(t?.room_amenities ?? [])])]
   return (
     <>
@@ -45,9 +45,9 @@ function Campos({ t }: { t?: Tipo }) {
           <option value="base_extra">Precio base hasta cierta cantidad de personas, más un adicional por persona</option>
         </select></label>
         <div className="fila">
-          <label>Precio por noche (ARS)<input name="base_price_ars" type="number" min={0} step={100} defaultValue={t?.base_price_ars ?? ''} /><span className="ayuda">Por habitación, por persona o el precio base, según lo que elegiste.</span></label>
+          <label>Precio por noche ({moneda === 'BRL' ? 'en reales, R$' : 'en pesos, $'})<input name="base_price_ars" type="number" min={0} step={100} defaultValue={t?.base_price_ars ?? ''} /><span className="ayuda">Por habitación, por persona o el precio base, según lo que elegiste.</span></label>
           <label>Precio base para<input name="included_guests" type="number" min={1} max={30} defaultValue={t?.included_guests ?? ''} placeholder="Ej.: 2" /><span className="ayuda">Personas. Solo para precio base + adicional.</span></label>
-          <label>Por persona adicional (ARS)<input name="extra_person_ars" type="number" min={0} step={100} defaultValue={t?.extra_person_ars ?? ''} /><span className="ayuda">Solo para precio base + adicional.</span></label>
+          <label>Por persona adicional ({moneda === 'BRL' ? 'R$' : '$'})<input name="extra_person_ars" type="number" min={0} step={100} defaultValue={t?.extra_person_ars ?? ''} /><span className="ayuda">Solo para precio base + adicional.</span></label>
         </div>
         <label style={{ maxWidth: 260 }}>Estadía mínima (noches)<input name="min_nights" type="number" min={1} max={60} defaultValue={t?.min_nights ?? 1} /></label>
         <p className="ayuda" style={{ margin: 0 }}>Ejemplo: $70.000 para 2 personas y $5.000 por cada persona más. Las tarifas de temporada reemplazan el precio por noche y el adicional se suma igual. Si en tu ficha marcaste una edad para niños sin cargo, no se cobran.</p>
@@ -67,6 +67,7 @@ function Campos({ t }: { t?: Tipo }) {
 export default async function Habitaciones() {
   const { sb, est, tiene } = await contextoNegocio()
   if (!est) return null
+  const ars = plata(est.moneda) // precios en la moneda del alojamiento (pesos o reales)
   if (!tiene('reservas')) {
     const plan = planQueIncluye(await getPlanes(sb), 'reservas')
     return (<><header><h1>Habitaciones</h1></header><Bloqueado funcion="La gestión de habitaciones" plan={plan?.name} detalle="Cargá cada tipo de habitación o cabaña con sus unidades, capacidad y precio. Son la base del calendario y de las reservas online." /></>)
@@ -94,14 +95,14 @@ export default async function Habitaciones() {
             <span>{t.active ? textoPrecio({ price: t.base_price_ars, modo: t.price_mode, incluidas: t.included_guests ?? t.capacity, extra: t.extra_person_ars }, ars) : 'Pausado'}</span>
           </summary>
           <div style={{ display: 'grid', gap: 12 }}>
-            <Formulario accion={guardarTipo} boton="Guardar tipo de habitación"><Campos t={t} /></Formulario>
+            <Formulario accion={guardarTipo} boton="Guardar tipo de habitación"><Campos t={t} moneda={est.moneda} /></Formulario>
             <Formulario accion={duplicarTipo} boton="Duplicar como tipo nuevo" claseBoton="chico linea" className="rapido"><input type="hidden" name="type_id" value={t.type_id} /></Formulario>
           </div>
         </details>
       ))}
       <section className="tarjeta">
         <h2 className="subtitulo" style={{ fontSize: 22, marginBottom: 12 }}>Nuevo tipo de habitación</h2>
-        <Formulario accion={guardarTipo} boton="Crear tipo de habitación"><Campos /></Formulario>
+        <Formulario accion={guardarTipo} boton="Crear tipo de habitación"><Campos moneda={est.moneda} /></Formulario>
       </section>
     </>
   )

@@ -4,6 +4,7 @@ import { CANCELACION } from '@/lib/idioma-textos'
 import Formulario from '@/components/Formulario'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, getProvincias, getTipos, planQueIncluye } from '@/lib/datos'
+import PaisProvincia from '@/components/PaisProvincia'
 import { guardarAlojamiento, cambiarPublicacion, guardarEmpresa, sumarAlojamiento } from '../acciones'
 
 const SERVICIOS = ['Wi-Fi', 'Desayuno', 'Piscina', 'Estacionamiento', 'Aire acondicionado', 'Calefacción', 'Admite mascotas', 'Accesible', 'Cocina', 'Parrilla', 'Ropa de cama', 'Toallas', 'TV', 'Lavarropas', 'Recepción 24 h', 'Traslados', 'Vista al lago', 'Vista a la montaña', 'Cerca de la playa', 'Jardín']
@@ -38,9 +39,9 @@ export default async function MiAlojamiento() {
         <label>Nombre<input name="name" required minLength={2} maxLength={120} defaultValue={e?.name} /></label>
         <div className="fila">
           <label>Tipo<select name="type_code" defaultValue={e?.type_code ?? ''}><option value="">Elegí</option>{tipos.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</select></label>
-          <label>Provincia<select name="province_id" defaultValue={e?.province_id ?? ''}><option value="">Elegí</option>{provincias.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label>Ciudad o localidad<input name="city" maxLength={80} defaultValue={e?.city ?? ''} /></label>
         </div>
+        <PaisProvincia provincias={provincias} name="province_id" defaultValue={e?.province_id} aviso />
         <div className="fila">
           <label>Dirección<input name="address" maxLength={160} defaultValue={e?.address ?? ''} /></label>
           <label>Código postal<input name="postal_code" maxLength={8} pattern="[A-Za-z0-9]{4,8}" defaultValue={e?.postal_code ?? ''} /></label>
@@ -68,7 +69,7 @@ export default async function MiAlojamiento() {
             <option value="mas_iva">No incluyen IVA (se suma 21 %)</option>
             <option value="no_aplica">Sin IVA (monotributo o exento)</option>
           </select><span className="ayuda">El viajero ve el desglose antes de reservar y queda guardado en cada reserva para tu factura.</span></label>
-          <label>Limpieza por estadía (ARS)<input name="cleaning_fee_ars" type="number" min={0} step={100} defaultValue={e?.cleaning_fee_ars ?? 0} /><span className="ayuda">Se suma una vez por reserva. 0 si no cobrás.</span></label>
+          <label>Limpieza por estadía ({est.moneda === 'BRL' ? 'R$' : '$'})<input name="cleaning_fee_ars" type="number" min={0} step={100} defaultValue={e?.cleaning_fee_ars ?? 0} /><span className="ayuda">Se suma una vez por reserva. 0 si no cobrás.</span></label>
         </div>
         <label className="check"><input type="checkbox" name="foreign_vat_refund" value="si" defaultChecked={e?.foreign_vat_refund} /> Bonifico el IVA de alojamiento a turistas extranjeros (soy responsable inscripto y aplico el régimen de reintegro cuando pagan con tarjeta o cuenta del exterior)</label>
         <label>Política de cancelación<select name="cancel_policy" defaultValue={e?.cancel_policy ?? ''}>
@@ -108,9 +109,9 @@ export default async function MiAlojamiento() {
               <label>Nombre<input name="nombre" required minLength={2} maxLength={120} /></label>
               <div className="fila">
                 <label>Tipo<select name="tipo" defaultValue=""><option value="">Elegí</option>{tipos.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</select></label>
-                <label>Provincia<select name="provincia" defaultValue=""><option value="">Elegí</option>{provincias.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
                 <label>Ciudad<input name="ciudad" maxLength={80} /></label>
               </div>
+              <PaisProvincia provincias={provincias} />
             </Formulario>
           </div>
         </details>

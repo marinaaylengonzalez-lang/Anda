@@ -10,7 +10,7 @@ const SITIO = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
-  title: { default: 'RentalMundo · Alojamientos de toda la Argentina, sin comisiones', template: '%s · RentalMundo' },
+  title: { default: 'RentalMundo · Alojamientos en Argentina y Brasil, sin comisiones', template: '%s · RentalMundo' },
   description: 'Reservá directo con el alojamiento. RentalMundo no cobra comisión por reserva: hoteles, cabañas y departamentos de todo el país.',
   applicationName: 'RentalMundo',
   openGraph: { type: 'website', locale: 'es_AR', siteName: 'RentalMundo', images: [{ url: '/og.png', width: 1200, height: 630, alt: 'RentalMundo · Viajes, estadías y experiencias' }] },

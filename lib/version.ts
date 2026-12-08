@@ -1,2 +1,2 @@
 /** Versión de la base que espera este código. Subirla junto con cada migración nueva (y en la función version_base()). */
-export const VERSION_BASE = 19
+export const VERSION_BASE = 20

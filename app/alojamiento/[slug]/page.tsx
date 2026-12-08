@@ -8,7 +8,7 @@ import Pie from '@/components/Pie'
 import Formulario from '@/components/Formulario'
 import { Paisaje } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
-import { ars, esBot, esFecha, estrellas, fecha, fechaLarga, hoyAR, sumarDias } from '@/lib/formato'
+import { plata, esBot, esFecha, estrellas, fecha, fechaLarga, hoyAR, sumarDias } from '@/lib/formato'
 import { urlFoto, urlVideo } from '@/lib/fotos'
 import { textoPrecio, type ModoPrecio } from '@/lib/reservas'
 import { refUsd, servicioEn, textos, tipoEn, traductor, type Idioma } from '@/lib/idioma'
@@ -58,8 +58,13 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<s
 async function cargar(slug: string) {
   if (!/^[a-z0-9-]{3,90}$/.test(slug)) return null
   const sb = await supabaseServidor()
-  const { data } = await sb.rpc('ficha_publica', { p_slug: slug })
-  return { sb, ficha: data as Ficha | null }
+  const [{ data }, { data: e }] = await Promise.all([
+    sb.rpc('ficha_publica', { p_slug: slug }),
+    sb.from('establishments').select('moneda').eq('slug', slug).maybeSingle(),
+  ])
+  // Moneda de los precios: pesos (Argentina) o reales (Brasil)
+  const moneda = (e?.moneda as string | undefined) ?? 'ARS'
+  return { sb, ficha: data as Ficha | null, moneda, pais: moneda === 'BRL' ? 'BR' : 'AR', ars: plata(moneda) }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -67,6 +72,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [r, { l, t }] = await Promise.all([cargar(slug), textos()])
   if (!r?.ficha) return { title: t({ es: 'Alojamiento no encontrado', en: 'Place not found', pt: 'Hospedagem não encontrada' }), robots: { index: false } }
   const f = r.ficha
+  const { ars, moneda } = r
+  const paisNombre = r.pais === 'BR' ? 'Brasil' : 'Argentina'
   const lugar = [f.city, f.province].filter(Boolean).join(', ')
   const desde = f.rooms.map((h) => h.price).filter((p): p is number => p != null).sort((a, b) => a - b)[0]
   // La descripción la escribe el alojamiento en castellano; en inglés y portugués armamos una propia con datos concretos
@@ -74,8 +81,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? resumen(f.description)
     : resumen(t({
         es: `${f.type_name ?? 'Alojamiento'} en ${lugar}.${desde ? ` Desde ${ars(desde)} por noche.` : ''} Reservá directo con el alojamiento, sin comisiones.`,
-        en: `Place to stay in ${lugar}, Argentina.${desde ? ` From ${ars(desde)} (ARS) per night.` : ''} Book directly with the host, no booking fees.`,
-        pt: `Hospedagem em ${lugar}, Argentina.${desde ? ` A partir de ${ars(desde)} (ARS) por noite.` : ''} Reserve direto com a hospedagem, sem comissões.`,
+        en: `Place to stay in ${lugar}, ${r.pais === 'BR' ? 'Brazil' : 'Argentina'}.${desde ? ` From ${ars(desde)} (${moneda}) per night.` : ''} Book directly with the host, no booking fees.`,
+        pt: `Hospedagem em ${lugar}, ${paisNombre}.${desde ? ` A partir de ${ars(desde)} (${moneda}) por noite.` : ''} Reserve direto com a hospedagem, sem comissões.`,
       }))
   const imagen = f.photos?.[0] ? { url: urlFoto(f.photos[0]), alt: f.name } : f.cover_url ? { url: f.cover_url, alt: f.name } : OG_IMAGEN
   return {
@@ -94,13 +101,14 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
   const r = await cargar(slug)
   if (!r?.ficha) notFound()
   const f = r.ficha
+  const { ars, moneda } = r
   const [{ data: auth }, { l, t }, cambio] = await Promise.all([r.sb.auth.getUser(), textos(), getCambio(r.sb)])
   // Visita real (no robots ni precargas del navegador): suma en las estadísticas del alojamiento
   const h = await headers()
   if (!f.informativo && !esBot(h.get('user-agent')) && !h.get('next-router-prefetch') && h.get('sec-purpose') !== 'prefetch') {
     await r.sb.rpc('contar_evento', { p_slug: f.slug, p_tipo: 'vista' })
   }
-  const usd = (n: number | null) => refUsd(l, n, cambio?.ars_per_usd)
+  const usd = (n: number | null) => refUsd(l, n, cambio?.ars_per_usd, moneda)
   const hoy = hoyAR()
   // Días sin ninguna unidad libre en los próximos dos meses, para el calendario de la ficha
   const { data: fav } = auth.user && !f.informativo
@@ -132,7 +140,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
       {
         '@type': 'LodgingBusiness', '@id': `${url}#alojamiento`, name: f.name, description: f.description ?? undefined, url,
         image: f.photos.length ? f.photos.slice(0, 8).map(urlFoto) : f.cover_url ?? undefined,
-        address: { '@type': 'PostalAddress', streetAddress: f.address ?? undefined, addressLocality: f.city ?? undefined, addressRegion: f.province ?? undefined, addressCountry: 'AR' },
+        address: { '@type': 'PostalAddress', streetAddress: f.address ?? undefined, addressLocality: f.city ?? undefined, addressRegion: f.province ?? undefined, addressCountry: r.pais },
         geo: f.lat && f.lng ? { '@type': 'GeoCoordinates', latitude: f.lat, longitude: f.lng } : undefined,
         telephone: f.phone ?? undefined,
         checkinTime: f.check_in_time?.slice(0, 5) ?? undefined, checkoutTime: f.check_out_time?.slice(0, 5) ?? undefined,
@@ -318,7 +326,7 @@ export default async function FichaAlojamiento({ params, searchParams }: Props) 
                     {!auth.user && <label>Email<input name="email" type="email" required maxLength={160} autoComplete="email" /><span className="ayuda">{t({ es: 'Para mandarte el código y que sigas tu reserva.', en: 'To send you the code so you can track your booking.', pt: 'Para enviar o código e você acompanhar a reserva.' })}</span></label>}
                     <label>{t({ es: 'Teléfono o WhatsApp (con código de país)', en: 'Phone or WhatsApp (with country code)', pt: 'Telefone ou WhatsApp (com código do país)' })}<input name="telefono" type="tel" required={!auth.user} maxLength={25} autoComplete="tel" pattern="[0-9+ ()\-]{8,25}" placeholder={l === 'es' ? 'Ej.: 3757 123456' : '+55 45 99999 9999'} /></label>
                     <label>{t({ es: 'Comentarios para el alojamiento', en: 'Notes for the host', pt: 'Comentários para a hospedagem' })}<textarea name="notas" maxLength={1000} /></label>
-                    <Cotizacion cotizar={cotizar} l={l} />
+                    <Cotizacion cotizar={cotizar} l={l} moneda={moneda} />
                     <label className="check"><input type="checkbox" name="acepto" value="si" required /> {t({ es: 'Acepto las políticas del alojamiento. La reserva queda firme cuando el alojamiento la confirma.', en: 'I accept the property’s policies. The booking is final once the host confirms it.', pt: 'Aceito as políticas da hospedagem. A reserva fica firme quando a hospedagem confirma.' })}</label>
                   </Formulario>
                   {f.promos.length > 0 && <ul className="chica" style={{ margin: '12px 0 0', paddingLeft: 18 }}>{f.promos.map((p) => <li key={p.name}><b>{p.name}:</b> {textoPromo(p, l)}</li>)}</ul>}

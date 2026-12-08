@@ -5,13 +5,13 @@ import Encabezado from '@/components/Encabezado'
 import Pie from '@/components/Pie'
 import Formulario from '@/components/Formulario'
 import { usuarioActual } from '@/lib/supabase'
-import { ars, ESTADOS, fecha, hoyAR, noches } from '@/lib/formato'
+import { dinero, ESTADOS, fecha, hoyAR, noches } from '@/lib/formato'
 import { cancelarReserva, cerrarDenuncia, dejarOpinion, guardarPerfil } from './acciones'
 import { salir } from '../(cuenta)/acciones'
 
 export const metadata: Metadata = { title: 'Mis reservas', robots: { index: false } }
 
-type Fila = { id: string; code: string; check_in: string; check_out: string; status: string; total_ars: number | null; adults: number; children: number; establishments: { name: string; slug: string } | null }
+type Fila = { id: string; code: string; check_in: string; check_out: string; status: string; total_ars: number | null; adults: number; children: number; establishments: { name: string; slug: string; moneda: string } | null }
 
 export default async function MiCuenta() {
   const { sb, user } = await usuarioActual()
@@ -20,7 +20,7 @@ export default async function MiCuenta() {
   await sb.rpc('vincular_mis_reservas')
   const [{ data: perfil }, { data }] = await Promise.all([
     sb.from('profiles').select('full_name, phone, account_type, marketing_consent, is_admin').eq('id', user.id).maybeSingle(),
-    sb.from('reservations').select('id, code, check_in, check_out, status, total_ars, adults, children, establishments(name, slug)').eq('traveler_id', user.id).order('check_in', { ascending: false }).limit(50),
+    sb.from('reservations').select('id, code, check_in, check_out, status, total_ars, adults, children, establishments(name, slug, moneda)').eq('traveler_id', user.id).order('check_in', { ascending: false }).limit(50),
   ])
   const reservas = (data ?? []) as unknown as Fila[]
   const hoy = hoyAR()
@@ -74,7 +74,7 @@ export default async function MiCuenta() {
                   <td>{r.establishments ? <Link href={`/alojamiento/${r.establishments.slug}`}>{r.establishments.name}</Link> : 'Alojamiento'}<br /><span className="chica">Código {r.code}</span></td>
                   <td>{fecha(r.check_in)} al {fecha(r.check_out)}<br /><span className="chica">{noches(r.check_in, r.check_out)} noches</span></td>
                   <td>{r.adults + r.children}</td>
-                  <td className="num">{ars(r.total_ars)}</td>
+                  <td className="num">{dinero(r.total_ars, r.establishments?.moneda)}</td>
                   <td><span className={`estado-res ${r.status}`}>{ESTADOS[r.status] ?? r.status}</span></td>
                   <td>{['pendiente', 'sena_pendiente'].includes(r.status) && (
                     <Formulario accion={cancelarReserva} boton="Cancelar" claseBoton="peligro chico" className="" confirmar="¿Cancelar esta solicitud de reserva?">

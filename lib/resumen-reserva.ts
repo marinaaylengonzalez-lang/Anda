@@ -1,10 +1,10 @@
 // Resumen de una reserva para el viajero: lo usan la pantalla de la reserva, "Seguí tu reserva" y los emails.
 // Módulo puro (sirve en servidor y navegador).
-import { ars, desglose, noches } from './formato'
+import { desglose, dinero, noches } from './formato'
 import { traductor, type Idioma } from './idioma-textos'
 
 export type ResumenReserva = {
-  code: string; status: string; check_in: string; check_out: string; adults: number; children: number
+  code: string; status: string; moneda?: string; check_in: string; check_out: string; adults: number; children: number
   total: number | null; room: string; tarifa: string | null
   limpieza: number | null; iva: number | null; iva_modo: string | null
   viajero: string; alojamiento: string; slug: string; foto: string | null
@@ -25,7 +25,8 @@ export function filasReserva(r: ResumenReserva, l: Idioma): [string, string][] {
   const t = traductor(l)
   const n = noches(r.check_in, r.check_out)
   const personas = r.adults + r.children
-  const d = r.total != null ? desglose(r.total, r.limpieza, r.iva, r.iva_modo) : null
+  const d = r.total != null ? desglose(r.total, r.limpieza, r.iva, r.iva_modo, r.moneda) : null
+  const ars = (n: number) => dinero(n, r.moneda)
   return [
     [t({ es: 'Código de reserva', en: 'Booking code', pt: 'Código da reserva' }), r.code],
     [t({ es: 'Habitación', en: 'Room', pt: 'Quarto' }), r.room],

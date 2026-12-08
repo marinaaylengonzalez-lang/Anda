@@ -10,6 +10,8 @@ export type Establecimiento = {
   slug: string
   name: string
   status: 'borrador' | 'publicado' | 'suspendido'
+  /** Moneda de sus precios: ARS (Argentina) o BRL (Brasil) */
+  moneda: 'ARS' | 'BRL'
 }
 
 export const COOKIE_EST = 'anda_est'
@@ -26,7 +28,7 @@ export async function contextoNegocio() {
   const { data: membresias } = await sb.from('organization_members').select('org_id, role').eq('user_id', auth.user.id)
   const orgs = (membresias ?? []).map((m) => m.org_id as string)
   const { data: lista } = orgs.length
-    ? await sb.from('establishments').select('id, org_id, slug, name, status').in('org_id', orgs).is('deleted_at', null).order('created_at')
+    ? await sb.from('establishments').select('id, org_id, slug, name, status, moneda').in('org_id', orgs).is('deleted_at', null).order('created_at')
     : { data: [] }
   const establecimientos = (lista ?? []) as Establecimiento[]
 

@@ -36,7 +36,7 @@ export const ORGANIZACION = {
   '@type': 'Organization', '@id': `${SITIO}/#organizacion`, name: MARCA, url: SITIO,
   logo: `${SITIO}/logo.png`, slogan: 'Viajes · Estadías · Experiencias',
   description: 'Plataforma argentina de alojamientos donde los viajeros reservan directo con el alojamiento, sin comisión por reserva.',
-  areaServed: { '@type': 'Country', name: 'Argentina' },
+  areaServed: [{ '@type': 'Country', name: 'Argentina' }, { '@type': 'Country', name: 'Brasil' }],
 }
 
 /** Imagen para compartir en redes. Next reemplaza el openGraph entero de cada página, así que hay que repetirla. */

@@ -4,7 +4,7 @@ import Rapido from '@/components/Rapido'
 import Bloqueado from '@/components/Bloqueado'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
-import { ars, desglose, ESTADOS, enlaceWhatsApp, fecha, hoyAR, noches } from '@/lib/formato'
+import { plata, desglose, ESTADOS, enlaceWhatsApp, fecha, hoyAR, noches } from '@/lib/formato'
 import { cambiarEstadoReserva, editarReserva, guardarConfirmacion, registrarPago } from '../acciones'
 import { esAdministrador } from '@/lib/roles'
 
@@ -22,6 +22,7 @@ const ORIGEN: Record<string, string> = { anda: 'RentalMundo', manual: 'Manual', 
 export default async function Reservas({ searchParams }: { searchParams: Promise<Busqueda> }) {
   const { sb, est, tiene, rol } = await contextoNegocio()
   if (!est) return null
+  const ars = plata(est.moneda) // precios en la moneda del alojamiento (pesos o reales)
   if (!tiene('reservas')) {
     const plan = planQueIncluye(await getPlanes(sb), 'reservas')
     return (<><header><h1>Reservas</h1></header><Bloqueado funcion="El gestor de reservas" plan={plan?.name} detalle="Todas tus reservas en un solo lugar, entren por RentalMundo, WhatsApp o teléfono, con señas, saldos y confirmaciones. El sistema no te deja vender dos veces la misma habitación." /></>)
@@ -102,9 +103,9 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
                     {!['cancelada', 'finalizada', 'pendiente'].includes(r.status) && <Rapido id={r.id} estado="cancelada" texto="Cancelar reserva" confirmar="¿Cancelar esta reserva? Las fechas quedan libres." />}
                   </div>
                   {(r.rate_plan_name || r.promo_name || r.member_discount_pct) && <p className="chica" style={{ margin: 0 }}>{[r.rate_plan_name && `Tarifa: ${r.rate_plan_name}`, r.promo_name && `Promoción: ${r.promo_name}`, r.member_discount_pct && `Descuento RentalMundo ${Number(r.member_discount_pct)}%`].filter(Boolean).join(' · ')}</p>}
-                  {desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode) && <p className="chica" style={{ margin: 0 }}>Para tu factura: {desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode)!.join(' · ')}</p>}
+                  {desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode, est.moneda) && <p className="chica" style={{ margin: 0 }}>Para tu factura: {desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode, est.moneda)!.join(' · ')}</p>}
                   <p style={{ margin: 0 }}>Total: <strong>{ars(r.total_ars)}</strong> · Cobrado: <strong>{ars(pagado)}</strong>{saldo != null && <> · Saldo: <strong>{ars(saldo)}</strong></>}</p>
-                  {r.guests?.phone && <p style={{ margin: 0 }}>Teléfono: {r.guests.phone} · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}, te escribo de ${est.name} por tu reserva ${r.code}.`)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a> · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}! Te confirmo tu reserva en ${est.name}:\n• Código: ${r.code}\n• ${r.rooms?.name ?? 'Habitación'}\n• Entrada: ${fecha(r.check_in)} · Salida: ${fecha(r.check_out)} (${noches(r.check_in, r.check_out)} noches)\n• Personas: ${r.adults + r.children}${r.total_ars != null ? `${desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode) ? `\n• ${desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode)!.join(' · ')}` : ''}\n• Total: ${ars(r.total_ars)} · Pagado: ${ars(pagado)} · Saldo: ${ars(saldo)}` : ''}\n¡Te esperamos!`)} target="_blank" rel="noopener noreferrer">Enviar confirmación</a></p>}
+                  {r.guests?.phone && <p style={{ margin: 0 }}>Teléfono: {r.guests.phone} · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}, te escribo de ${est.name} por tu reserva ${r.code}.`)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a> · <a href={enlaceWhatsApp(r.guests.phone, `Hola ${r.guests.full_name.split(' ')[0]}! Te confirmo tu reserva en ${est.name}:\n• Código: ${r.code}\n• ${r.rooms?.name ?? 'Habitación'}\n• Entrada: ${fecha(r.check_in)} · Salida: ${fecha(r.check_out)} (${noches(r.check_in, r.check_out)} noches)\n• Personas: ${r.adults + r.children}${r.total_ars != null ? `${desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode, est.moneda) ? `\n• ${desglose(r.total_ars, r.cleaning_ars, r.vat_ars, r.vat_mode, est.moneda)!.join(' · ')}` : ''}\n• Total: ${ars(r.total_ars)} · Pagado: ${ars(pagado)} · Saldo: ${ars(saldo)}` : ''}\n¡Te esperamos!`)} target="_blank" rel="noopener noreferrer">Enviar confirmación</a></p>}
                   {listos(r).length > 0 && <p style={{ margin: 0 }}>Mensajes listos: {listos(r).map(([t, txt], i) => <span key={t}>{i > 0 && ' · '}<a href={enlaceWhatsApp(r.guests!.phone!, txt)} target="_blank" rel="noopener noreferrer">{t}</a></span>)}</p>}
                   {r.guests?.email && <p style={{ margin: 0 }}>Email: {r.guests.email}</p>}
                   {r.notes && <p style={{ margin: 0, whiteSpace: 'pre-line' }}>Notas: {r.notes}</p>}
@@ -117,7 +118,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
                     <Formulario accion={registrarPago} boton="Registrar pago" className="form">
                       <input type="hidden" name="reservation_id" value={r.id} />
                       <div className="fila">
-                        <label>Monto (ARS)<input name="amount_ars" type="number" min={1} step={1} required /></label>
+                        <label>Monto ({est.moneda === 'BRL' ? 'R$' : '$'})<input name="amount_ars" type="number" min={1} step={1} required /></label>
                         <label>Fecha<input name="paid_on" type="date" required defaultValue={hoy} /></label>
                       </div>
                       <div className="fila">
@@ -138,7 +139,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
                       <div className="fila">
                         <label>Adultos<input name="adults" type="number" min={1} max={30} required defaultValue={r.adults} /></label>
                         <label>Niños<input name="children" type="number" min={0} max={30} defaultValue={r.children} /></label>
-                        <label>Total (ARS)<input name="total_ars" type="number" min={0} step={1} defaultValue={r.total_ars ?? ''} /></label>
+                        <label>Total ({est.moneda === 'BRL' ? 'R$' : '$'})<input name="total_ars" type="number" min={0} step={1} defaultValue={r.total_ars ?? ''} /></label>
                       </div>
                       <label className="check"><input type="checkbox" name="recalcular" value="si" /> Recalcular el total con los precios de la habitación</label>
                       <label>Notas<textarea name="notes" maxLength={2000} defaultValue={r.notes ?? ''} style={{ minHeight: 70 }} /></label>

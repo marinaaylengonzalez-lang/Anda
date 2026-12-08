@@ -65,6 +65,10 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 
 20. En otra query, pegá `supabase/migrations/019_reserva_confirmada_y_avisos.sql` y tocá **Run** (administrador con todas las opciones, confirmación automática de reservas, resumen de la reserva para el viajero y avisos al celular).
 
+21. En otra query, pegá `supabase/migrations/020_brasil.sql` y tocá **Run** (alojamientos de Brasil: país, los 27 estados y precios en reales).
+
+**Brasil:** al registrarse, el alojamiento elige país (Argentina o Brasil) y provincia o estado. La moneda sale del país: pesos o reales, en la ficha, la cotización, las reservas y los emails. Por ahora en Brasil el plan se paga por PIX (el pedido llega a Administración → Pedidos marcado "BRASIL") y el cobro de señas con Mercado Pago es solo para Argentina.
+
 **Reservas online:** al reservar, el viajero pasa a una pantalla con su código y el resumen (habitación, fechas, horarios, total, dirección y cómo llegar) y recibe el mismo resumen por email. Cada alojamiento elige en Panel → Reservas si confirma cada solicitud o si se confirman solas (con seña por Mercado Pago si la tiene conectada). Cuando se confirma o se paga la seña, al viajero le llega el email de confirmación.
 
 **Avisos al celular:** en Hoy (o Recepción) cada persona toca **Activar avisos** y su celular o compu recibe una notificación por cada reserva nueva. Usa `CRON_SECRET` (si lo cambiás, hay que volver a activarlos). En iPhone funciona con la app instalada (Safari → Compartir → Agregar a inicio).

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import Bloqueado from '@/components/Bloqueado'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
-import { ars, fecha } from '@/lib/formato'
+import { plata, fecha } from '@/lib/formato'
 
 type Est = {
   dias: number
@@ -17,7 +17,7 @@ const PERIODOS = [7, 30, 90]
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '—')
 const cambio = (ahora: number, antes: number) => (antes > 0 ? `${ahora >= antes ? '+' : ''}${Math.round(((ahora - antes) / antes) * 100)}% que el período anterior` : 'Sin datos del período anterior')
 
-function Tabla({ titulo, filas }: { titulo: string; filas: [string, string, number][] }) {
+function Tabla({ titulo, filas, ars }: { titulo: string; filas: [string, string, number][]; ars: (n: number) => string }) {
   return (
     <div className="tabla" tabIndex={0}>
       <table className="comparar">
@@ -32,6 +32,7 @@ function Tabla({ titulo, filas }: { titulo: string; filas: [string, string, numb
 export default async function Estadisticas({ searchParams }: { searchParams: Promise<{ dias?: string }> }) {
   const { sb, est, tiene } = await contextoNegocio()
   if (!est) return null
+  const ars = plata(est.moneda) // precios en la moneda del alojamiento (pesos o reales)
   const pedido = Number((await searchParams).dias)
   const dias = PERIODOS.includes(pedido) ? pedido : 30
   const [{ data }, planes] = await Promise.all([sb.rpc('estadisticas_alojamiento', { p_est: est.id, p_dias: dias }), getPlanes(sb)])
@@ -96,8 +97,8 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
             <div className="kpi"><span>Reservan con</span><strong>{o.anticipacion != null ? `${o.anticipacion} días` : '—'}</strong><small className="chica">de anticipación</small></div>
           </div>
           <div className="dos">
-            <Tabla titulo="Por tipo de habitación" filas={o.por_tipo.map((x) => [x.tipo, `${x.noches} noches`, x.ingresos])} />
-            <Tabla titulo="Por origen de la reserva" filas={o.por_origen.map((x) => [ORIGEN[x.origen] ?? x.origen, `${x.reservas} reservas`, x.ingresos])} />
+            <Tabla ars={ars} titulo="Por tipo de habitación" filas={o.por_tipo.map((x) => [x.tipo, `${x.noches} noches`, x.ingresos])} />
+            <Tabla ars={ars} titulo="Por origen de la reserva" filas={o.por_origen.map((x) => [ORIGEN[x.origen] ?? x.origen, `${x.reservas} reservas`, x.ingresos])} />
           </div>
           <p className="chica" style={{ margin: 0 }}>Los ingresos se reparten por noche: una estadía que cruza el período cuenta solo las noches de adentro.</p>
         </section>

@@ -5,11 +5,11 @@ import Pie from '@/components/Pie'
 import Buscador from '@/components/Buscador'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
 import { supabaseServidor } from '@/lib/supabase'
-import { getCambio, getProvincias, getTipos } from '@/lib/datos'
+import { conMoneda, getCambio, getProvincias, getTipos } from '@/lib/datos'
 import { textos, tipoEn } from '@/lib/idioma'
 import JsonLd from '@/components/JsonLd'
 import { alternos, LOCALE, MARCA, OG_IMAGEN, SITIO } from '@/lib/seo'
-import { ars, esFecha, noches } from '@/lib/formato'
+import { dinero, esFecha, noches } from '@/lib/formato'
 import MapaResultados from '@/components/MapaResultados'
 
 
@@ -33,7 +33,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const tip = tipos.find((x) => x.code === tipo)
   const lugar = [ciudad, prov?.name].filter(Boolean).join(', ')
   const que = tip ? (l === 'es' ? tip.name : tipoEn(l, tip.code)) : t({ es: 'Alojamientos', en: 'Places to stay', pt: 'Hospedagens' })
-  const titulo = lugar ? `${que} ${t({ es: 'en', en: 'in', pt: 'em' })} ${lugar}` : `${que} ${t({ es: 'en toda la Argentina', en: 'all over Argentina', pt: 'em toda a Argentina' })}`
+  const titulo = lugar ? `${que} ${t({ es: 'en', en: 'in', pt: 'em' })} ${lugar}` : `${que} ${t({ es: 'en Argentina y Brasil', en: 'in Argentina and Brazil', pt: 'na Argentina e no Brasil' })}`
   const descripcion = t({
     es: `${titulo}: compará precios y reservá directo con el alojamiento, sin comisión por reserva. Hablás por WhatsApp con quien te recibe.`,
     en: `${titulo}: compare prices and book directly with your host, with no booking commission. Chat on WhatsApp with the people who host you.`,
@@ -74,7 +74,7 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
   ])
   const filas = (data ?? []) as Resultado[]
   const hayMas = filas.length > POR_PAGINA
-  const resultados = filas.slice(0, POR_PAGINA)
+  const resultados = await conMoneda(sb, filas.slice(0, POR_PAGINA))
 
   // Las fechas y huéspedes viajan a la ficha para precargar la consulta
   const consulta = new URLSearchParams({ ...(entrada ? { entrada } : {}), ...(salida ? { salida } : {}), ...(huespedes ? { huespedes: String(huespedes) } : {}) }).toString()
@@ -90,7 +90,7 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
   }
   const puntos = resultados.filter((a) => a.lat != null && a.lng != null).map((a) => ({
     slug: a.slug, name: a.name, lat: Number(a.lat), lng: Number(a.lng),
-    precio: a.desde_ars != null ? ars(a.desde_ars) : null, href: `/alojamiento/${a.slug}${consulta ? `?${consulta}` : ''}`,
+    precio: a.desde_ars != null ? dinero(a.desde_ars, a.moneda) : null, href: `/alojamiento/${a.slug}${consulta ? `?${consulta}` : ''}`,
   }))
   const lugar = [ciudad, provincias.find((p) => p.id === provincia)?.name].filter(Boolean).join(', ')
 
@@ -109,7 +109,7 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
           <h1 className="titulo">{(() => {
             const tip = tipos.find((x) => x.code === tipo)
             const que = tip ? (l === 'es' ? tip.name : tipoEn(l, tip.code)) : t({ es: 'Alojamientos', en: 'Places to stay', pt: 'Hospedagens' })
-            return lugar ? `${que} ${t({ es: 'en', en: 'in', pt: 'em' })} ${lugar}` : `${que} ${t({ es: 'en toda la Argentina', en: 'all over Argentina', pt: 'em toda a Argentina' })}`
+            return lugar ? `${que} ${t({ es: 'en', en: 'in', pt: 'em' })} ${lugar}` : `${que} ${t({ es: 'en Argentina y Brasil', en: 'in Argentina and Brazil', pt: 'na Argentina e no Brasil' })}`
           })()}</h1>
           <Buscador provincias={provincias} tipos={tipos} valores={{ provincia: provincia ? String(provincia) : '', ciudad, tipo, huespedes: huespedes ? String(huespedes) : undefined, entrada, salida }} />
           {error && <p className="aviso error">{t({ es: 'No pudimos cargar los resultados. Probá de nuevo en un momento.', en: 'We couldn’t load the results. Please try again in a moment.', pt: 'Não conseguimos carregar os resultados. Tente de novo em instantes.' })}</p>}

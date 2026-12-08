@@ -32,8 +32,8 @@ export function tipoEn(l: Idioma, codigoONombre: string | null) {
 }
 
 /** Precio de referencia en dólares para visitantes del exterior. */
-export function refUsd(l: Idioma, ars: number | null, cambio: number | null | undefined) {
-  if (l === 'es' || ars == null || !cambio) return ''
+export function refUsd(l: Idioma, ars: number | null, cambio: number | null | undefined, moneda?: string | null) {
+  if (l === 'es' || ars == null || !cambio || (moneda && moneda !== 'ARS')) return ''
   return ` (≈ US$ ${Math.round(Number(ars) / cambio).toLocaleString('en-US')})`
 }
 

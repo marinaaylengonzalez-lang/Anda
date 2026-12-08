@@ -29,7 +29,7 @@ export async function GET() {
 > RentalMundo es una plataforma argentina de alojamientos (hoteles, cabañas, departamentos, hostels, glamping y más) donde el viajero reserva directo con el alojamiento. RentalMundo no cobra comisión por reserva: los alojamientos pagan un plan mensual fijo en pesos.
 
 ## Para viajeros
-- Buscar alojamientos en toda la Argentina por provincia, ciudad, tipo y cantidad de huéspedes: ${SITIO}/alojamientos
+- Buscar alojamientos en Argentina y Brasil por provincia o estado, ciudad, tipo y cantidad de huéspedes: ${SITIO}/alojamientos
 - Se puede pedir una reserva sin crear cuenta (nombre, email y teléfono). El alojamiento la confirma y avisa por email.
 - Con cuenta gratis, algunos alojamientos ofrecen un descuento exclusivo para socios.
 - Contacto directo con el alojamiento por WhatsApp desde cada ficha.

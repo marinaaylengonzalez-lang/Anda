@@ -1,13 +1,14 @@
 import Bloqueado from '@/components/Bloqueado'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
-import { ars, enlaceWhatsApp, fecha } from '@/lib/formato'
+import { plata, enlaceWhatsApp, fecha } from '@/lib/formato'
 
 type Huesped = { nombre: string; email: string | null; telefono: string | null; estadias: number; noches: number; total: number; ultima: string | null; proxima: string | null; vuelve: boolean }
 
 export default async function Huespedes({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { sb, est, tiene } = await contextoNegocio()
   if (!est) return null
+  const ars = plata(est.moneda) // precios en la moneda del alojamiento (pesos o reales)
   if (!tiene('crm')) {
     const plan = planQueIncluye(await getPlanes(sb), 'crm')
     return (<><header><h1>Huéspedes</h1></header><Bloqueado funcion="La ficha de huéspedes" plan={plan?.name} detalle="Cada huésped una sola vez, con todas sus estadías, cuántas noches se quedó, cuánto gastó y si ya tiene otra reserva. Sabés quién vuelve y le escribís por WhatsApp con un toque." /></>)
