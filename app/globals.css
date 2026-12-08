@@ -181,27 +181,6 @@ details.caja { background: var(--blanco); border: 1px solid var(--linea); border
 details.caja > summary { padding: 16px 20px; cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 12px }
 details.caja > summary::-webkit-details-marker { display: none }
 details.caja > div { padding: 0 20px 20px }
-.calendario { overflow-x: auto; background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--radio); -webkit-overflow-scrolling: touch; scroll-behavior: smooth }
-.calendario table { font-size: 13px; border-collapse: separate; border-spacing: 0 }
-.calendario th, .calendario td { min-width: 36px; height: 44px; padding: 0; text-align: center; border-left: 1px solid var(--hielo); border-bottom: 1px solid var(--hielo) }
-.calendario thead th { font-weight: 700; color: var(--petroleo); line-height: 1.1; padding: 6px 2px }
-.calendario thead th small { display: block; font-size: 10px; font-weight: 500; color: var(--suave) }
-.calendario th.unidad { position: sticky; left: 0; z-index: 1; background: var(--blanco); text-align: left; white-space: nowrap; padding: 0 12px; min-width: 120px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; font-weight: 600; box-shadow: 1px 0 0 var(--linea) }
-.calendario td a { display: grid; place-items: center; width: 100%; height: 100%; min-height: 44px; text-decoration: none; color: inherit; font-weight: 700 }
-.calendario td.libre a { color: transparent }
-.calendario td.libre a:hover, .calendario td.libre a:focus-visible { color: var(--turquesa); background: var(--hielo) }
-.calendario td.pasado { background: repeating-linear-gradient(135deg, transparent 0 6px, #F1F5F9 6px 7px) }
-.calendario td.ocupado { background: var(--turquesa); color: var(--blanco) }
-.calendario td.pedido { background: #FFE2BF; color: #7A4A12 }
-.calendario td.bloqueo { background: #D3DEE8 }
-.calendario td.externo { background: #CFC2E8; color: #3B2A63; font-weight: 700; font-size: 11px }
-.calendario td.choque { background: #C0392B; color: #fff; font-weight: 800 }
-.calendario th.hoy { background: var(--ambar); color: var(--petroleo) }
-.calendario th.hoy small { color: var(--petroleo) }
-.leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--suave) }
-.leyenda li { display: flex; align-items: center; gap: 6px }
-.leyenda i { width: 14px; height: 14px; border-radius: 4px; display: inline-block }
-.leyenda .ocupado { background: var(--turquesa) } .leyenda .pedido { background: #FFE2BF } .leyenda .externo { background: #CFC2E8 } .leyenda .choque { background: #C0392B } .leyenda .bloqueo { background: #D3DEE8 }
 .meses { display: flex; gap: 6px } .meses .btn { min-width: 44px }
 
 /* Cargar reserva en pasos */
@@ -403,37 +382,6 @@ main:focus { outline: none }
 .cotizacion small { font-size: 13px; color: var(--suave) }
 
 /* Calendario v0.17.2: nombre del huésped sobre la barra y agenda por día para el celular */
-.calendario td { position: relative }
-.calendario td .nombre { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); z-index: 1; white-space: nowrap; font-size: 12px; font-weight: 700; pointer-events: none }
-.calendario td.ocupado .nombre { color: var(--blanco) }
-.calendario td.pedido .nombre { color: #7A4A12 }
-.calendario td.llega { box-shadow: inset 3px 0 0 var(--petroleo) }
-.calendario th.unidad { z-index: 2 }
-.agenda { list-style: none; margin: 0; padding: 0; display: none; gap: 8px }
-.agenda > li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; background: var(--blanco); border: 1px solid var(--linea); border-radius: 14px; padding: 12px }
-.agenda > li.hoy { border-color: var(--ambar); box-shadow: inset 4px 0 0 var(--ambar) }
-.agenda .dia { display: grid; justify-items: center; align-content: start; color: var(--petroleo) }
-.agenda .dia small { font-size: 12px; color: var(--suave) }
-.agenda .dia strong { font-size: 24px; line-height: 1.1 }
-.agenda .eventos { display: grid; gap: 6px; min-width: 0 }
-.agenda .ocupacion { margin: 0; font-size: 13px; color: var(--suave); display: flex; align-items: center; gap: 8px }
-.agenda .barra { flex: none; width: 64px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--turquesa) var(--p), var(--hielo) var(--p)) }
-.agenda .evento { display: block; padding: 8px 10px; border-radius: 10px; font-size: 15px; font-weight: 600; text-decoration: none; color: var(--carbon); min-height: 44px; box-sizing: border-box; display: flex; align-items: center }
-.agenda .evento.llega { background: #DCEEFA; color: var(--petroleo) }
-.agenda .evento.pedido { background: #FFE2BF; color: #7A4A12 }
-.agenda .evento.sale { background: var(--gris); border: 1px solid var(--linea) }
-.agenda .evento.externo { background: #CFC2E8; color: #3B2A63 }
-.agenda .libres { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
-.agenda .libres a { padding: 8px 12px; border: 1px dashed var(--turquesa); border-radius: 999px; text-decoration: none; color: var(--turquesa); font-weight: 600 }
-.vistas { display: grid; gap: 12px }
-.solo-movil { display: none }
-@media (max-width: 700px) {
-  .solo-movil { display: inline-flex }
-  .meses { flex-wrap: wrap }
-  .vistas:not(.grilla) .agenda { display: grid }
-  .vistas:not(.grilla) .calendario, .vistas:not(.grilla) .leyenda { display: none }
-  .calendario th.unidad { min-width: 84px; max-width: 110px; padding: 0 8px; font-size: 12px }
-}
 
 /* Limpieza del día v0.19.0 */
 .limpieza { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
@@ -468,3 +416,86 @@ main:focus { outline: none }
 .confirmacion-modo { display: grid; gap: 8px }
 .confirmacion-modo label { display: flex; gap: 10px; align-items: start; font-weight: 400; cursor: pointer }
 .confirmacion-modo input { margin-top: 5px; width: auto }
+
+/* Calendario v0.22.0: grilla tipo línea de tiempo (compu) y agenda por día (celular) */
+.vistas { display: grid; gap: 14px }
+.solo-movil { display: none }
+.cal-resumen { display: flex; flex-wrap: wrap; gap: 10px }
+.cal-resumen > div { background: var(--blanco); border: 1px solid var(--linea); border-radius: 14px; padding: 10px 16px; display: grid; gap: 2px; min-width: 120px }
+.cal-resumen small { color: var(--suave); font-size: 13px }
+.cal-resumen strong { font-size: 22px; color: var(--petroleo); line-height: 1.1 }
+.cal-resumen .medidor { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--turquesa) var(--p), var(--hielo) var(--p)); margin-top: 4px }
+.leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--carbon) }
+.leyenda li { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border: 1px solid var(--linea); border-radius: 999px; background: var(--blanco) }
+.leyenda i { width: 18px; height: 10px; border-radius: 5px; display: inline-block }
+
+/* Colores de cada estado (grilla, leyenda y agenda) */
+.ocupado { --c: #0877B8; --t: #fff } .alojado { --c: #1E6B59; --t: #fff } .sena { --c: #FFD9A8; --t: #6B3F0E }
+.pedido { --c: #FFF1DE; --t: #7A4A12; --b: 1.5px dashed #E09A3E } .fin { --c: #C9D6E2; --t: #183247 }
+.externo { --c: #6C4BB4; --t: #fff } .choque { --c: #C0392B; --t: #fff }
+.bloqueo { --c: repeating-linear-gradient(135deg, #DCE5EE 0 5px, #C9D6E2 5px 10px); --t: #183247 }
+.leyenda i { background: var(--c); border: var(--b, 0) }
+
+.calendario { position: relative; overflow-x: auto; background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--radio); box-shadow: var(--sombra); -webkit-overflow-scrolling: touch; scroll-behavior: smooth }
+.calendario table { font-size: 13px; border-collapse: separate; border-spacing: 0; table-layout: fixed }
+.calendario th, .calendario td { vertical-align: middle; width: 42px; min-width: 42px; max-width: 42px; height: 52px; padding: 0; text-align: center; border-bottom: 1px solid #EDF3F8; border-left: 1px solid #F1F5F9 }
+.calendario td.lunes, .calendario th.lunes { border-left-color: #DCE6EF }
+.calendario .finde { background: #FAFCFE }
+.calendario .es-hoy { background: #FFF8EE }
+.calendario thead th { height: 56px; font-weight: 700; color: var(--petroleo); line-height: 1.15; vertical-align: middle; border-bottom: 1px solid var(--linea) }
+.calendario thead th small { display: block; font-size: 10px; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: .04em }
+.calendario thead th b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; margin-top: 2px }
+.calendario thead th.es-hoy b { background: var(--ambar); color: var(--petroleo) }
+.calendario thead th.es-hoy small { color: #B35F00 }
+.calendario .unidad { position: sticky; left: 0; z-index: 3; background: var(--blanco); text-align: left; white-space: nowrap; padding: 0 14px; width: 170px; min-width: 170px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; box-shadow: 1px 0 0 var(--linea) }
+.calendario tbody .unidad b { display: block; font-size: 14px; color: var(--carbon); overflow: hidden; text-overflow: ellipsis }
+.calendario tbody .unidad small { display: block; font-size: 12px; color: var(--suave); font-weight: 400; overflow: hidden; text-overflow: ellipsis }
+.calendario td { position: relative }
+.calendario td.pasado { background-image: linear-gradient(rgba(241, 245, 249, .7), rgba(241, 245, 249, .7)) }
+.calendario td.libre a { display: grid; place-items: center; width: 100%; height: 100%; text-decoration: none; color: transparent; font-size: 18px; font-weight: 700; border-radius: 8px }
+.calendario td.libre a:hover, .calendario td.libre a:focus-visible { color: var(--turquesa); background: var(--hielo) }
+/* Barra de la estadía: se dibuja celda por celda y se redondea en la entrada y la salida */
+.calendario .bar { position: absolute; inset: 9px -1px; display: flex; align-items: center; background: var(--c); color: var(--t); border-top: var(--b, 0); border-bottom: var(--b, 0); text-decoration: none; font-weight: 700; z-index: 1 }
+.calendario .bar.abre { z-index: 2; left: 4px; border-top-left-radius: 9px; border-bottom-left-radius: 9px; border-left: var(--b, 0) }
+.calendario .bar.cierra { right: 4px; border-top-right-radius: 9px; border-bottom-right-radius: 9px; border-right: var(--b, 0) }
+.calendario .bar.abre.llega::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 9px 0 0 9px; background: rgba(0, 0, 0, .22) }
+.calendario a.bar:hover, .calendario a.bar:focus-visible { filter: brightness(1.06); box-shadow: 0 2px 8px rgba(7, 59, 104, .25); z-index: 3 }
+.calendario .bar .nombre { position: absolute; left: 10px; width: calc(var(--n, 1) * 42px - 18px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: 12.5px; pointer-events: none; z-index: 2 }
+.calendario .bar .nombre small { font-weight: 500; opacity: .85 }
+.calendario tfoot th, .calendario tfoot td { height: 34px; font-size: 12px; color: var(--suave); background: var(--gris); border-bottom: 0 }
+.calendario tfoot td.lleno { color: var(--error); font-weight: 700 }
+.calendario tfoot td.todo { color: var(--exito); font-weight: 700 }
+
+/* Agenda del celular */
+.agenda { list-style: none; margin: 0; padding: 0; display: none; gap: 10px }
+.agenda > li { display: grid; grid-template-columns: 48px 1fr; gap: 12px; background: var(--blanco); border: 1px solid var(--linea); border-radius: 16px; padding: 12px; box-shadow: var(--sombra) }
+.agenda > li.finde { background: #FAFCFE }
+.agenda > li.es-hoy { border-color: var(--ambar); box-shadow: 0 0 0 2px rgba(255, 138, 0, .25) }
+.agenda .semana { list-style: none; font-size: 13px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; padding: 8px 4px 0; background: none; border: 0; box-shadow: none; display: block }
+.agenda .dia { display: grid; justify-items: center; align-content: start; gap: 2px; color: var(--petroleo) }
+.agenda .dia small { font-size: 11px; font-weight: 700; color: var(--suave); text-transform: uppercase }
+.agenda .dia strong { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--hielo); font-size: 19px }
+.agenda .es-hoy .dia strong { background: var(--ambar) }
+.agenda .eventos { display: grid; gap: 8px; min-width: 0 }
+.agenda .ocupacion { margin: 0; font-size: 13px; color: var(--suave); display: flex; align-items: center; gap: 8px }
+.agenda .ocupacion .barra { flex: 1; max-width: 120px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--turquesa) var(--p), var(--hielo) var(--p)) }
+.agenda .evento { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; font-size: 15px; text-decoration: none; color: var(--carbon); min-height: 48px; background: var(--gris); border-left: 5px solid var(--c) }
+.agenda .evento b { display: block; font-size: 15px }
+.agenda .evento small { display: block; font-size: 13px; color: var(--suave) }
+.agenda .evento .ico { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: var(--t); font-weight: 800; font-size: 14px; border: var(--b, 0) }
+.agenda .libres { margin: 0; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.agenda .libres > span { color: var(--suave); font-size: 13px }
+.agenda .libres a { padding: 7px 12px; border: 1px dashed var(--turquesa); border-radius: 999px; text-decoration: none; color: var(--turquesa); font-weight: 600; min-height: 36px; display: inline-flex; align-items: center }
+.agenda .tranquilo { margin: 0; font-size: 14px; color: var(--suave) }
+@media (max-width: 700px) {
+  .solo-movil { display: inline-flex }
+  .meses { flex-wrap: wrap }
+  .vistas:not(.ver-grilla) .agenda { display: grid }
+  .vistas:not(.ver-grilla) .calendario, .vistas:not(.ver-grilla) .leyenda { display: none }
+  .calendario .unidad { width: 104px; min-width: 104px; max-width: 104px; padding: 0 10px }
+  .calendario tbody .unidad b { font-size: 13px }
+  .cal-resumen { display: grid; grid-template-columns: 1fr 1fr }
+  .cal-resumen > div { min-width: 0; padding: 8px 12px }
+  .cal-resumen strong { font-size: 19px }
+}
+@media (prefers-reduced-motion: reduce) { .calendario { scroll-behavior: auto } }

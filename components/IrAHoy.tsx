@@ -5,8 +5,8 @@ import { useEffect } from 'react'
 export default function IrAHoy() {
   useEffect(() => {
     const caja = document.querySelector<HTMLElement>('.calendario')
-    const hoy = caja?.querySelector<HTMLElement>('th.hoy')
-    if (caja && hoy) caja.scrollLeft = Math.max(hoy.offsetLeft - 150, 0)
+    const hoy = caja?.querySelector<HTMLElement>('th.es-hoy')
+    if (caja && hoy) caja.scrollLeft = Math.max(hoy.offsetLeft - 220, 0)
   }, [])
   return null
 }
