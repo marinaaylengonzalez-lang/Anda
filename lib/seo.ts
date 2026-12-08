@@ -40,4 +40,4 @@ export const ORGANIZACION = {
 }
 
 /** Imagen para compartir en redes. Next reemplaza el openGraph entero de cada página, así que hay que repetirla. */
-export const OG_IMAGEN = { url: '/og.png', width: 1200, height: 630, alt: 'RentalMundo · Viajes, estadías y experiencias' }
+export const OG_IMAGEN = { url: '/og-rentalmundo.jpg', width: 1200, height: 630, alt: 'RentalMundo · Viajes, estadías y experiencias' }
