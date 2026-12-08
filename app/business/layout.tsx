@@ -41,6 +41,12 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
   )
 
   if (!est) {
+    // Alta hablando con el asistente: se muestra la conversación en lugar del formulario
+    if (((await headers()).get('x-ruta') ?? '').startsWith('/business/crear-con-ia')) return (
+      <main id="contenido" tabIndex={-1} className={`banda${pt ? ' pt-panel' : ''}`}>{traducir}
+        <div style={{ maxWidth: 820, margin: '0 auto', display: 'grid', gap: 16 }}><Logo negativo />{children}</div>
+      </main>
+    )
     const [provincias, tipos] = await Promise.all([getProvincias(sb), getTipos(sb)])
     return (
       <main id="contenido" tabIndex={-1} className={`banda${pt ? ' pt-panel' : ''}`}>{traducir}
@@ -48,6 +54,8 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
           <Logo negativo />
           <h1 className="titulo" style={{ fontSize: 34 }}>Sumá tu alojamiento</h1>
           <p style={{ margin: 0 }}>Tu cuenta todavía no tiene un alojamiento. Cargalo gratis y después completás la ficha desde el panel.</p>
+          <Link className="btn ambar" href="/business/crear-con-ia">Creá tu alojamiento hablando con el asistente</Link>
+          <p className="chica" style={{ margin: 0 }}>O completá estos datos y seguís desde el panel:</p>
           <Formulario accion={crearMiAlojamiento} boton="Crear mi alojamiento">
             <label>Nombre del alojamiento<input name="nombre" required minLength={2} maxLength={120} /></label>
             <div className="fila">
@@ -96,6 +104,7 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
     ] },
     { titulo: 'Mi alojamiento', items: [
       { href: '/business/alojamiento', texto: 'Datos y servicios' },
+      { href: '/business/crear-con-ia', texto: 'Completar hablando con IA' },
       { href: '/business/habitaciones', texto: 'Habitaciones', candado: desde('reservas') },
       { href: '/business/fotos', texto: 'Fotos', candado: desde('fotos') },
       { href: '/business/videos', texto: 'Videos tipo reel', candado: desde('videos') },

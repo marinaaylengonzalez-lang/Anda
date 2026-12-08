@@ -57,3 +57,6 @@ export async function conMoneda<T extends { slug: string }>(sb: SupabaseClient, 
   const m = new Map((data ?? []).map((x) => [x.slug as string, x.moneda as string]))
   return filas.map((f) => ({ ...f, moneda: m.get(f.slug) ?? 'ARS' }))
 }
+
+/** Servicios que se ofrecen como casillas en la ficha (el dueño puede sumar otros). */
+export const SERVICIOS = ['Wi-Fi', 'Desayuno', 'Piscina', 'Estacionamiento', 'Aire acondicionado', 'Calefacción', 'Admite mascotas', 'Accesible', 'Cocina', 'Parrilla', 'Ropa de cama', 'Toallas', 'TV', 'Lavarropas', 'Recepción 24 h', 'Traslados', 'Vista al lago', 'Vista a la montaña', 'Cerca de la playa', 'Jardín']

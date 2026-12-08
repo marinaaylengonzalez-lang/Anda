@@ -3,11 +3,10 @@ import Link from 'next/link'
 import { CANCELACION } from '@/lib/idioma-textos'
 import Formulario from '@/components/Formulario'
 import { contextoNegocio } from '@/lib/negocio'
-import { getPlanes, getProvincias, getTipos, planQueIncluye } from '@/lib/datos'
+import { getPlanes, getProvincias, getTipos, planQueIncluye, SERVICIOS } from '@/lib/datos'
 import PaisProvincia from '@/components/PaisProvincia'
 import { guardarAlojamiento, cambiarPublicacion, guardarEmpresa, sumarAlojamiento } from '../acciones'
 
-const SERVICIOS = ['Wi-Fi', 'Desayuno', 'Piscina', 'Estacionamiento', 'Aire acondicionado', 'Calefacción', 'Admite mascotas', 'Accesible', 'Cocina', 'Parrilla', 'Ropa de cama', 'Toallas', 'TV', 'Lavarropas', 'Recepción 24 h', 'Traslados', 'Vista al lago', 'Vista a la montaña', 'Cerca de la playa', 'Jardín']
 
 export default async function MiAlojamiento() {
   const { sb, est, plan, tiene, establecimientos } = await contextoNegocio()

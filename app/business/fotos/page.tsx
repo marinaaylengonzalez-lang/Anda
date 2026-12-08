@@ -6,8 +6,8 @@ import { getPlanes, planQueIncluye } from '@/lib/datos'
 import { urlFoto } from '@/lib/fotos'
 import { borrarFoto, fotoDePortada, registrarFoto } from '../acciones'
 
-export default async function Fotos() {
-  const { sb, est, plan, tiene } = await contextoNegocio()
+export default async function Fotos({ searchParams }: { searchParams: Promise<{ desde?: string }> }) {
+  const [{ sb, est, plan, tiene }, { desde }] = await Promise.all([contextoNegocio(), searchParams])
   if (!est) return null
   if (!tiene('fotos')) {
     const p = planQueIncluye(await getPlanes(sb), 'fotos')
@@ -21,6 +21,7 @@ export default async function Fotos() {
   return (
     <>
       <header><div><h1>Fotos</h1><p style={{ margin: '.4em 0 0' }}>{max == null ? `${fotos.length} fotos · sin límite en tu plan` : `${fotos.length} de ${max} fotos de tu plan`}. La primera es la portada en el buscador.</p></div></header>
+      {desde === 'ia' && <p className="aviso ok" role="status">¡Listo, tu ficha quedó guardada! Ahora subí fotos reales de tu alojamiento: son lo que más mira un huésped. Elegí como portada la que mejor lo muestre.</p>}
       <section className="tarjeta">
         {cupo === 0 ? <p className="aviso info" style={{ margin: 0 }}>Llegaste al máximo de fotos de tu plan. Borrá alguna o pasate a un plan con más fotos.</p>
           : <SubirFotos est={est.id} cupo={cupo} registrar={registrarFoto} />}

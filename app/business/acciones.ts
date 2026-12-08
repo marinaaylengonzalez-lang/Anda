@@ -779,3 +779,62 @@ export async function desactivarAvisos(endpoint: string): Promise<Estado> {
   await sb.rpc('push_desactivar', { p_endpoint: endpoint })
   return { ok: 'Avisos desactivados en este celular.' }
 }
+
+// ---------- Asistente con IA ----------
+
+/**
+ * Guarda lo que el dueño revisó en la vista previa del asistente. Reutiliza las mismas validaciones
+ * del formulario de Mi alojamiento y de Habitaciones. Solo publica si el dueño tocó "Publicar".
+ */
+export async function guardarDesdeIA(_: Estado, fd: FormData): Promise<Estado> {
+  let c = await contextoNegocio()
+  if (c.est && c.rol !== 'owner' && c.rol !== 'admin') return { error: 'Solo quien administra el alojamiento puede hacer esto.' }
+  const sesion = campo(fd, 'sesion', 40)
+
+  // Alta nueva: crea el alojamiento con el mismo procedimiento del formulario de alta (incluye la prueba gratis)
+  if (!c.est) {
+    if (campo(fd, 'name', 120).length < 2) return { error: 'Falta el nombre del alojamiento.' }
+    if (!campo(fd, 'type_code', 40) || !Number(fd.get('province_id')) || !campo(fd, 'city', 80)) return { error: 'Para crear el alojamiento faltan el tipo, la provincia o la ciudad.' }
+    const { error } = await c.sb.rpc('crear_mi_alojamiento', {
+      p_nombre: campo(fd, 'name', 120), p_tipo: campo(fd, 'type_code', 40),
+      p_provincia: Number(fd.get('province_id')), p_ciudad: campo(fd, 'city', 80),
+    })
+    if (error) return { error: mensajeError(error) }
+    c = await contextoNegocio()
+    if (!c.est) return { error: 'No pudimos crear el alojamiento. Probá de nuevo.' }
+  }
+
+  const ficha = await guardarAlojamiento(null, fd)
+  if (ficha?.error) return ficha
+
+  // Tipos de habitación nuevos (los que ya existen con ese nombre no se tocan)
+  const avisos: string[] = []
+  const nombres = fd.getAll('hab_nombre').map((x) => String(x).trim()).filter(Boolean)
+  if (nombres.length) {
+    if (!c.tiene('reservas')) avisos.push('Las habitaciones se guardan desde el plan Reservá; las podés cargar después.')
+    else {
+      const { data: actuales } = await c.sb.from('rooms').select('type_name').eq('establishment_id', c.est.id)
+      const ya = new Set((actuales ?? []).map((r) => r.type_name))
+      const col = (k: string, i: number) => String(fd.getAll(k)[i] ?? '')
+      for (let i = 0; i < nombres.length && i < 20; i++) {
+        if (ya.has(nombres[i])) continue
+        const t = new FormData()
+        t.set('type_name', nombres[i]); t.set('cantidad', col('hab_cantidad', i) || '1'); t.set('capacity', col('hab_capacidad', i))
+        t.set('beds', col('hab_camas', i)); t.set('base_price_ars', col('hab_precio', i)); t.set('min_nights', col('hab_minimo', i) || '1')
+        t.set('size_m2', col('hab_m2', i)); t.set('description', col('hab_descripcion', i)); t.set('price_mode', 'habitacion')
+        const r = await guardarTipo(null, t)
+        if (r?.error) avisos.push(`${nombres[i]}: ${r.error}`)
+      }
+    }
+  }
+
+  if (UUID.test(sesion)) await c.sb.from('asistente_sesiones').update({ estado: 'terminada', establishment_id: c.est.id }).eq('id', sesion)
+
+  if (fd.get('accion') === 'publicar') {
+    const p = new FormData(); p.set('estado', 'publicado')
+    const r = await cambiarPublicacion(null, p)
+    if (r?.error) return { error: `Guardamos tu ficha como borrador, pero todavía no se puede publicar: ${r.error}` }
+  }
+  if (avisos.length) return { error: `Guardamos la ficha. Ojo: ${avisos.join(' ')}` }
+  redirect(c.tiene('fotos') ? '/business/fotos?desde=ia' : '/business/alojamiento')
+}

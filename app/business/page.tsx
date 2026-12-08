@@ -62,7 +62,10 @@ export default async function Inicio() {
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
         {pasos.map((p) => <li key={p.t}><span className={p.ok ? 'si' : 'no'} aria-hidden="true">{p.ok ? '✓' : '○'}</span> {p.t}{p.ok ? '' : ' (pendiente)'}</li>)}
       </ul>
-      <Link className="btn chico" href="/business/alojamiento" style={{ justifySelf: 'start' }}>Completar ficha</Link>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <Link className="btn chico" href="/business/crear-con-ia">Completar hablando con IA</Link>
+        <Link className="btn linea chico" href="/business/alojamiento">Completar con el formulario</Link>
+      </div>
     </section>
   )
 
