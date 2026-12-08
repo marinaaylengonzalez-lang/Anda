@@ -7,17 +7,24 @@ import Pie from '@/components/Pie'
 import Escenas from '@/components/Escenas'
 import Buscador from '@/components/Buscador'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
-import { Llave, Montana, Cabana } from '@/components/Dibujos'
+import { Cabana } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
 import { conMoneda, getCambio, getProvincias, getTipos } from '@/lib/datos'
 import { textos, tipoEn } from '@/lib/idioma'
 
 
-const DESTINOS = [
-  { n: 'Cataratas del Iguazú', p: 'Misiones', c: 'Puerto Iguazú' }, { n: 'Bariloche', p: 'Río Negro', c: 'Bariloche' },
-  { n: 'Mendoza', p: 'Mendoza' }, { n: 'Quebrada de Humahuaca', p: 'Jujuy' }, { n: 'Salta', p: 'Salta' },
-  { n: 'El Calafate', p: 'Santa Cruz', c: 'El Calafate' }, { n: 'Mar del Plata', p: 'Buenos Aires', c: 'Mar del Plata' },
-  { n: 'Sierras de Córdoba', p: 'Córdoba' }, { n: 'Ciudad de Buenos Aires', p: 'Ciudad Autónoma de Buenos Aires' },
+type Txt = { es: string; en: string; pt: string }
+// Destinos con foto (Pexels, uso libre) en /public/destinos; el resto va como enlace simple
+const DESTINOS: { n: string; p: string; c?: string; f?: string; alt?: Txt }[] = [
+  { n: 'Cataratas del Iguazú', p: 'Misiones', c: 'Puerto Iguazú', f: 'iguazu', alt: { es: 'Pasarela frente a los saltos de las Cataratas del Iguazú', en: 'Walkway facing the Iguazú Falls', pt: 'Passarela diante das Cataratas do Iguaçu' } },
+  { n: 'Bariloche', p: 'Río Negro', c: 'Bariloche', f: 'bariloche', alt: { es: 'Cerro nevado sobre un lago en Bariloche', en: 'Snowy peak over a lake in Bariloche', pt: 'Montanha nevada sobre um lago em Bariloche' } },
+  { n: 'El Chaltén', p: 'Santa Cruz', c: 'El Chaltén', f: 'el-chalten', alt: { es: 'Ruta recta hacia el cerro Fitz Roy', en: 'Straight road towards Mount Fitz Roy', pt: 'Estrada reta rumo ao monte Fitz Roy' } },
+  { n: 'Quebrada de Humahuaca', p: 'Jujuy', f: 'humahuaca', alt: { es: 'Cerros de colores del Hornocal', en: 'Colorful Hornocal mountains', pt: 'Montanhas coloridas do Hornocal' } },
+  { n: 'El Calafate', p: 'Santa Cruz', c: 'El Calafate', f: 'el-calafate', alt: { es: 'Frente del glaciar Perito Moreno', en: 'Front of the Perito Moreno glacier', pt: 'Frente da geleira Perito Moreno' } },
+  { n: 'Ciudad de Buenos Aires', p: 'Ciudad Autónoma de Buenos Aires', f: 'buenos-aires', alt: { es: 'El Obelisco de Buenos Aires al atardecer', en: 'Buenos Aires Obelisk at sunset', pt: 'O Obelisco de Buenos Aires ao entardecer' } },
+  { n: 'Rosario', p: 'Santa Fe', c: 'Rosario', f: 'rosario', alt: { es: 'Monumento a la Bandera en Rosario', en: 'National Flag Memorial in Rosario', pt: 'Monumento à Bandeira em Rosário' } },
+  { n: 'Mendoza', p: 'Mendoza' }, { n: 'Salta', p: 'Salta' },
+  { n: 'Mar del Plata', p: 'Buenos Aires', c: 'Mar del Plata' }, { n: 'Sierras de Córdoba', p: 'Córdoba' },
 ]
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,6 +46,7 @@ export default async function Inicio() {
     getCambio(sb),
   ])
   const idProv = (nombre: string) => provincias.find((p) => p.name === nombre)?.id
+  const enlaceDestino = (d: { p: string; c?: string }) => `/alojamientos?${new URLSearchParams({ ...(idProv(d.p) ? { provincia: String(idProv(d.p)) } : {}), ...(d.c ? { ciudad: d.c } : {}) })}`
 
   const datos = {
     '@context': 'https://schema.org',
@@ -55,19 +63,17 @@ export default async function Inicio() {
       <Escenas />
       <Encabezado flotante />
       <main id="contenido" tabIndex={-1}>
-        <section className="escena" data-bg="#073B68" data-fg="#F5F9FC" style={escena('#073B68', '#F5F9FC', '#105A99')} aria-labelledby="t1">
-          <div className="escenario">
-            <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(6rem,26vw,25rem)' }} data-v="0.18">MUNDO</p>
-            <Llave texto={t({ es: 'Tu reserva', en: 'Your stay', pt: 'Sua reserva' })} />
+        <section className="portada" data-bg="#073B68" data-fg="#F5F9FC" aria-labelledby="t1">
+          <picture>
+            <source media="(max-width: 760px)" srcSet="/destinos/iguazu-portada-movil.webp" width={900} height={1200} />
+            <img src="/destinos/iguazu-portada.webp" width={1920} height={1080} alt={t({ es: 'Saltos de las Cataratas del Iguazú con un arcoíris entre la selva', en: 'Iguazú Falls with a rainbow over the jungle', pt: 'Cataratas do Iguaçu com um arco-íris sobre a mata' })} fetchPriority="high" decoding="async" />
+          </picture>
+          <div className="portada-texto">
+            <p className="portada-pre">{t({ es: 'Hoteles, cabañas y departamentos de Argentina y Brasil', en: 'Hotels, cabins and apartments in Argentina and Brazil', pt: 'Hotéis, chalés e apartamentos na Argentina e no Brasil' })}</p>
+            <h1 id="t1">{t({ es: 'Reservá directo con quien te recibe.', en: 'Book directly with your host.', pt: 'Reserve direto com quem te recebe.' })}</h1>
+            <p>{t({ es: 'Sin comisión por reserva. Hablás por WhatsApp con el alojamiento y le pagás a él.', en: 'No booking commission. Message your host on WhatsApp and pay them directly.', pt: 'Sem comissão por reserva. Fale pelo WhatsApp com a hospedagem e pague direto a ela.' })}</p>
           </div>
-          <div className="info">
-            <div>
-              <h1 id="t1" style={{ fontSize: 'clamp(34px,4.8vw,56px)', fontWeight: 800 }}>{t({ es: 'Reservá directo con el alojamiento. Sin comisiones de por medio.', en: 'Book directly with your host. No commissions in between.', pt: 'Reserve direto com a hospedagem. Sem comissões no meio.' })}</h1>
-              <p style={{ fontSize: 'clamp(18px,1.6vw,21px)', opacity: 0.88 }}>{t({ es: 'Descubrí. Reservá. Viajá.', en: 'Discover. Book. Travel.', pt: 'Descubra. Reserve. Viaje.' })}</p>
-            </div>
-            <p>{t({ es: 'Las grandes plataformas le cobran cerca del 15% de cada reserva al alojamiento, y ese costo suele terminar en tu tarifa. En RentalMundo no existe esa comisión: hablás directo con quien te recibe y le pagás a él, por eso puede darte su mejor precio.', en: 'Big booking sites charge hosts around 15% of every booking, and that cost usually ends up in your rate. RentalMundo charges no commission: you talk directly to your host and pay them, so they can give you their best price.', pt: 'As grandes plataformas cobram da hospedagem cerca de 15% de cada reserva, e esse custo costuma ir parar na sua tarifa. No RentalMundo não existe essa comissão: você fala direto com quem te recebe e paga a ele, por isso ele pode te dar o melhor preço.' })}</p>
-            <Buscador provincias={provincias} tipos={tipos} />
-          </div>
+          <Buscador provincias={provincias} tipos={tipos} />
         </section>
 
         <section className="banda banda-e" id="por-que" data-bg="#F5F9FC" data-fg="#183247" style={escena('#F5F9FC', '#183247', '#0877B8')} aria-labelledby="tpq">
@@ -84,25 +90,22 @@ export default async function Inicio() {
           </div>
         </section>
 
-        <section className="escena" id="destinos" data-bg="#EEF6FB" data-fg="#073B68" style={escena('#EEF6FB', '#073B68', '#AFCFEA')} aria-labelledby="t2">
-          <div className="escenario">
-            <p className="gigante" aria-hidden="true" style={{ ['--gs' as string]: 'clamp(5rem,21vw,20rem)' }} data-v="0.18">VIAJÁ</p>
-            <Montana />
-          </div>
-          <div className="info">
-            <div>
-              <h2 id="t2" className="titulo">{t({ es: 'Un país entero para recorrer', en: 'A whole country to explore', pt: 'Um país inteiro para percorrer' })}</h2>
-              <p>{t({ es: 'De las Cataratas a la Patagonia, de la Quebrada a la costa atlántica: buscá por provincia o ciudad y encontrá dónde dormir en cada parada del viaje.', en: 'From Iguazú Falls to Patagonia, from the Quebrada to the Atlantic coast: search by province or city and find a place for every stop of your trip.', pt: 'Das Cataratas à Patagônia, da Quebrada ao litoral atlântico: busque por província ou cidade e encontre onde dormir em cada parada da viagem.' })}</p>
-            </div>
-            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: 0, padding: 0, listStyle: 'none' }} aria-label={t({ es: 'Destinos populares', en: 'Popular destinations', pt: 'Destinos populares' })}>
-              {DESTINOS.map((d) => {
-                const q = new URLSearchParams({ ...(idProv(d.p) ? { provincia: String(idProv(d.p)) } : {}), ...(d.c ? { ciudad: d.c } : {}) })
-                return (
-                  <li key={d.n}><Link href={`/alojamientos?${q}`} style={{ display: 'grid', padding: '10px 16px', borderRadius: 12, background: 'rgba(7, 59, 104,.1)', border: '1.5px solid rgba(7, 59, 104,.25)', textDecoration: 'none' }}>
-                    <strong style={{ fontSize: 16 }}>{d.n}</strong><span style={{ fontSize: 13 }}>{d.p}</span>
-                  </Link></li>
-                )
-              })}
+        <section className="banda banda-e" id="destinos" data-bg="#FFFFFF" data-fg="#183247" style={escena('#FFFFFF', '#183247', '#0877B8')} aria-labelledby="t2">
+          <div className="ancho" style={{ display: 'grid', gap: 24 }}>
+            <div className="cabeza"><div>
+              <h2 id="t2" className="titulo">{t({ es: 'Destinos para tu próximo viaje', en: 'Destinations for your next trip', pt: 'Destinos para a sua próxima viagem' })}</h2>
+              <p>{t({ es: 'De las Cataratas a la Patagonia: elegí un destino y encontrá dónde dormir en cada parada.', en: 'From Iguazú Falls to Patagonia: pick a destination and find a place for every stop.', pt: 'Das Cataratas à Patagônia: escolha um destino e encontre onde dormir em cada parada.' })}</p>
+            </div><Link className="btn oscuro" href="/alojamientos">{t({ es: 'Ver todos', en: 'See all', pt: 'Ver todos' })}</Link></div>
+            <ul className="destinos" aria-label={t({ es: 'Destinos populares', en: 'Popular destinations', pt: 'Destinos populares' })}>
+              {DESTINOS.filter((d) => d.f).map((d) => (
+                <li key={d.n}><Link href={enlaceDestino(d)} className="destino">
+                  <img src={`/destinos/${d.f}.webp`} alt={d.alt ? t(d.alt) : ''} loading="lazy" decoding="async" width={600} height={800} />
+                  <span><strong>{d.n}</strong>{d.p}</span>
+                </Link></li>
+              ))}
+            </ul>
+            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: 0, padding: 0, listStyle: 'none' }} aria-label={t({ es: 'Más destinos', en: 'More destinations', pt: 'Mais destinos' })}>
+              {DESTINOS.filter((d) => !d.f).map((d) => <li key={d.n}><Link className="btn linea chico" href={enlaceDestino(d)}>{d.n}</Link></li>)}
             </ul>
           </div>
         </section>
@@ -153,10 +156,13 @@ export default async function Inicio() {
         </section>
 
         <section className="banda banda-e" data-bg="#183247" data-fg="#F5F9FC" style={escena('#183247', '#F5F9FC', '#FF8A00')} aria-labelledby="t5">
-          <div className="ancho" style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ maxWidth: 680 }}><h2 id="t5" className="titulo">¿Tenés un hotel, cabaña o alojamiento?</h2>
-              <p>Que aparezca tu alojamiento en RentalMundo gratis. Cuando quieras recibir consultas y reservas, elegís un plan mensual fijo y te quedás con el 100% de cada reserva.</p></div>
-            <Link className="btn ambar" href="/publicar-alojamiento" style={{ minHeight: 56, fontSize: 17 }}>Que aparezca mi alojamiento</Link>
+          <div className="ancho cta-foto">
+            <img src="/destinos/tango.webp" alt={t({ es: 'Pareja bailando tango en una plaza de Buenos Aires', en: 'Couple dancing tango in a Buenos Aires square', pt: 'Casal dançando tango numa praça de Buenos Aires' })} loading="lazy" decoding="async" width={600} height={900} />
+            <div>
+              <h2 id="t5" className="titulo">{t({ es: 'Tus reservas son tuyas. Tus ingresos también.', en: 'Your bookings are yours. So is your income.', pt: 'Suas reservas são suas. Sua renda também.' })}</h2>
+              <p>{t({ es: 'Publicá tu alojamiento gratis. Si querés reservas online y gestor de reservas, los planes arrancan en $15.000 por mes, sin comisión. Probá el plan Reservá 30 días gratis.', en: 'List your place for free. For online bookings and a booking manager, plans start at ARS 15,000 a month, with no commission. Try the Reservá plan free for 30 days.', pt: 'Publique sua hospedagem grátis. Para reservas online e gestor de reservas, os planos começam em ARS 15.000 por mês, sem comissão. Teste o plano Reservá grátis por 30 dias.' })}</p>
+              <Link className="btn ambar" href="/publicar-alojamiento" style={{ minHeight: 56, fontSize: 17 }}>{t({ es: 'Publicar mi alojamiento gratis', en: 'List my place for free', pt: 'Publicar minha hospedagem grátis' })}</Link>
+            </div>
           </div>
         </section>
       </main>

@@ -507,3 +507,26 @@ html:not(.pt-listo) .pt-panel { opacity: 0; animation: pt-mostrar 0s .8s forward
 .idioma-panel { display: flex; gap: 6px; font-size: 13px }
 .idioma-panel a { text-decoration: none; padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .3); color: inherit }
 .idioma-panel a[aria-current] { background: rgba(255, 255, 255, .18); font-weight: 700 }
+
+/* Portada con foto (v0.26) */
+.portada { position: relative; min-height: min(100svh, 860px); display: grid; align-content: end; gap: 28px; padding: 120px max(5vw, 16px) clamp(32px, 5vw, 56px); color: #FFFFFF; overflow: hidden; isolation: isolate }
+.portada picture, .portada picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2 }
+.portada::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(4, 30, 56, .84), rgba(4, 30, 56, .5) 50%, rgba(4, 30, 56, .1)), linear-gradient(0deg, rgba(4, 30, 56, .6), transparent 45%) }
+.portada-texto { display: grid; gap: 16px; max-width: 720px }
+.portada-texto h1 { margin: 0; font-size: clamp(40px, 5.4vw, 72px); line-height: 1.02; font-weight: 800; letter-spacing: -.02em }
+.portada-texto p { margin: 0; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.5; max-width: 56ch; color: #E6F1F9 }
+.portada-texto .portada-pre { font-size: 16px; font-weight: 600; color: #BFE3F7 }
+.portada .buscador { max-width: 1240px; width: 100%; margin: 0 auto }
+.destinos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 210px; gap: 16px }
+.destinos li:first-child { grid-row: span 2 }
+.destino { position: relative; display: block; height: 100%; border-radius: 18px; overflow: hidden; color: #FFFFFF; text-decoration: none }
+.destino img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease }
+.destino:hover img, .destino:focus-visible img { transform: scale(1.04) }
+.destino span { position: absolute; inset: auto 0 0; display: grid; gap: 2px; padding: 40px 18px 16px; font-size: 14px; background: linear-gradient(0deg, rgba(4, 30, 56, .88), transparent) }
+.destino strong { font-size: 20px }
+.cta-foto { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(24px, 4vw, 56px); align-items: center }
+.cta-foto img { width: 100%; height: 100%; max-height: 460px; object-fit: cover; border-radius: 20px }
+.cta-foto > div { display: grid; gap: 16px; justify-items: start }
+.cta-foto p { margin: 0 }
+@media (max-width: 900px) { .destinos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 180px } .cta-foto { grid-template-columns: minmax(0, 1fr) } .cta-foto img { max-height: 280px } }
+@media (prefers-reduced-motion: reduce) { .destino img { transition: none } }
