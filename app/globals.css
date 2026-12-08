@@ -287,9 +287,9 @@ details.caja > div { padding: 0 20px 20px }
 
 /* v0.5.0 — descuento RentalMundo y beneficios */
 .sello.socio { background: var(--ambar); color: var(--petroleo); font-weight: 700 }
-.beneficios { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px }
-.beneficios li { padding: 18px; border-radius: 18px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18) }
-.beneficios b { display: block; font-size: 18px; margin-bottom: 4px }
+.ventajas { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px }
+.ventajas li { padding: 18px; border-radius: 18px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18) }
+.ventajas b { display: block; font-size: 18px; margin-bottom: 4px }
 .idiomas { display: inline-flex; gap: 2px; align-items: center; font-size: 13px; font-weight: 600 }
 .idiomas a, .idiomas b { padding: 4px 6px; border-radius: 6px; color: inherit; text-decoration: none }
 .idiomas b { background: rgba(127,127,127,.18) }
