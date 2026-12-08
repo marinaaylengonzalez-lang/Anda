@@ -99,9 +99,12 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
     { titulo: 'Reservas', siempreAbierto: true, items: [
       { href: '/business/reservas', texto: 'Reservas', candado: desde('reservas'), aviso: pendientes ?? 0 },
       { href: '/business/calendario', texto: 'Calendario', candado: desde('reservas') },
-      { href: '/business/huespedes', texto: 'Huéspedes', candado: desde('crm') },
-      { href: '/business/cobros', texto: 'Cobrar señas', candado: desde('cobro_mp') },
-      { href: '/business/limpieza', texto: 'Limpieza del día', candado: desde('reservas') },
+    ] },
+    { titulo: 'Gestión', items: [
+      { href: '/business/huespedes', texto: 'Huéspedes', candado: desde('crm'), ayuda: 'Quién viene, quién vuelve y cuánto gastó' },
+      { href: '/business/cobros', texto: 'Cobrar señas', candado: desde('cobro_mp'), ayuda: 'El viajero paga la seña online con tu Mercado Pago' },
+      { href: '/business/limpieza', texto: 'Limpieza del día', candado: desde('reservas'), ayuda: 'Qué unidades limpiar hoy según las salidas, y marcarlas listas' },
+      { href: '/business/equipo', texto: 'Equipo: recepción y limpieza', candado: desde('equipo'), ayuda: 'Usuarios para tu personal: recepción ve reservas y llegadas; limpieza, solo su lista' },
     ] },
     { titulo: 'Mi alojamiento', items: [
       { href: '/business/alojamiento', texto: 'Datos y servicios' },
@@ -116,11 +119,10 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
       { href: '/business/opiniones', texto: 'Opiniones', candado: desde('responder_resenas') },
       { href: '/business/denuncias', texto: 'Denuncias', aviso: denuncias ?? 0 },
     ] },
-    { href: '/business/equipo', texto: 'Equipo', candado: desde('equipo') },
     { href: '/business/plan', texto: 'Mi plan' },
   ]
   // El menú muestra solo lo que el rol puede abrir
-  type Item = { href: string; texto: string; candado?: string; aviso?: number }
+  type Item = { href: string; texto: string; candado?: string; aviso?: number; ayuda?: string }
   type Grupo = Item | { titulo: string; siempreAbierto?: boolean; items: Item[] }
   const visibles = (grupos as Grupo[]).flatMap((g): Grupo[] => {
     if ('items' in g) { const items = g.items.filter((i) => permitido(rol, i.href)); return items.length ? [{ ...g, items }] : [] }

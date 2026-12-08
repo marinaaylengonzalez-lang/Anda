@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import TarjetaAlojamiento, { type Resultado } from './TarjetaAlojamiento'
+import { dinero } from '@/lib/formato'
 import { traductor, type Idioma } from '@/lib/idioma-textos'
 
 type Mensaje = { de: 'yo' | 'ia'; texto: string }
@@ -10,7 +11,7 @@ type Reconocedor = { lang: string; interimResults: boolean; start(): void; stop(
 const VOZ: Record<Idioma, string> = { es: 'es-AR', en: 'en-US', pt: 'pt-BR' }
 
 /** Buscador con IA para viajeros: pedido en palabras (escrito o dictado) → alojamientos reales de RentalMundo. */
-export default function BuscarIA({ l = 'es' }: { l?: Idioma }) {
+export default function BuscarIA({ l = 'es', compacto = false }: { l?: Idioma; compacto?: boolean }) {
   const t = traductor(l)
   const [texto, setTexto] = useState('')
   const [charla, setCharla] = useState<Mensaje[]>([])
@@ -49,8 +50,8 @@ export default function BuscarIA({ l = 'es' }: { l?: Idioma }) {
 
   const ultima = charla.at(-1)
   return (
-    <section className="buscar-ia tarjeta" aria-labelledby="t-ia">
-      <h2 id="t-ia" className="subtitulo" style={{ margin: 0 }}>{t({ es: 'Pedíselo a la IA', en: 'Ask our AI', pt: 'Peça para a IA' })}</h2>
+    <section className={`buscar-ia${compacto ? '' : ' tarjeta'}`} aria-label={t({ es: 'Buscar con IA', en: 'Search with AI', pt: 'Buscar com IA' })}>
+      {!compacto && <h2 className="subtitulo" style={{ margin: 0 }}>{t({ es: 'Pedíselo a la IA', en: 'Ask our AI', pt: 'Peça para a IA' })}</h2>}
       <form className="fila-chat" role="search" onSubmit={(e) => { e.preventDefault(); buscar(texto) }}>
         <label className="sr" htmlFor="pedido-ia">{t({ es: 'Qué buscás', en: 'What are you looking for', pt: 'O que você procura' })}</label>
         <input id="pedido-ia" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={500} autoComplete="off"
@@ -64,9 +65,15 @@ export default function BuscarIA({ l = 'es' }: { l?: Idioma }) {
       <p className="chica" style={{ margin: 0 }}>{t({ es: 'Te muestra solo alojamientos reales de RentalMundo. Revisá precio y disponibilidad en cada ficha.', en: 'It only shows real RentalMundo listings. Check price and availability on each page.', pt: 'Mostra apenas hospedagens reais do RentalMundo. Confira preço e disponibilidade em cada página.' })}</p>
       <div aria-live="polite">
         {error && <p className="aviso error" role="alert">{error}</p>}
-        {ultima?.texto && <p className="respuesta-ia">{ultima.texto}</p>}
+        {compacto ? charla.filter((m) => m.texto).map((m, i) => <p key={i} className={m.de === 'ia' ? 'respuesta-ia' : 'pedido-ia'}>{m.texto}</p>)
+          : ultima?.texto && <p className="respuesta-ia">{ultima.texto}</p>}
       </div>
-      {res && res.resultados.length > 0 && (
+      {compacto && res && res.resultados.length > 0 && (
+        <ul className="resultados-ia">{res.resultados.map((a) => (
+          <li key={a.slug}><a href={`/alojamiento/${a.slug}${res.consulta}`}><strong>{a.name}</strong><small>{[a.type_name, a.city].filter(Boolean).join(' · ')}{a.desde_ars != null ? ` · ${t({ es: 'desde', en: 'from', pt: 'a partir de' })} ${dinero(a.desde_ars, a.moneda)}` : ''}</small></a></li>
+        ))}</ul>
+      )}
+      {!compacto && res && res.resultados.length > 0 && (
         <div className="grilla">{res.resultados.map((a) => <TarjetaAlojamiento key={a.slug} a={a} consulta={res.consulta} l={l} />)}</div>
       )}
       {res?.verTodos && <Link href={res.verTodos}>{t({ es: 'Ver todos los resultados con estos filtros', en: 'See all results with these filters', pt: 'Ver todos os resultados com estes filtros' })}</Link>}

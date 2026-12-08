@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useId } from 'react'
 
-export type Item = { href: string; texto: string; candado?: string; aviso?: number }
+export type Item = { href: string; texto: string; candado?: string; aviso?: number; ayuda?: string }
 export type Grupo = { titulo: string; items: Item[]; siempreAbierto?: boolean } | Item
 
 // La portada de cada panel (/business, /admin) solo se marca cuando estás justo ahí
@@ -12,7 +12,7 @@ const activo = (ruta: string, href: string) => (href.split('/').length <= 2 ? ru
 function Enlace({ i, ruta }: { i: Item; ruta: string }) {
   return (
     <Link href={i.href} aria-current={activo(ruta, i.href) ? 'page' : undefined}>
-      <span>{i.texto}</span>
+      <span>{i.texto}{i.ayuda && <small className="ayuda-menu">{i.ayuda}</small>}</span>
       {i.aviso ? <span className="aviso-num" aria-label={`${i.aviso} por atender`}>{i.aviso}</span> : null}
       {i.candado && <span className="candado">{i.candado}</span>}
     </Link>

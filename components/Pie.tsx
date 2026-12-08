@@ -1,10 +1,13 @@
 import Link from 'next/link'
 import Logo from './Logo'
 import { textos } from '@/lib/idioma'
+import AsistenteViajero from './AsistenteViajero'
 
 export default async function Pie() {
-  const { t } = await textos()
+  const { l, t } = await textos()
   return (
+    <>
+    <AsistenteViajero l={l} />
     <footer className="pie">
       <div className="grid">
         <div>
@@ -33,5 +36,6 @@ export default async function Pie() {
       </div>
       <div className="final"><span>© {new Date().getFullYear()} RentalMundo. {t({ es: 'Los alojamientos se quedan con el 100% de sus reservas.', en: 'Hosts keep 100% of every booking.', pt: 'Os anfitriões ficam com 100% de cada reserva.' })}</span><span>{t({ es: 'Descubrí. Reservá. Viajá.', en: 'Discover. Book. Travel.', pt: 'Descubra. Reserve. Viaje.' })}</span></div>
     </footer>
+    </>
   )
 }
