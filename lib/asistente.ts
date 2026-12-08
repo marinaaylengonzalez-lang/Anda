@@ -51,7 +51,13 @@ export function progreso(d: Datos) {
   return { porcentaje: Math.round(((PASOS.length - faltan.length) / PASOS.length) * 100), faltan }
 }
 
-const normal = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+export const normal = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+/** Provincia o estado por nombre, sin importar acentos ni mayúsculas. */
+export function buscarProvincia<T extends { name: string }>(nombre: string, provincias: T[]) {
+  const n = normal(nombre)
+  if (n.length < 3) return undefined
+  return provincias.find((x) => normal(x.name) === n) ?? provincias.find((x) => normal(x.name).includes(n) || n.includes(normal(x.name)))
+}
 const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 const entero = (v: unknown, min: number, max: number) => {
   const n = Number(v)
@@ -80,8 +86,7 @@ export function aplicar(d: Datos, args: Record<string, unknown>, c: Contexto): s
       case 'name': { const s = texto(bruto, 120); poner('name', s.length >= 2 ? s : null, 'El nombre tiene que tener al menos 2 letras.'); break }
       case 'type_code': poner('type_code', c.tipos.some((t) => t.code === bruto) ? bruto : null, `Tipo no válido. Opciones: ${c.tipos.map((t) => t.code).join(', ')}.`); break
       case 'provincia': {
-        const n = normal(String(bruto))
-        const p = c.provincias.find((x) => normal(x.name) === n) ?? c.provincias.find((x) => normal(x.name).includes(n) || n.includes(normal(x.name)))
+        const p = buscarProvincia(String(bruto), c.provincias)
         poner('province_id', p?.id ?? null, `No encontré la provincia o estado "${String(bruto).slice(0, 40)}". Preguntá de nuevo.`)
         break
       }
