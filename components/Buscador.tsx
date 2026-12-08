@@ -38,7 +38,7 @@ export default async function Buscador({ provincias, tipos, valores = {} }: Prop
         <label htmlFor="b-tipo">{t({ es: 'Tipo', en: 'Type', pt: 'Tipo' })}</label>
         <select id="b-tipo" name="tipo" defaultValue={valores.tipo ?? ''}>
           <option value="">{t({ es: 'Todos', en: 'All', pt: 'Todos' })}</option>
-          {tipos.map((x) => <option key={x.code} value={x.code}>{tipoEn(l, x.code)}</option>)}
+          {tipos.map((x) => <option key={x.code} value={x.code}>{l === 'es' ? x.name : tipoEn(l, x.code)}</option>)}
         </select>
       </div>
       <div className="campo">

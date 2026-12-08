@@ -31,6 +31,8 @@ const DESTINOS: { n: string; p: string; c?: string; f?: string; ancho?: boolean;
   { n: 'Mendoza', p: 'Mendoza' }, { n: 'Salta', p: 'Salta' },
   { n: 'Mar del Plata', p: 'Buenos Aires', c: 'Mar del Plata' }, { n: 'Sierras de Córdoba', p: 'Córdoba' },
 ]
+// Estados de Brasil (para marcar el país en cada postal)
+const BR = new Set(['Paraná', 'Rio de Janeiro', 'Santa Catarina', 'Rio Grande do Sul', 'Bahia'])
 // Destinos de Brasil (sin foto todavía)
 const BRASIL = [
   { n: 'Balneário Camboriú', p: 'Santa Catarina', c: 'Balneário Camboriú' }, { n: 'Búzios', p: 'Rio de Janeiro', c: 'Armação dos Búzios' },
@@ -81,9 +83,15 @@ export default async function Inicio() {
           </picture>
           <div className="portada-texto">
             <p className="portada-pre">{t({ es: 'Hoteles, cabañas y departamentos de Argentina y Brasil', en: 'Hotels, cabins and apartments in Argentina and Brazil', pt: 'Hotéis, chalés e apartamentos na Argentina e no Brasil' })}</p>
-            <h1 id="t1">{t({ es: 'Reservá directo con quien te recibe.', en: 'Book directly with your host.', pt: 'Reserve direto com quem te recebe.' })}</h1>
+            <h1 id="t1">{t({ es: 'Reservá directo con quien te recibe.', en: 'Book directly with your host.', pt: 'Reserve direto com quem te recebe.' }).split(' ').flatMap((w, i) => [
+              i ? ' ' : '', <span key={i} className="palabra" style={{ ['--i' as string]: i }}>{w}</span>,
+            ])}</h1>
             <p>{t({ es: 'Sin comisión por reserva. Hablás por WhatsApp con el alojamiento y le pagás a él.', en: 'No booking commission. Message your host on WhatsApp and pay them directly.', pt: 'Sem comissão por reserva. Fale pelo WhatsApp com a hospedagem e pague direto a ela.' })}</p>
           </div>
+          <ul className="portada-datos" aria-hidden="true">
+            <li><b>0%</b>{t({ es: 'de comisión por reserva', en: 'booking commission', pt: 'de comissão por reserva' })}</li>
+            <li><b>1:1</b>{t({ es: 'WhatsApp con el alojamiento', en: 'WhatsApp with your host', pt: 'WhatsApp com a hospedagem' })}</li>
+          </ul>
           <Buscador provincias={provincias} tipos={tipos} />
         </section>
 
@@ -96,15 +104,17 @@ export default async function Inicio() {
 
         <section className="banda banda-e" id="destinos" data-bg="#FFFFFF" data-fg="#183247" style={escena('#FFFFFF', '#183247', '#0877B8')} aria-labelledby="t2">
           <div className="ancho" style={{ display: 'grid', gap: 24 }}>
-            <div className="cabeza"><div>
+            <div className="cabeza" data-aparecer><div>
+              <p className="antetitulo">{t({ es: 'Destinos', en: 'Destinations', pt: 'Destinos' })}</p>
               <h2 id="t2" className="titulo">{t({ es: 'Destinos para tu próximo viaje', en: 'Destinations for your next trip', pt: 'Destinos para a sua próxima viagem' })}</h2>
               <p>{t({ es: 'De la Patagonia a las playas de Brasil: elegí un destino y encontrá dónde dormir en cada parada.', en: 'From Patagonia to the beaches of Brazil: pick a destination and find a place for every stop.', pt: 'Da Patagônia às praias do Brasil: escolha um destino e encontre onde dormir em cada parada.' })}</p>
             </div><Link className="btn oscuro" href="/alojamientos">{t({ es: 'Ver todos', en: 'See all', pt: 'Ver todos' })}</Link></div>
             <ul className="destinos" aria-label={t({ es: 'Destinos populares', en: 'Popular destinations', pt: 'Destinos populares' })}>
-              {DESTINOS.filter((d) => d.f).map((d) => (
-                <li key={d.n} className={d.ancho ? 'ancho2' : undefined}><Link href={enlaceDestino(d)} className="destino">
+              {DESTINOS.filter((d) => d.f).map((d, i) => (
+                <li key={d.n} className={d.ancho ? 'ancho2' : undefined} data-aparecer style={{ ['--d' as string]: i }}><Link href={enlaceDestino(d)} className="destino">
                   <img src={`/destinos/${d.f}.webp`} alt={d.alt ? t(d.alt) : ''} loading="lazy" decoding="async" width={600} height={800} />
-                  <span><strong>{d.n}</strong>{d.p}</span>
+                  <em className="destino-pais">{BR.has(d.p) ? 'Brasil' : 'Argentina'}</em>
+                  <span><strong>{d.n}</strong>{d.p}<i className="destino-ir" aria-hidden="true">→</i></span>
                 </Link></li>
               ))}
             </ul>
@@ -123,13 +133,14 @@ export default async function Inicio() {
             <Cabana />
           </div>
           <div className="info">
-            <div>
+            <div data-aparecer>
+              <p className="antetitulo">{t({ es: 'Cómo querés quedarte', en: 'How you want to stay', pt: 'Como quer se hospedar' })}</p>
               <h2 id="t3" className="titulo">{t({ es: 'Del hotel boutique al glamping en la montaña', en: 'From boutique hotels to mountain glamping', pt: 'Do hotel boutique ao glamping na montanha' })}</h2>
               <p>{t({ es: 'Elegí cómo querés quedarte y te mostramos solo lo que coincide.', en: 'Choose how you want to stay and we’ll show you only what fits.', pt: 'Escolha como quer se hospedar e mostramos só o que combina.' })}</p>
             </div>
-            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: 0, padding: 0, listStyle: 'none' }} aria-label={t({ es: 'Buscar por tipo de alojamiento', en: 'Search by type of stay', pt: 'Buscar por tipo de hospedagem' })}>
-              {tipos.slice(0, 12).map((x) => (
-                <li key={x.code}><Link className="btn linea chico" href={`/alojamientos?tipo=${x.code}`}>{tipoEn(l, x.code)}</Link></li>
+            <ul className="calcos" aria-label={t({ es: 'Buscar por tipo de alojamiento', en: 'Search by type of stay', pt: 'Buscar por tipo de hospedagem' })}>
+              {tipos.filter((x) => x.code !== 'otro').slice(0, 16).map((x, i) => (
+                <li key={x.code} data-aparecer style={{ ['--d' as string]: i }}><Link className={`calco c${i % 6}`} href={`/alojamientos?tipo=${x.code}`}>{l === 'es' ? x.name : tipoEn(l, x.code)}</Link></li>
               ))}
             </ul>
           </div>
@@ -137,10 +148,10 @@ export default async function Inicio() {
 
         <section className="banda banda-e" data-bg="#FFFFFF" data-fg="#183247" style={escena('#FFFFFF', '#183247', '#0877B8')} aria-labelledby="t4">
           <div className="ancho">
-            <div className="cabeza"><div><h2 id="t4" className="titulo">{t({ es: 'Alojamientos en RentalMundo', en: 'Places on RentalMundo', pt: 'Hospedagens no RentalMundo' })}</h2><p>{t({ es: 'Los últimos alojamientos que se sumaron. Los destacados están marcados como tales.', en: 'The latest places to join. Featured ones are labeled.', pt: 'As últimas hospedagens que entraram. As em destaque estão marcadas.' })}</p></div>
+            <div className="cabeza" data-aparecer><div><p className="antetitulo">{t({ es: 'Recién llegados', en: 'Just joined', pt: 'Recém-chegados' })}</p><h2 id="t4" className="titulo">{t({ es: 'Alojamientos en RentalMundo', en: 'Places on RentalMundo', pt: 'Hospedagens no RentalMundo' })}</h2><p>{t({ es: 'Los últimos alojamientos que se sumaron. Los destacados están marcados como tales.', en: 'The latest places to join. Featured ones are labeled.', pt: 'As últimas hospedagens que entraram. As em destaque estão marcadas.' })}</p></div>
               <Link className="btn oscuro" href="/alojamientos">{t({ es: 'Ver todos', en: 'See all', pt: 'Ver todas' })}</Link></div>
             {destacados.length ? (
-              <div className="grilla">{destacados.map((a) => <TarjetaAlojamiento key={a.slug} a={a} l={l} cambio={cambio?.ars_per_usd} />)}</div>
+              <ul className="grilla grilla-inicio">{destacados.map((a, i) => <li key={a.slug} data-aparecer style={{ ['--d' as string]: i % 4 }}><TarjetaAlojamiento a={a} l={l} cambio={cambio?.ars_per_usd} /></li>)}</ul>
             ) : (
               <div className="vacio"><h3 className="subtitulo">Estamos sumando los primeros alojamientos</h3><p>Muy pronto vas a encontrar acá hoteles, cabañas y departamentos de Argentina y Brasil. ¿Tenés uno? Podés ser de los primeros.</p><Link className="btn oscuro" href="/publicar-alojamiento">Sumá tu alojamiento</Link></div>
             )}
@@ -149,14 +160,14 @@ export default async function Inicio() {
 
         <section className="banda banda-e" id="beneficios" data-bg="#073B68" data-fg="#F5F9FC" style={escena('#073B68', '#F5F9FC', '#FF8A00')} aria-labelledby="tben">
           <div className="ancho" style={{ display: 'grid', gap: 24 }}>
-            <div className="cabeza"><div><h2 id="tben" className="titulo">{t({ es: 'Reservá como quieras. Con cuenta, pagás menos.', en: 'Book however you like. With an account, you pay less.', pt: 'Reserve como quiser. Com conta, você paga menos.' })}</h2>
+            <div className="cabeza" data-aparecer><div><p className="antetitulo">{t({ es: 'Tu cuenta', en: 'Your account', pt: 'Sua conta' })}</p><h2 id="tben" className="titulo">{t({ es: 'Reservá como quieras. Con cuenta, pagás menos.', en: 'Book however you like. With an account, you pay less.', pt: 'Reserve como quiser. Com conta, você paga menos.' })}</h2>
               <p>{t({ es: 'Podés pedir tu reserva sin registrarte: alcanza con tu nombre, email y teléfono. Con tu cuenta RentalMundo gratis sumás beneficios.', en: 'You can request a booking without signing up: just your name, email and phone. A free RentalMundo account adds perks.', pt: 'Você pode pedir sua reserva sem se cadastrar: basta nome, e-mail e telefone. Com sua conta RentalMundo grátis, você ganha benefícios.' })}</p></div>
               <Link className="btn ambar" href="/registro">{t({ es: 'Crear mi cuenta gratis', en: 'Create my free account', pt: 'Criar minha conta grátis' })}</Link></div>
-            <ul className="ventajas">
-              <li><b>{t({ es: 'Descuentos exclusivos', en: 'Exclusive discounts', pt: 'Descontos exclusivos' })}</b>{t({ es: 'Muchos alojamientos le hacen un precio especial a quien reserva con cuenta RentalMundo. Buscá el sello en cada tarjeta.', en: 'Many hosts give a special price to guests booking with an RentalMundo account. Look for the badge on each card.', pt: 'Muitas hospedagens dão preço especial a quem reserva com conta RentalMundo. Procure o selo em cada card.' })}</li>
-              <li><b>{t({ es: 'Todas tus reservas juntas', en: 'All your bookings in one place', pt: 'Todas as suas reservas juntas' })}</b>{t({ es: 'Seguí el estado de cada pedido y escribile al alojamiento desde un solo lugar.', en: 'Track every request and message your hosts from one place.', pt: 'Acompanhe cada pedido e fale com a hospedagem de um só lugar.' })}</li>
-              <li><b>{t({ es: 'Opiniones verificadas', en: 'Verified reviews', pt: 'Avaliações verificadas' })}</b>{t({ es: 'Después de tu estadía contás cómo te fue. Solo opina quien se alojó de verdad.', en: 'After your stay, tell others how it went. Only real guests can review.', pt: 'Depois da estadia, conte como foi. Só avalia quem se hospedou de verdade.' })}</li>
-              <li><b>{t({ es: 'Sin comisiones', en: 'No commissions', pt: 'Sem comissões' })}</b>{t({ es: 'Lo que pagás va completo al alojamiento: por eso en RentalMundo puede salirte más barato.', en: 'Everything you pay goes to your host: that’s why RentalMundo can be cheaper.', pt: 'Tudo o que você paga vai para a hospedagem: por isso no RentalMundo pode sair mais barato.' })}</li>
+            <ul className="ventajas ventajas-inicio">
+              <li data-aparecer style={{ ['--d' as string]: 0 }}><b>{t({ es: 'Descuentos exclusivos', en: 'Exclusive discounts', pt: 'Descontos exclusivos' })}</b>{t({ es: 'Muchos alojamientos le hacen un precio especial a quien reserva con cuenta RentalMundo. Buscá el sello en cada tarjeta.', en: 'Many hosts give a special price to guests booking with an RentalMundo account. Look for the badge on each card.', pt: 'Muitas hospedagens dão preço especial a quem reserva com conta RentalMundo. Procure o selo em cada card.' })}</li>
+              <li data-aparecer style={{ ['--d' as string]: 1 }}><b>{t({ es: 'Todas tus reservas juntas', en: 'All your bookings in one place', pt: 'Todas as suas reservas juntas' })}</b>{t({ es: 'Seguí el estado de cada pedido y escribile al alojamiento desde un solo lugar.', en: 'Track every request and message your hosts from one place.', pt: 'Acompanhe cada pedido e fale com a hospedagem de um só lugar.' })}</li>
+              <li data-aparecer style={{ ['--d' as string]: 2 }}><b>{t({ es: 'Opiniones verificadas', en: 'Verified reviews', pt: 'Avaliações verificadas' })}</b>{t({ es: 'Después de tu estadía contás cómo te fue. Solo opina quien se alojó de verdad.', en: 'After your stay, tell others how it went. Only real guests can review.', pt: 'Depois da estadia, conte como foi. Só avalia quem se hospedou de verdade.' })}</li>
+              <li data-aparecer style={{ ['--d' as string]: 3 }}><b>{t({ es: 'Sin comisiones', en: 'No commissions', pt: 'Sem comissões' })}</b>{t({ es: 'Lo que pagás va completo al alojamiento: por eso en RentalMundo puede salirte más barato.', en: 'Everything you pay goes to your host: that’s why RentalMundo can be cheaper.', pt: 'Tudo o que você paga vai para a hospedagem: por isso no RentalMundo pode sair mais barato.' })}</li>
             </ul>
             <p className="chica" style={{ margin: 0 }}>{t({ es: '¿Reservaste sin cuenta?', en: 'Booked without an account?', pt: 'Reservou sem conta?' })} <Link href="/mi-reserva">{t({ es: 'Seguí tu reserva con el código', en: 'Track it with your code', pt: 'Acompanhe com o código' })}</Link>{t({ es: '. Si después creás tu cuenta con el mismo email, aparece sola.', en: '. If you later create an account with the same email, it shows up automatically.', pt: '. Se depois criar sua conta com o mesmo e-mail, ela aparece sozinha.' })}</p>
           </div>
@@ -164,8 +175,12 @@ export default async function Inicio() {
 
         <section className="banda banda-e" data-bg="#183247" data-fg="#F5F9FC" style={escena('#183247', '#F5F9FC', '#FF8A00')} aria-labelledby="t5">
           <div className="ancho cta-foto">
+            <figure className="cta-polaroid" data-aparecer>
             <img src="/destinos/tango.webp" alt={t({ es: 'Pareja bailando tango en una plaza de Buenos Aires', en: 'Couple dancing tango in a Buenos Aires square', pt: 'Casal dançando tango numa praça de Buenos Aires' })} loading="lazy" decoding="async" width={600} height={900} />
-            <div>
+            <span className="cta-sello" aria-hidden="true">{t({ es: 'Publicá gratis', en: 'List for free', pt: 'Publique grátis' })}</span>
+            </figure>
+            <div data-aparecer style={{ ['--d' as string]: 1 }}>
+              <p className="antetitulo">{t({ es: 'Para alojamientos', en: 'For hosts', pt: 'Para hospedagens' })}</p>
               <h2 id="t5" className="titulo">{t({ es: 'Tus reservas son tuyas. Tus ingresos también.', en: 'Your bookings are yours. So is your income.', pt: 'Suas reservas são suas. Sua renda também.' })}</h2>
               <p>{t({ es: 'Publicá tu alojamiento gratis. Si querés reservas online y gestor de reservas, los planes arrancan en $15.000 por mes, sin comisión. Probá el plan Reservá 30 días gratis.', en: 'List your place for free. For online bookings and a booking manager, plans start at ARS 15,000 a month, with no commission. Try the Reservá plan free for 30 days.', pt: 'Publique sua hospedagem grátis. Para reservas online e gestor de reservas, os planos começam em ARS 15.000 por mês, sem comissão. Teste o plano Reservá grátis por 30 dias.' })}</p>
               <Link className="btn ambar" href="/publicar-alojamiento" style={{ minHeight: 56, fontSize: 17 }}>{t({ es: 'Publicar mi alojamiento gratis', en: 'List my place for free', pt: 'Publicar minha hospedagem grátis' })}</Link>

@@ -20,6 +20,17 @@ export default function Escenas() {
 
     const limpiar: (() => void)[] = [() => io.disconnect()]
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // las piezas marcadas con data-aparecer entran al llegar a la pantalla (una sola vez)
+      const aparecen = [...document.querySelectorAll<HTMLElement>('[data-aparecer]')]
+      if (aparecen.length) {
+        body.classList.add('con-aparecer')
+        const vista = new IntersectionObserver((es) => es.forEach((e) => {
+          if (e.isIntersecting) { e.target.classList.add('visto'); vista.unobserve(e.target) }
+        }), { rootMargin: '0px 0px -10% 0px' })
+        aparecen.forEach((el) => vista.observe(el))
+        limpiar.push(() => { vista.disconnect(); body.classList.remove('con-aparecer'); aparecen.forEach((el) => el.classList.remove('visto')) })
+      }
+
       const chico = matchMedia('(max-width: 760px)')
       const capas = [...document.querySelectorAll<HTMLElement>('.escena [data-v]')]
       let pedido = false
