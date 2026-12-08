@@ -3,6 +3,7 @@ import Link from 'next/link'
 import Encabezado from '@/components/Encabezado'
 import Pie from '@/components/Pie'
 import Buscador from '@/components/Buscador'
+import BuscarIA from '@/components/BuscarIA'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
 import { supabaseServidor } from '@/lib/supabase'
 import { conMoneda, getCambio, getProvincias, getTipos } from '@/lib/datos'
@@ -112,6 +113,7 @@ export default async function Alojamientos({ searchParams }: { searchParams: Pro
             return lugar ? `${que} ${t({ es: 'en', en: 'in', pt: 'em' })} ${lugar}` : `${que} ${t({ es: 'en Argentina y Brasil', en: 'in Argentina and Brazil', pt: 'na Argentina e no Brasil' })}`
           })()}</h1>
           <Buscador provincias={provincias} tipos={tipos} valores={{ provincia: provincia ? String(provincia) : '', ciudad, tipo, huespedes: huespedes ? String(huespedes) : undefined, entrada, salida }} />
+          <BuscarIA l={l} />
           {error && <p className="aviso error">{t({ es: 'No pudimos cargar los resultados. Probá de nuevo en un momento.', en: 'We couldn’t load the results. Please try again in a moment.', pt: 'Não conseguimos carregar os resultados. Tente de novo em instantes.' })}</p>}
           {!error && resultados.length === 0 && (
             <div className="vacio">

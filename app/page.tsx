@@ -6,6 +6,7 @@ import Encabezado from '@/components/Encabezado'
 import Pie from '@/components/Pie'
 import Escenas from '@/components/Escenas'
 import Buscador from '@/components/Buscador'
+import BuscarIA from '@/components/BuscarIA'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
 import { Cabana } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
@@ -85,6 +86,8 @@ export default async function Inicio() {
           </div>
           <Buscador provincias={provincias} tipos={tipos} />
         </section>
+
+        <div className="banda" style={{ paddingBlock: 24 }}><div className="ancho"><BuscarIA l={l} /></div></div>
 
         <section className="banda banda-e" id="por-que" data-bg="#F5F9FC" data-fg="#183247" style={escena('#F5F9FC', '#183247', '#0877B8')} aria-labelledby="tpq">
           <div className="ancho">

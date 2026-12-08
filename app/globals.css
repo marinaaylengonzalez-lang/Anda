@@ -561,3 +561,8 @@ html:not(.pt-listo) .pt-panel { opacity: 0; animation: pt-mostrar 0s .8s forward
 .marca-ia { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 6px; background: var(--arena); color: var(--carbon) }
 .marca-ia.falta { background: #FDECEA; color: var(--error) }
 @media (prefers-reduced-motion: reduce) { .ondas.activas i { animation: none; height: 18px } .mic { transition: none } }
+
+/* Buscador con IA para viajeros */
+.buscar-ia { display: grid; gap: 12px }
+.buscar-ia .respuesta-ia { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--hielo); color: var(--carbon); line-height: 1.5 }
+.btn.grabando { color: var(--error) }
