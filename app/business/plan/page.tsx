@@ -55,9 +55,10 @@ export default async function MiPlan({ searchParams }: { searchParams: Promise<{
         <div className="kpi"><span>Estado</span><strong>{sus ? ESTADO[sus.status] : 'Activa'}</strong></div>
         <div className="kpi"><span>Alojamientos</span><strong>{usados} de {plan?.max_establishments ?? 1}</strong></div>
       </div>
-      {sus?.status === 'prueba' && sus.current_period_end ? <p className="aviso info" style={{ margin: 0 }}>Estás probando el plan {plan?.name} gratis hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Después seguís con el plan gratis, sin perder nada de lo que cargaste. Si querés seguir con {plan?.name}, pedilo abajo.</p>
-      : sus?.current_period_end && <p style={{ margin: 0 }}>Período pago hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Si no se renueva, tenés {sus.grace_days} días de gracia; después se pausan las funciones pagas y tus datos quedan guardados.</p>}
-      {sus && sus.plan_code !== plan?.code && <p className="aviso info">Tu suscripción al plan pago venció: por ahora funcionás con el plan {plan?.name}. Renovala para recuperar todas las funciones. Tus datos están intactos.</p>}
+      {sus?.status === 'prueba' && sus.current_period_end && sus.plan_code === plan?.code ? <p className="aviso info" style={{ margin: 0 }}>Estás probando el plan {plan?.name} gratis hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Después seguís con el plan gratis, sin perder nada de lo que cargaste. Si querés seguir con {plan?.name}, pedilo abajo.</p>
+      : sus?.status !== 'prueba' && sus?.current_period_end && <p style={{ margin: 0 }}>Período pago hasta el {fechaLarga(sus.current_period_end.slice(0, 10))}. Si no se renueva, tenés {sus.grace_days} días de gracia; después se pausan las funciones pagas y tus datos quedan guardados.</p>}
+      {sus?.status === 'prueba' && sus.plan_code !== plan?.code && <p className="aviso info">Terminó tu prueba gratis de {planes.find((p) => p.code === sus.plan_code)?.name ?? 'reservas'}. Seguís con el plan {plan?.name}, con todo lo que cargaste. Cuando quieras, volvé a activarlo abajo.</p>}
+      {sus && sus.status !== 'prueba' && sus.plan_code !== plan?.code && <p className="aviso info">Tu suscripción al plan pago venció: por ahora funcionás con el plan {plan?.name}. Renovala para recuperar todas las funciones. Tus datos están intactos.</p>}
 
       {mp === 'volvio' && <p className="aviso ok" role="status">¡Gracias! Cuando Mercado Pago confirme el pago, tu plan se activa solo. Suele tardar unos minutos.</p>}
       {renovacion && (

@@ -53,6 +53,7 @@ img { max-width: 100% }
 .aviso.error { background: #F8E3DD; color: #7A2414 }
 .aviso.ok { background: #E3F1FA; color: #0A4A7F }
 .aviso.info { background: #FFF3E3; color: #6B3F0E }
+.franja-prueba { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between }
 .tarjeta { background: var(--blanco); color: var(--carbon); border: 1px solid var(--linea); border-radius: var(--radio); padding: 24px; box-shadow: var(--sombra) }
 
 /* Encabezado */

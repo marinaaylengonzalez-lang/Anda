@@ -67,6 +67,18 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
   if (!permitido(rol, ruta)) redirect(inicioDe(rol))
 
   const planes = await getPlanes(sb)
+  // Prueba gratis en curso: el dueño ve cuántos días le quedan y cómo seguir
+  const { data: sus } = rol === 'owner'
+    ? await sb.from('subscriptions').select('status, current_period_end').eq('org_id', est.org_id).maybeSingle()
+    : { data: null }
+  const finPrueba = sus?.status === 'prueba' && sus.current_period_end ? new Date(sus.current_period_end).getTime() : 0
+  const diasPrueba = finPrueba > Date.now() ? Math.ceil((finPrueba - Date.now()) / 86_400_000) : 0
+  const prueba = diasPrueba > 0 && plan && (
+    <p className={`aviso ${diasPrueba <= 5 ? 'info' : 'ok'} franja-prueba`} role="status">
+      <span>{diasPrueba === 1 ? 'Último día' : `Te quedan ${diasPrueba} días`} de <strong>{plan.name}</strong> gratis. Después pasás solo al plan gratis, sin perder nada.</span>
+      <Link className="btn chico" href="/business/plan">Seguir con {plan.name}</Link>
+    </p>
+  )
   const desde = (f: string) => (tiene(f) ? undefined : `Desde ${planQueIncluye(planes, f)?.name ?? 'otro plan'}`)
   // Solicitudes sin responder: se ven en el menú para no perder ninguna
   const { count: pendientes } = tiene('reservas')
@@ -129,7 +141,7 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
         <Logo href={inicioDe(rol)} negativo />
         <span>{est.name}</span>
       </header>
-      <main id="contenido" tabIndex={-1} className="contenido">{children}</main>
+      <main id="contenido" tabIndex={-1} className="contenido">{prueba}{children}</main>
       <BarraMovil pendientes={pendientes ?? 0} soloLimpieza={rol === 'limpieza'} inicio={rol === 'recepcion' ? ['/business/recepcion', 'Recepción'] : ['/business', 'Hoy']}>{menu}{pie}</BarraMovil>
     </div>
   )
