@@ -5,7 +5,10 @@ import { supabaseServidor } from '@/lib/supabase'
 import { campo, esFecha } from '@/lib/formato'
 import { mensajeError, type Estado } from '@/lib/errores'
 import { textos } from '@/lib/idioma'
-import { avisarSolicitud } from '@/lib/email'
+import { cookies } from 'next/headers'
+import { avisarAlojamiento, avisarViajero } from '@/lib/email'
+import { avisarCelulares } from '@/lib/push'
+import { COOKIE_RESERVA, type ResumenReserva } from '@/lib/resumen-reserva'
 
 export async function solicitarReserva(_: Estado, fd: FormData): Promise<Estado> {
   const { l, t } = await textos()
@@ -37,12 +40,20 @@ export async function solicitarReserva(_: Estado, fd: FormData): Promise<Estado>
     p_nombre: nombre, p_telefono: telefono, p_notas: campo(fd, 'notas', 1000), p_plan: plan || null, p_email: auth.user ? null : email,
   })
   if (error) return { error: mensajeError(error, t({ es: 'No pudimos enviar la solicitud. Probá de nuevo.', en: 'We couldn’t send the request. Please try again.', pt: 'Não conseguimos enviar o pedido. Tente de novo.' })) }
-  // Emails de aviso (viajero y alojamiento). Si fallan, la reserva igual queda hecha.
-  const { data: aviso } = await sb.rpc('aviso_nueva_reserva', { p_code: data, p_email: auth.user?.email ?? email, p_lang: l })
-  if (aviso) await avisarSolicitud(aviso, l)
-  return auth.user
-    ? { ok: l === 'en' ? `Done! Your request ${data} was sent. The host has to confirm it: track it in “My bookings”.` : l === 'pt' ? `Pronto! Seu pedido ${data} foi enviado. A hospedagem precisa confirmar: acompanhe em “Minhas reservas”.` : `Listo. Tu solicitud ${data} quedó enviada. El alojamiento la tiene que confirmar: la seguís en “Mi cuenta”.` }
-    : { ok: l === 'en' ? `Done! Your request ${data} was sent. Save this code: with it and your email you can track it on RentalMundo (Track your booking). The host will confirm.` : l === 'pt' ? `Pronto! Seu pedido ${data} foi enviado. Guarde este código: com ele e seu e-mail você acompanha no RentalMundo (Acompanhe sua reserva). A hospedagem vai confirmar.` : `Listo. Tu solicitud ${data} quedó enviada. Guardá ese código: con él y tu email la seguís en RentalMundo (Mi reserva). El alojamiento te va a confirmar.` }
+  const correo = auth.user?.email ?? email
+  // Avisos: email al alojamiento y al viajero, y notificación a los celulares del equipo. Si fallan, la reserva igual queda hecha.
+  const [{ data: aviso }, { data: resumen }] = await Promise.all([
+    sb.rpc('aviso_nueva_reserva', { p_code: data, p_email: correo, p_lang: l }),
+    sb.rpc('consultar_reserva', { p_code: data, p_email: correo }),
+  ])
+  if (aviso) await Promise.all([
+    avisarAlojamiento(aviso),
+    resumen ? avisarViajero(resumen as ResumenReserva, correo, l, (aviso as { email_alojamiento: string | null }).email_alojamiento) : null,
+    avisarCelulares(sb, String(data)),
+  ])
+  // La pantalla de la reserva la abre este mismo navegador sin pedir de nuevo el email (cookie privada, no va en la dirección)
+  ;(await cookies()).set(COOKIE_RESERVA, `${data}|${correo}`, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/reserva', maxAge: 60 * 60 * 24 * 30 })
+  redirect(`/reserva/${data}`)
 }
 
 /** Guarda o quita un alojamiento de los favoritos del viajero. Sin sesión, lo manda a ingresar y vuelve a la ficha. */

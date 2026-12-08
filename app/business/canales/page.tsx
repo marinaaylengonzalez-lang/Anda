@@ -1,3 +1,4 @@
+import { SITIO } from '@/lib/seo'
 import Formulario from '@/components/Formulario'
 import Bloqueado from '@/components/Bloqueado'
 import Copiar from '@/components/Copiar'
@@ -27,7 +28,7 @@ export default async function Canales() {
     const p = planQueIncluye(await getPlanes(sb), 'canales')
     return (<><header><h1>Booking, Airbnb y otros</h1></header><Bloqueado funcion="La conexión con Booking, Airbnb y otros canales" plan={p?.name} detalle="Un solo calendario para todo: lo que se reserva en Booking o Airbnb se bloquea en RentalMundo, y lo que reservás en RentalMundo se bloquea en los demás. Sin vender dos veces la misma habitación." /></>)
   }
-  const sitio = process.env.NEXT_PUBLIC_SITE_URL || 'https://anda-g1eh.vercel.app'
+  const sitio = SITIO
   const [{ data: unidades }, { data: feeds }, { data: canales }] = await Promise.all([
     sb.from('rooms').select('id, name, type_name').eq('establishment_id', est.id).order('type_name').order('name'),
     sb.from('room_feeds').select('room_id, token, rooms!inner(establishment_id)').eq('rooms.establishment_id', est.id),

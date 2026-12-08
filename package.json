@@ -1,12 +1,13 @@
 {
   "name": "anda",
-  "version": "0.18.0",
+  "version": "0.21.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test 'pruebas/*.test.ts'"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

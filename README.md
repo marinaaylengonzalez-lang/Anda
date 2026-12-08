@@ -1,4 +1,4 @@
-# RentalMundo · v0.18.0
+# RentalMundo · v0.19.0
 
 Plataforma de alojamientos de toda la Argentina. Los alojamientos pagan un plan mensual fijo en pesos (Aparecé gratis, Conectá $15.000, Reservá $30.000, Gestioná $50.000, Pro $80.000 hasta 10 alojamientos) y **no pagan comisión por reserva**.
 
@@ -60,10 +60,26 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 16. En otra query, pegá `supabase/migrations/015_senas_denuncias_publicidad.sql` y tocá **Run** (seña con Mercado Pago para Gestioná y Pro, denuncias con suspensión y autorización de publicidad del plan Pro).
 
 17. En otra query, pegá `supabase/migrations/016_cobro_planes_mp.sql` y tocá **Run** (cobro automático de los planes con Mercado Pago).
+18. En otra query, pegá `supabase/migrations/017_equipo_y_limpieza.sql` y tocá **Run** (equipo con roles, invitaciones, llegadas, salidas y limpieza del día).
+19. En otra query, pegá `supabase/migrations/018_equipo_gestiona_permisos.sql` y tocá **Run** (equipo solo desde Gestioná, permisos de cada rol controlados por la base y versión de la base).
+
+20. En otra query, pegá `supabase/migrations/019_reserva_confirmada_y_avisos.sql` y tocá **Run** (administrador con todas las opciones, confirmación automática de reservas, resumen de la reserva para el viajero y avisos al celular).
+
+**Reservas online:** al reservar, el viajero pasa a una pantalla con su código y el resumen (habitación, fechas, horarios, total, dirección y cómo llegar) y recibe el mismo resumen por email. Cada alojamiento elige en Panel → Reservas si confirma cada solicitud o si se confirman solas (con seña por Mercado Pago si la tiene conectada). Cuando se confirma o se paga la seña, al viajero le llega el email de confirmación.
+
+**Avisos al celular:** en Hoy (o Recepción) cada persona toca **Activar avisos** y su celular o compu recibe una notificación por cada reserva nueva. Usa `CRON_SECRET` (si lo cambiás, hay que volver a activarlos). En iPhone funciona con la app instalada (Safari → Compartir → Agregar a inicio).
+
+**Red de seguridad:**
+- **Versión de la base:** cada migración nueva sube `version_base()` y `lib/version.ts`. Si falta correr una, el panel de administración lo avisa arriba en rojo.
+- **Pruebas automáticas:** en cada push, GitHub (pestaña **Actions**) corre las pruebas de la web (`npm test`, tipos y compilación) y arma una base desde cero con todas las migraciones para probar permisos de cada rol y que no se venda dos veces la misma unidad (`supabase/pruebas/`). Si algo falla, GitHub te manda un email.
+- **Avisos de errores:** cargá en Vercel `ALERTAS_EMAIL` (tu email, sin `NEXT_PUBLIC_`). Si una página falla en el servidor, llega un email con la ruta y un código para buscarlo en Vercel → Logs. Necesita `RESEND_API_KEY`.
+- **Monitor de caída:** en uptimerobot.com (gratis) creá un monitor HTTP a `https://www.rentalmundo.com/api/salud`. Responde 200 si la web y la base andan y 503 si no; te avisa por email.
 
 **Planes con Mercado Pago:** en la app de Suscripciones de Mercado Pago Developers, cargá en **Webhooks** la URL `https://www.rentalmundo.com/api/mp/suscripciones` con el evento **Planes y suscripciones**. En Vercel cargá `MP_ACCESS_TOKEN` (Access Token de producción, tipo Secret). La plata de los planes entra a la cuenta de RentalMundo.
 
 **Señas con Mercado Pago:** en Mercado Pago Developers creá una aplicación de Checkout Pro con modelo marketplace y cargá como URL de redirección `https://TU-SITIO/api/mp/vuelta`. En Vercel cargá `MP_CLIENT_ID` y `MP_CLIENT_SECRET` (tipo Secret, sin `NEXT_PUBLIC_`; el secreto nunca se pega en ningún chat). También hace falta `CRON_SECRET` (ver abajo). Cada alojamiento conecta su cuenta desde Panel → Cobrar señas; el dinero va directo a su cuenta y RentalMundo no lo toca.
+
+**Equipo (Gestioná y Pro):** un administrador invita desde Panel → Equipo a otro administrador (ve todo), recepción (solo reservas) o limpieza. Cada rol tiene su pantalla: recepción arranca en **Recepción** (entran, salen, alojados, mañana) y limpieza en **Limpieza del día**, sin datos de huéspedes. Si el plan baja a uno sin equipo, solo entra el dueño y el resto queda en pausa hasta que vuelva.
 
 **App del alojamiento en el celular:** el panel (`/business`) se adapta al celular con una barra abajo (Hoy, Calendario, + Reserva, Reservas, Más). Para instalarlo como app: abrí el panel en el celular; en Android aparece el botón **Instalar la app** en Hoy (o menú ⋮ → Instalar app) y en iPhone hay que usar Safari: Compartir → Agregar a inicio. Abre directo en "Hoy".
 

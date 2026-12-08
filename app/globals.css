@@ -434,3 +434,37 @@ main:focus { outline: none }
   .vistas:not(.grilla) .calendario, .vistas:not(.grilla) .leyenda { display: none }
   .calendario th.unidad { min-width: 84px; max-width: 110px; padding: 0 8px; font-size: 12px }
 }
+
+/* Limpieza del día v0.19.0 */
+.limpieza { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.limpieza > li { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: center; background: var(--blanco); border: 1px solid var(--linea); border-radius: 14px; padding: 14px; border-left: 6px solid var(--exito) }
+.limpieza > li.sucia { border-left-color: var(--error) }
+.limpieza > li.limpiando { border-left-color: var(--ambar) }
+.limpieza .acciones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px }
+.limpieza .acciones .btn { min-height: 44px; padding-inline: 18px }
+.estado-limpieza { font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #DDF3E4; color: #155D2E }
+.estado-limpieza.sucia { background: #FCE1DE; color: #8A1C12 }
+.estado-limpieza.limpiando { background: #FFE9CC; color: #7A4A12 }
+
+/* Resumen de la reserva para el viajero (comprobante) */
+.resumen-res { display: grid; gap: 16px }
+.resumen-res .foto { width: 100%; height: auto; max-height: 240px; object-fit: cover; border-radius: 12px; display: block }
+.etapa-res { display: flex; gap: 14px; align-items: start; padding: 16px; border-radius: 14px; background: var(--hielo); color: var(--petroleo) }
+.etapa-res h1 { font-size: clamp(22px, 3vw, 28px); font-weight: 800 }
+.etapa-res p { margin: 6px 0 0 }
+.etapa-res .icono { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 800; background: var(--petroleo); color: #fff }
+.etapa-res.confirmada { background: #E2F3EA; color: #134D36 } .etapa-res.confirmada .icono { background: var(--exito) }
+.etapa-res.sena { background: var(--arena); color: #6B3F0E } .etapa-res.sena .icono { background: #C26A00 }
+.etapa-res.cancelada { background: #F8E3DD; color: #7A2414 } .etapa-res.cancelada .icono { background: var(--error) }
+.codigo-res { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border: 2px dashed var(--linea); border-radius: 12px }
+.codigo-res strong { font: 700 26px/1 ui-monospace, 'Courier New', monospace; letter-spacing: .12em; color: var(--petroleo) }
+.resumen-res dl { margin: 0; display: grid }
+.resumen-res dl div { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea) }
+.resumen-res dt { color: var(--suave); font-size: 15px }
+.resumen-res dd { margin: 0; font-weight: 600 }
+.acciones-res { display: flex; flex-wrap: wrap; gap: 10px }
+@media print { .acciones-res, .pago-sena { display: none } .resumen-res .foto { max-height: 160px } }
+.avisos-cel { display: flex; gap: 12px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 18px }
+.confirmacion-modo { display: grid; gap: 8px }
+.confirmacion-modo label { display: flex; gap: 10px; align-items: start; font-weight: 400; cursor: pointer }
+.confirmacion-modo input { margin-top: 5px; width: auto }

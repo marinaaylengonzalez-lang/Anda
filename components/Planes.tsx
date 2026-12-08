@@ -27,6 +27,8 @@ const filas = (maxRank: number): [string, ((p: Plan) => string | boolean) | null
   ['Precios por fecha (temporada alta, findes largos), tarifas y promociones', f('tarifas')],
   ['Cobrás la seña online con tu Mercado Pago', f('cobro_mp')],
   ['Desglose de IVA y limpieza para tu factura', f('reservas')],
+  ['Llegadas, salidas y lista de limpieza del día', f('reservas')],
+  ['Equipo con usuario y pantalla propia (administradores, recepción, limpieza)', (p) => (!p.features.includes('equipo') ? false : p.max_users == null ? 'Sin límite' : `Hasta ${p.max_users} personas`)],
   ['Responder opiniones de huéspedes', f('responder_resenas')],
   ['Datos y clientes', null],
   ['Visitas, consultas y tu lugar en la ciudad', f('estadisticas_basicas')],
@@ -121,7 +123,7 @@ export default function Planes({ planes, cambio, actual }: { planes: Plan[]; cam
         </table>
       </div>
       <p className="chica" style={{ margin: 0 }}>Precios en pesos argentinos. Pagando el año abonás 10 meses y usás 12. Sin comisión por reserva en ningún plan. Cambiás o cancelás cuando quieras.</p>
-      <p className="chica" style={{ margin: 0 }}>En camino: cobro de señas online con Mercado Pago, avisos por email, portal del huésped y control de limpieza y caja. Van a sumarse a los planes sin cambiar el precio de quienes ya estén.</p>
+      <p className="chica" style={{ margin: 0 }}>En camino: avisos al celular, portal del huésped y control de caja. Van a sumarse a los planes sin cambiar el precio de quienes ya estén.</p>
     </div>
   )
 }

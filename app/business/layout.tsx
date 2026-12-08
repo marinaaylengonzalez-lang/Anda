@@ -4,7 +4,10 @@ import Logo from '@/components/Logo'
 import NavPanel from '@/components/NavPanel'
 import BarraMovil from '@/components/BarraMovil'
 import Formulario from '@/components/Formulario'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { contextoNegocio } from '@/lib/negocio'
+import { inicioDe, permitido, ROLES } from '@/lib/roles'
 import { getPlanes, getProvincias, getTipos, planQueIncluye } from '@/lib/datos'
 import { elegirAlojamiento, crearMiAlojamiento } from './acciones'
 import { salir } from '../(cuenta)/acciones'
@@ -16,7 +19,20 @@ export const metadata: Metadata = {
 }
 
 export default async function LayoutNegocio({ children }: { children: React.ReactNode }) {
-  const { sb, establecimientos, est, plan, tiene } = await contextoNegocio()
+  const { sb, establecimientos, est, plan, tiene, rol, pausado } = await contextoNegocio()
+
+  // Equipo en pausa: el plan del alojamiento ya no incluye equipo
+  if (pausado) return (
+    <main id="contenido" tabIndex={-1} className="banda">
+      <div className="tarjeta" style={{ maxWidth: 560, margin: '0 auto', display: 'grid', gap: 14 }}>
+        <Logo negativo />
+        <h1 className="titulo" style={{ fontSize: 30 }}>Tu acceso está en pausa</h1>
+        <p style={{ margin: 0 }}>El plan de {est?.name ?? 'este alojamiento'} ya no incluye equipo, así que por ahora solo entra el dueño. Cuando vuelva a un plan con equipo, entrás de nuevo con tu usuario, sin hacer nada.</p>
+        <p style={{ margin: 0 }}>Avisale al dueño del alojamiento.</p>
+        <form action={salir}><button className="btn linea" type="submit">Salir</button></form>
+      </div>
+    </main>
+  )
 
   if (!est) {
     const [provincias, tipos] = await Promise.all([getProvincias(sb), getTipos(sb)])
@@ -40,6 +56,10 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
     )
   }
 
+  // Cada rol ve solo su parte del panel (recepción no ve ingresos; limpieza, solo su lista)
+  const ruta = (await headers()).get('x-ruta') ?? '/business'
+  if (!permitido(rol, ruta)) redirect(inicioDe(rol))
+
   const planes = await getPlanes(sb)
   const desde = (f: string) => (tiene(f) ? undefined : `Desde ${planQueIncluye(planes, f)?.name ?? 'otro plan'}`)
   // Solicitudes sin responder: se ven en el menú para no perder ninguna
@@ -48,12 +68,13 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
     : { count: 0 }
   const { count: denuncias } = await sb.from('denuncias').select('id', { count: 'exact', head: true }).eq('establishment_id', est.id).eq('estado', 'abierta')
   const grupos = [
-    { href: '/business', texto: 'Hoy' },
+    rol === 'recepcion' ? { href: '/business/recepcion', texto: 'Recepción' } : { href: '/business', texto: 'Hoy' },
     { titulo: 'Reservas', siempreAbierto: true, items: [
       { href: '/business/reservas', texto: 'Reservas', candado: desde('reservas'), aviso: pendientes ?? 0 },
       { href: '/business/calendario', texto: 'Calendario', candado: desde('reservas') },
       { href: '/business/huespedes', texto: 'Huéspedes', candado: desde('crm') },
       { href: '/business/cobros', texto: 'Cobrar señas', candado: desde('cobro_mp') },
+      { href: '/business/limpieza', texto: 'Limpieza del día', candado: desde('reservas') },
     ] },
     { titulo: 'Mi alojamiento', items: [
       { href: '/business/alojamiento', texto: 'Datos y servicios' },
@@ -68,13 +89,21 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
       { href: '/business/opiniones', texto: 'Opiniones', candado: desde('responder_resenas') },
       { href: '/business/denuncias', texto: 'Denuncias', aviso: denuncias ?? 0 },
     ] },
+    { href: '/business/equipo', texto: 'Equipo', candado: desde('equipo') },
     { href: '/business/plan', texto: 'Mi plan' },
   ]
+  // El menú muestra solo lo que el rol puede abrir
+  type Item = { href: string; texto: string; candado?: string; aviso?: number }
+  type Grupo = Item | { titulo: string; siempreAbierto?: boolean; items: Item[] }
+  const visibles = (grupos as Grupo[]).flatMap((g): Grupo[] => {
+    if ('items' in g) { const items = g.items.filter((i) => permitido(rol, i.href)); return items.length ? [{ ...g, items }] : [] }
+    return permitido(rol, g.href) ? [g] : []
+  })
 
-  const menu = <NavPanel grupos={grupos} alojamientos={establecimientos.map(({ id, name }) => ({ id, name }))} actual={est.id} elegir={elegirAlojamiento} />
+  const menu = <NavPanel grupos={visibles} alojamientos={establecimientos.map(({ id, name }) => ({ id, name }))} actual={est.id} elegir={elegirAlojamiento} />
   const pie = (
     <div className="pie-lat">
-          <span>Plan {plan?.name ?? '—'} · {est.status === 'publicado' ? 'Publicado' : est.status === 'suspendido' ? 'Suspendido' : 'Borrador'}</span>
+          <span>{rol && rol !== 'owner' ? `${ROLES[rol].nombre} · ` : ''}Plan {plan?.name ?? '—'} · {est.status === 'publicado' ? 'Publicado' : est.status === 'suspendido' ? 'Suspendido' : 'Borrador'}</span>
           {est.status === 'publicado' && <Link href={`/alojamiento/${est.slug}`} target="_blank">Ver mi ficha pública</Link>}
           <Link href="/mi-cuenta">Mi cuenta</Link>
           <form action={salir}><button className="btn linea chico" type="submit" style={{ color: 'inherit' }}>Salir</button></form>
@@ -84,16 +113,16 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
   return (
     <div className="panel">
       <aside className="lateral">
-        <Logo href="/business" negativo />
+        <Logo href={inicioDe(rol)} negativo />
         {menu}
         {pie}
       </aside>
       <header className="top-movil">
-        <Logo href="/business" negativo />
+        <Logo href={inicioDe(rol)} negativo />
         <span>{est.name}</span>
       </header>
       <main id="contenido" tabIndex={-1} className="contenido">{children}</main>
-      <BarraMovil pendientes={pendientes ?? 0}>{menu}{pie}</BarraMovil>
+      <BarraMovil pendientes={pendientes ?? 0} soloLimpieza={rol === 'limpieza'} inicio={rol === 'recepcion' ? ['/business/recepcion', 'Recepción'] : ['/business', 'Hoy']}>{menu}{pie}</BarraMovil>
     </div>
   )
 }

@@ -1,28 +1,45 @@
 // Solo servidor: usa RESEND_API_KEY (nunca con prefijo NEXT_PUBLIC_). Sin clave, no envía y no rompe nada.
-import { ars, desglose } from './formato'
+import { ars, desglose, noches } from './formato'
 import { traductor, type Idioma } from './idioma-textos'
+import { comoLlegar, etapa, filasReserva, textosEtapa, type ResumenReserva } from './resumen-reserva'
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const SITIO = () => process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 const valido = (e: unknown): e is string => typeof e === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 160
 
-type Mail = { para: string; asunto: string; titulo: string; lineas: string[]; boton?: { texto: string; url: string }; responderA?: string | null }
+type Boton = { texto: string; url: string; color?: string }
+type Mail = {
+  para: string; asunto: string; titulo: string; lineas: string[]; boton?: Boton; boton2?: Boton; responderA?: string | null
+  /** Foto grande arriba (portada del alojamiento) */
+  foto?: string | null
+  /** Franja de color con el estado y un dato destacado (ej.: código de reserva) */
+  banda?: { texto: string; dato?: string; color: string }
+  /** Tabla de resumen [dato, valor] */
+  filas?: [string, string][]
+}
 
-/** Envía un email simple con la marca de RentalMundo. Nunca lanza error: un email que falla no puede trabar una reserva. */
+const btn = (b: Boton) => `<a href="${esc(b.url)}" style="display:inline-block;background:${b.color ?? '#FF8A00'};color:${b.color ? '#ffffff' : '#073B68'};text-decoration:none;font-weight:700;padding:13px 22px;border-radius:12px;margin:0 8px 8px 0">${esc(b.texto)}</a>`
+
+/** Envía un email con la marca de RentalMundo. Nunca lanza error: un email que falla no puede trabar una reserva. */
 export async function enviarEmail(m: Mail) {
   const clave = process.env.RESEND_API_KEY
   if (!clave || !valido(m.para)) return false
-  const html = `<!doctype html><html><body style="margin:0;background:#F5F9FC;font-family:Arial,Helvetica,sans-serif;color:#183247">
-<div style="max-width:560px;margin:0 auto;padding:28px 20px">
-<p style="margin:0 0 18px"><img src="${esc(SITIO())}/logo.png" alt="RentalMundo" width="180" height="48" style="display:block;border:0"></p>
-<div style="background:#fff;border-radius:16px;padding:24px;border:1px solid #D9E6F0">
-<h1 style="font-size:20px;margin:0 0 14px;color:#073B68">${esc(m.titulo)}</h1>
-${m.lineas.map((l) => `<p style="margin:0 0 10px;font-size:15px;line-height:1.5">${esc(l)}</p>`).join('')}
-${m.boton ? `<p style="margin:20px 0 0"><a href="${esc(m.boton.url)}" style="display:inline-block;background:#FF8A00;color:#073B68;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">${esc(m.boton.texto)}</a></p>` : ''}
-</div>
-<p style="font-size:12px;color:#4F6275;margin:16px 0 0">RentalMundo · Viajes, estadías y experiencias. Sin comisiones por reserva.</p>
+  const foto = m.foto && /^https:\/\//.test(m.foto) ? m.foto : null
+  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#F5F9FC;font-family:Arial,Helvetica,sans-serif;color:#183247">
+<div style="max-width:560px;margin:0 auto;padding:28px 16px">
+<p style="margin:0 0 18px"><img src="${esc(SITIO())}/logo.png" alt="RentalMundo" width="180" height="44" style="display:block;border:0"></p>
+<div style="background:#fff;border-radius:18px;border:1px solid #D9E6F0;overflow:hidden">
+${foto ? `<img src="${esc(foto)}" alt="" width="560" style="display:block;width:100%;height:auto;max-height:260px;object-fit:cover;border:0">` : ''}
+${m.banda ? `<div style="background:${m.banda.color};color:#fff;padding:14px 24px;font-weight:700;font-size:15px">${esc(m.banda.texto)}${m.banda.dato ? `<span style="float:right;font-family:'Courier New',monospace;letter-spacing:2px;font-size:17px">${esc(m.banda.dato)}</span>` : ''}</div>` : ''}
+<div style="padding:24px">
+<h1 style="font-size:22px;line-height:1.3;margin:0 0 14px;color:#073B68">${esc(m.titulo)}</h1>
+${m.lineas.map((l) => `<p style="margin:0 0 10px;font-size:15px;line-height:1.55">${esc(l)}</p>`).join('')}
+${m.filas?.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:16px 0 6px;font-size:14px">${m.filas.map(([k, v]) => `<tr><td style="padding:9px 12px 9px 0;border-top:1px solid #E6EEF5;color:#4F6275;vertical-align:top;width:38%">${esc(k)}</td><td style="padding:9px 0;border-top:1px solid #E6EEF5;font-weight:700;color:#183247">${esc(v)}</td></tr>`).join('')}</table>` : ''}
+${m.boton || m.boton2 ? `<p style="margin:20px 0 0">${m.boton ? btn(m.boton) : ''}${m.boton2 ? btn(m.boton2) : ''}</p>` : ''}
+</div></div>
+<p style="font-size:12px;color:#4F6275;margin:16px 0 0;line-height:1.5">RentalMundo · Viajes, estadías y experiencias. Sin comisiones por reserva.</p>
 </div></body></html>`
-  const texto = [m.titulo, '', ...m.lineas, ...(m.boton ? ['', `${m.boton.texto}: ${m.boton.url}`] : [])].join('\n')
+  const texto = [m.titulo, '', ...m.lineas, ...(m.filas ?? []).map(([k, v]) => `${k}: ${v}`), ...[m.boton, m.boton2].filter((b): b is Boton => !!b).flatMap((b) => ['', `${b.texto}: ${b.url}`])].join('\n')
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -43,95 +60,69 @@ ${m.boton ? `<p style="margin:20px 0 0"><a href="${esc(m.boton.url)}" style="dis
 }
 
 type Aviso = {
-  code: string; viajero: string; email: string; telefono: string | null; alojamiento: string; slug: string; email_alojamiento: string | null
-  avisar_a: string | null; habitacion: string | null; check_in: string; check_out: string; adultos: number; ninos: number
-  total: number | null; limpieza: number | null; iva: number | null; iva_modo: string | null; notas: string | null
+  code: string; estado: string; viajero: string; email: string; telefono: string | null; alojamiento: string; avisar_a: string | null
+  habitacion: string | null; check_in: string; check_out: string; adultos: number; ninos: number
+  total: number | null; limpieza: number | null; iva: number | null; iva_modo: string | null; tarifa: string | null; notas: string | null
 }
 
-const fechaEn = (l: Idioma, d: string) => new Intl.DateTimeFormat(l === 'en' ? 'en-US' : l === 'pt' ? 'pt-BR' : 'es-AR', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'))
-const noches = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5)
+const fechaCorta = (d: string) => new Intl.DateTimeFormat('es-AR', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'))
 
-/** Solicitud nueva: un email al viajero (en su idioma) y otro al alojamiento (en castellano). */
-export async function avisarSolicitud(a: Aviso, l: Idioma) {
-  const t = traductor(l)
+/** Reserva nueva: aviso al alojamiento, en castellano, con lo que tiene que hacer según cómo recibe reservas. */
+export async function avisarAlojamiento(a: Aviso) {
+  if (!a.avisar_a) return false
   const n = noches(a.check_in, a.check_out)
-  const personas = a.adultos + a.ninos
-  const precio = a.total != null ? [`${t({ es: 'Total', en: 'Total', pt: 'Total' })}: ${ars(a.total)}`, ...(desglose(a.total, a.limpieza, a.iva, a.iva_modo) ?? [])].join(' · ') : null
-  const estadia = `${fechaEn(l, a.check_in)} → ${fechaEn(l, a.check_out)} · ${n} ${t({ es: 'noches', en: 'nights', pt: 'noites' })} · ${personas} ${t({ es: 'personas', en: 'guests', pt: 'pessoas' })}`
-
-  await Promise.all([
-    enviarEmail({
-      para: a.email,
-      asunto: t({ es: `Recibimos tu solicitud ${a.code} · ${a.alojamiento}`, en: `We got your request ${a.code} · ${a.alojamiento}`, pt: `Recebemos seu pedido ${a.code} · ${a.alojamiento}` }),
-      titulo: t({ es: `Hola ${a.viajero.split(' ')[0]}, tu solicitud está enviada`, en: `Hi ${a.viajero.split(' ')[0]}, your request was sent`, pt: `Olá ${a.viajero.split(' ')[0]}, seu pedido foi enviado` }),
-      lineas: [
-        `${a.alojamiento}${a.habitacion ? ` · ${a.habitacion}` : ''}`, estadia, ...(precio ? [precio] : []),
-        t({ es: `Tu código es ${a.code}. El alojamiento la tiene que confirmar y te va a llegar otro email cuando lo haga.`, en: `Your code is ${a.code}. The host has to confirm it; you’ll get another email when they do.`, pt: `Seu código é ${a.code}. A hospedagem precisa confirmar e você vai receber outro e-mail quando isso acontecer.` }),
-        t({ es: 'Todavía no pagaste nada: el alojamiento te va a indicar cómo hacer la seña.', en: 'You haven’t paid anything yet: the host will tell you how to pay the deposit.', pt: 'Você ainda não pagou nada: a hospedagem vai indicar como pagar o sinal.' }),
-      ],
-      boton: { texto: t({ es: 'Seguir mi reserva', en: 'Track my booking', pt: 'Acompanhar minha reserva' }), url: `${SITIO()}/mi-reserva` },
-      responderA: a.email_alojamiento,
-    }),
-    a.avisar_a ? enviarEmail({
-      para: a.avisar_a,
-      asunto: `Nueva solicitud de reserva ${a.code} · ${a.viajero}`,
-      titulo: `Tenés una solicitud nueva en ${a.alojamiento}`,
-      lineas: [
-        `${a.viajero}${a.habitacion ? ` · ${a.habitacion}` : ''}`, `${fechaEn('es', a.check_in)} → ${fechaEn('es', a.check_out)} · ${n} noches · ${personas} personas`, ...(precio ? [precio] : []),
-        [a.telefono && `Teléfono: ${a.telefono}`, `Email: ${a.email}`].filter(Boolean).join(' · '),
-        ...(a.notas ? [`Comentario: ${a.notas}`] : []),
-        ...(l !== 'es' ? [`Escribió en ${l === 'en' ? 'inglés' : 'portugués'}: puede ser un turista extranjero.`] : []),
-        'Confirmala o rechazala desde tu panel. Cuanto antes respondas, más chances de que se concrete.',
-      ],
-      boton: { texto: 'Ver la solicitud', url: `${SITIO()}/business/reservas?ver=pendientes` },
-      responderA: a.email,
-    }) : Promise.resolve(false),
-  ])
-}
-
-type Confirmada = {
-  code: string; check_in: string; check_out: string; adults: number; children: number; total_ars: number | null; lang: Idioma
-  guests: { full_name: string; email: string | null } | null; rooms: { type_name: string } | null
-}
-type Alojamiento = { name: string; address: string | null; city: string | null; check_in_time: string | null; whatsapp: string | null; email: string | null }
-
-/** Reserva confirmada por el alojamiento: email al viajero con lo que necesita para llegar. */
-export async function avisarConfirmacion(r: Confirmada, e: Alojamiento) {
-  if (!r.guests?.email) return false
-  const t = traductor(r.lang)
-  const donde = [e.address, e.city].filter(Boolean).join(', ')
+  const confirmada = a.estado !== 'pendiente'
+  const d = a.total != null ? desglose(a.total, a.limpieza, a.iva, a.iva_modo) : null
   return enviarEmail({
-    para: r.guests.email,
-    asunto: t({ es: `¡Reserva confirmada en ${e.name}! · ${r.code}`, en: `Booking confirmed at ${e.name} · ${r.code}`, pt: `Reserva confirmada em ${e.name} · ${r.code}` }),
-    titulo: t({ es: `${r.guests.full_name.split(' ')[0]}, ¡te esperamos!`, en: `${r.guests.full_name.split(' ')[0]}, see you soon!`, pt: `${r.guests.full_name.split(' ')[0]}, esperamos você!` }),
-    lineas: [
-      t({ es: `${e.name} confirmó tu reserva ${r.code}.`, en: `${e.name} confirmed your booking ${r.code}.`, pt: `${e.name} confirmou sua reserva ${r.code}.` }),
-      `${r.rooms?.type_name ?? ''} · ${fechaEn(r.lang, r.check_in)} → ${fechaEn(r.lang, r.check_out)} · ${r.adults + r.children} ${t({ es: 'personas', en: 'guests', pt: 'pessoas' })}`,
-      ...(r.total_ars != null ? [`${t({ es: 'Total', en: 'Total', pt: 'Total' })}: ${ars(r.total_ars)}`] : []),
-      ...(e.check_in_time ? [t({ es: `Podés entrar desde las ${e.check_in_time.slice(0, 5)}.`, en: `Check-in from ${e.check_in_time.slice(0, 5)}.`, pt: `Check-in a partir das ${e.check_in_time.slice(0, 5)}.` })] : []),
-      ...(donde ? [t({ es: `Dirección: ${donde}`, en: `Address: ${donde}`, pt: `Endereço: ${donde}` })] : []),
-      ...(e.whatsapp ? [t({ es: `WhatsApp del alojamiento: +${e.whatsapp.replace(/\D/g, '')}`, en: `Host WhatsApp: +${e.whatsapp.replace(/\D/g, '')}`, pt: `WhatsApp da hospedagem: +${e.whatsapp.replace(/\D/g, '')}` })] : []),
+    para: a.avisar_a,
+    asunto: `${confirmada ? 'Reserva nueva confirmada' : 'Nueva solicitud de reserva'} ${a.code} · ${a.viajero}`,
+    titulo: confirmada ? `Entró una reserva en ${a.alojamiento}` : `Tenés una solicitud nueva en ${a.alojamiento}`,
+    banda: { texto: confirmada ? (a.estado === 'sena_pendiente' ? 'Aceptada sola · esperando la seña' : 'Confirmada sola') : 'Para confirmar', dato: a.code, color: confirmada ? '#1B7F4B' : '#C26A00' },
+    lineas: confirmada
+      ? [a.estado === 'sena_pendiente' ? 'Se aceptó sola porque tenés activada la confirmación automática. Al viajero le llegó el enlace para pagar la seña; cuando la pague, la reserva pasa a confirmada.' : 'Se confirmó sola porque tenés activada la confirmación automática. Al viajero ya le llegó el email con el resumen.']
+      : ['Confirmala o rechazala desde tu panel. Cuanto antes respondas, más chances de que se concrete.'],
+    filas: [
+      ['Huésped', a.viajero], ['Habitación', a.habitacion ?? '—'],
+      ['Fechas', `${fechaCorta(a.check_in)} → ${fechaCorta(a.check_out)} · ${n} ${n === 1 ? 'noche' : 'noches'}`],
+      ['Personas', `${a.adultos} ${a.adultos === 1 ? 'adulto' : 'adultos'}${a.ninos ? ` y ${a.ninos} ${a.ninos === 1 ? 'niño' : 'niños'}` : ''}`],
+      ...(a.tarifa ? [['Tarifa', a.tarifa] as [string, string]] : []),
+      ...(a.total != null ? [['Total', ars(a.total) + (d ? ` (${d.join(' · ')})` : '')] as [string, string]] : []),
+      ...(a.telefono ? [['Teléfono', a.telefono] as [string, string]] : []), ['Email', a.email],
+      ...(a.notas ? [['Comentario', a.notas] as [string, string]] : []),
     ],
-    boton: { texto: t({ es: 'Ver mi reserva', en: 'View my booking', pt: 'Ver minha reserva' }), url: `${SITIO()}/mi-reserva` },
-    responderA: e.email,
+    boton: { texto: confirmada ? 'Ver la reserva' : 'Confirmar o rechazar', url: `${SITIO()}/business/reservas?ver=${confirmada ? 'proximas' : 'pendientes'}` },
+    responderA: a.email,
   })
 }
 
-/** El alojamiento aceptó la solicitud y pide la seña: el viajero la paga desde "Seguí tu reserva". */
-export async function avisarSena(r: Confirmada, e: { name: string; email: string | null }, monto: number, titular: string) {
-  if (!r.guests?.email) return false
-  const t = traductor(r.lang)
+/** Email al viajero con el resumen de su reserva, según la etapa: solicitud enviada, falta la seña o confirmada. */
+export async function avisarViajero(r: ResumenReserva, para: string, l: Idioma, responderA?: string | null) {
+  const t = traductor(l)
+  const e = etapa(r.status)
+  if (e === 'cancelada') return false
+  const { titulo, texto } = textosEtapa(r, l)
+  const mapa = comoLlegar(r)
+  const asunto = e === 'confirmada'
+    ? t({ es: `¡Reserva confirmada en ${r.alojamiento}! · ${r.code}`, en: `Booking confirmed at ${r.alojamiento} · ${r.code}`, pt: `Reserva confirmada em ${r.alojamiento} · ${r.code}` })
+    : e === 'sena' ? t({ es: `${r.alojamiento} aceptó tu reserva: falta la seña · ${r.code}`, en: `${r.alojamiento} accepted your booking: deposit pending · ${r.code}`, pt: `${r.alojamiento} aceitou sua reserva: falta o sinal · ${r.code}` })
+      : t({ es: `Recibimos tu solicitud ${r.code} · ${r.alojamiento}`, en: `We got your request ${r.code} · ${r.alojamiento}`, pt: `Recebemos seu pedido ${r.code} · ${r.alojamiento}` })
   return enviarEmail({
-    para: r.guests.email,
-    asunto: t({ es: `${e.name} aceptó tu reserva: falta la seña · ${r.code}`, en: `${e.name} accepted your booking: deposit pending · ${r.code}`, pt: `${e.name} aceitou sua reserva: falta o sinal · ${r.code}` }),
-    titulo: t({ es: `${r.guests.full_name.split(' ')[0]}, ¡tu lugar te espera!`, en: `${r.guests.full_name.split(' ')[0]}, your place is waiting!`, pt: `${r.guests.full_name.split(' ')[0]}, seu lugar está esperando!` }),
+    para, asunto, titulo, foto: r.foto,
+    banda: {
+      texto: e === 'confirmada' ? t({ es: '✓ Confirmada', en: '✓ Confirmed', pt: '✓ Confirmada' }) : e === 'sena' ? t({ es: 'Falta la seña', en: 'Deposit pending', pt: 'Falta o sinal' }) : t({ es: 'Esperando confirmación', en: 'Awaiting confirmation', pt: 'Aguardando confirmação' }),
+      dato: r.code, color: e === 'confirmada' ? '#1B7F4B' : e === 'sena' ? '#C26A00' : '#105A99',
+    },
     lineas: [
-      t({ es: `${e.name} aceptó tu reserva ${r.code}. Para confirmarla, pagá la seña de ${ars(monto)} con Mercado Pago.`, en: `${e.name} accepted your booking ${r.code}. To confirm it, pay the ${ars(monto)} deposit with Mercado Pago.`, pt: `${e.name} aceitou sua reserva ${r.code}. Para confirmar, pague o sinal de ${ars(monto)} com Mercado Pago.` }),
-      `${r.rooms?.type_name ?? ''} · ${fechaEn(r.lang, r.check_in)} → ${fechaEn(r.lang, r.check_out)}`,
-      t({ es: `El pago va directo al alojamiento (cuenta de Mercado Pago de ${titular}). RentalMundo no cobra ni retiene tu dinero.`, en: `The payment goes straight to the host (Mercado Pago account of ${titular}). RentalMundo never collects or holds your money.`, pt: `O pagamento vai direto para a hospedagem (conta do Mercado Pago de ${titular}). O RentalMundo não cobra nem retém seu dinheiro.` }),
-      t({ es: 'Para entrar vas a necesitar el código de reserva y el email con el que reservaste.', en: 'You’ll need your booking code and the email you booked with.', pt: 'Você vai precisar do código da reserva e do e-mail usado.' }),
+      texto,
+      ...(e === 'confirmada' ? [t({ es: 'Al llegar, decí tu nombre o mostrá este código.', en: 'When you arrive, give your name or show this code.', pt: 'Ao chegar, diga seu nome ou mostre este código.' })] : []),
     ],
-    boton: { texto: t({ es: 'Pagar la seña', en: 'Pay the deposit', pt: 'Pagar o sinal' }), url: `${SITIO()}/mi-reserva?c=${r.code}` },
-    responderA: e.email,
+    filas: [[t({ es: 'Alojamiento', en: 'Property', pt: 'Hospedagem' }), r.alojamiento], ...filasReserva(r, l)],
+    boton: e === 'sena'
+      ? { texto: t({ es: 'Pagar la seña', en: 'Pay the deposit', pt: 'Pagar o sinal' }), url: `${SITIO()}/mi-reserva?c=${r.code}` }
+      : { texto: t({ es: 'Ver mi reserva', en: 'View my booking', pt: 'Ver minha reserva' }), url: `${SITIO()}/mi-reserva?c=${r.code}` },
+    boton2: r.whatsapp
+      ? { texto: t({ es: 'Escribir al alojamiento', en: 'Message the host', pt: 'Falar com a hospedagem' }), url: `https://wa.me/${r.whatsapp.replace(/\D/g, '')}`, color: '#1B7F4B' }
+      : mapa ? { texto: t({ es: 'Cómo llegar', en: 'Directions', pt: 'Como chegar' }), url: mapa, color: '#105A99' } : undefined,
+    responderA,
   })
 }

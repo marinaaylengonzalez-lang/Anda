@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import Logo from '@/components/Logo'
 import NavPanel from '@/components/NavPanel'
 import { usuarioActual } from '@/lib/supabase'
+import { VERSION_BASE } from '@/lib/version'
 import { salir } from '../(cuenta)/acciones'
 
 export const metadata: Metadata = { title: 'Administración RentalMundo', robots: { index: false } }
@@ -15,6 +16,9 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
   if (!user) redirect('/login?volver=/admin')
   const { data: perfil } = await sb.from('profiles').select('is_admin').eq('id', user.id).maybeSingle()
   if (!perfil?.is_admin) notFound()
+  // Red de seguridad: si el código espera una migración que no se corrió, se avisa acá
+  const { data: base } = await sb.rpc('version_base')
+  const faltaMigracion = typeof base !== 'number' || base < VERSION_BASE
   const items = [
     { href: '/admin', texto: 'Resumen' },
     { href: '/admin/alojamientos', texto: 'Alojamientos y planes' },
@@ -36,7 +40,10 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
           <form action={salir}><button className="btn linea chico" type="submit" style={{ color: 'inherit' }}>Salir</button></form>
         </div>
       </aside>
-      <main id="contenido" tabIndex={-1} className="contenido">{children}</main>
+      <main id="contenido" tabIndex={-1} className="contenido">
+        {faltaMigracion && <p className="aviso error" role="alert">La base está en la versión {typeof base === 'number' ? base : 'anterior a 18'} y el código espera la {VERSION_BASE}. Corré en Supabase las migraciones que faltan, en orden, hasta la {String(VERSION_BASE).padStart(3, '0')}.</p>}
+        {children}
+      </main>
     </div>
   )
 }

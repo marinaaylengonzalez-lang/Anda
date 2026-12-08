@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import Formulario from '@/components/Formulario'
+import Rapido from '@/components/Rapido'
 import Bloqueado from '@/components/Bloqueado'
 import { contextoNegocio } from '@/lib/negocio'
 import { getPlanes, planQueIncluye } from '@/lib/datos'
 import { ars, desglose, ESTADOS, enlaceWhatsApp, fecha, hoyAR, noches } from '@/lib/formato'
-import { cambiarEstadoReserva, editarReserva, registrarPago } from '../acciones'
+import { cambiarEstadoReserva, editarReserva, guardarConfirmacion, registrarPago } from '../acciones'
+import { esAdministrador } from '@/lib/roles'
 
 type Res = {
   id: string; code: string; check_in: string; check_out: string; status: string; source: string; total_ars: number | null
@@ -14,16 +16,11 @@ type Res = {
 type Busqueda = { ver?: string; abrir?: string }
 
 /** Botón de una sola acción que cambia el estado; la base valida superposiciones. */
-const Rapido = ({ id, estado, texto, clase = 'linea', confirmar }: { id: string; estado: string; texto: string; clase?: string; confirmar?: string }) => (
-  <Formulario accion={cambiarEstadoReserva} boton={texto} claseBoton={`chico ${clase}`} className="rapido" confirmar={confirmar}>
-    <input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={estado} />
-  </Formulario>
-)
 const VISTAS = { proximas: 'Próximas y en curso', pendientes: 'Por confirmar', pasadas: 'Pasadas', todas: 'Todas' } as const
 const ORIGEN: Record<string, string> = { anda: 'RentalMundo', manual: 'Manual', whatsapp: 'WhatsApp', telefono: 'Teléfono', otro: 'Otro' }
 
 export default async function Reservas({ searchParams }: { searchParams: Promise<Busqueda> }) {
-  const { sb, est, tiene } = await contextoNegocio()
+  const { sb, est, tiene, rol } = await contextoNegocio()
   if (!est) return null
   if (!tiene('reservas')) {
     const plan = planQueIncluye(await getPlanes(sb), 'reservas')
@@ -46,6 +43,7 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
   ])
   const reservas = (data ?? []) as unknown as Res[]
   // Con Mercado Pago conectado, una solicitud se puede aceptar pidiendo la seña online
+  const { data: modo } = await sb.from('establishments').select('confirmacion_automatica').eq('id', est.id).single()
   const { data: cuentaMP } = tiene('cobro_mp') ? await sb.rpc('mp_mi_cuenta', { p_org: est.org_id }) : { data: null }
   // Mensajes listos (plan con 'mensajes'): recordatorio de llegada y pedido de opinión
   const { data: datosEst } = tiene('mensajes')
@@ -69,6 +67,15 @@ export default async function Reservas({ searchParams }: { searchParams: Promise
   return (
     <>
       <header><div><h1>Reservas</h1><p style={{ margin: '.4em 0 0' }}>Confirmá solicitudes, registrá señas y seguí cada estadía.</p></div><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><a className="btn linea chico" href="/business/exportar/reservas" download>Descargar planilla</a><Link className="btn" href="/business/reservas/nueva">+ Cargar reserva</Link></div></header>
+      {tiene('reservas_online') && esAdministrador(rol) && (
+        <details className="tarjeta">
+          <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Reservas online: {modo?.confirmacion_automatica ? 'se confirman solas' : 'las confirmás vos'}</summary>
+          <Formulario accion={guardarConfirmacion} boton="Guardar" className="confirmacion-modo" claseBoton="chico">
+            <label><input type="radio" name="modo" value="manual" defaultChecked={!modo?.confirmacion_automatica} /><span><b>Las confirmo yo.</b> Cada solicitud te llega por email y al celular, y la aceptás o rechazás desde acá.</span></label>
+            <label><input type="radio" name="modo" value="automatica" defaultChecked={!!modo?.confirmacion_automatica} /><span><b>Se confirman solas.</b> Si las fechas están libres, el viajero recibe la confirmación al instante{cuentaMP ? ' y el enlace para pagar la seña con Mercado Pago' : ''}. Mantené el calendario y Booking/Airbnb al día.</span></label>
+          </Formulario>
+        </details>
+      )}
       <nav aria-label="Filtrar reservas" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {Object.entries(VISTAS).map(([k, t]) => <Link key={k} className={`btn chico ${k === ver ? 'oscuro' : 'linea'}`} href={`/business/reservas?ver=${k}`}>{t}</Link>)}
       </nav>

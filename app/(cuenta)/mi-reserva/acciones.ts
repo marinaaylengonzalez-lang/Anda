@@ -4,11 +4,9 @@ import { supabaseServidor } from '@/lib/supabase'
 import { claveServidor, crearPreferencia, mpListo, tokenVigente, type CuentaCifrada } from '@/lib/mercadopago'
 import { campo } from '@/lib/formato'
 import { textos } from '@/lib/idioma'
+import type { ResumenReserva } from '@/lib/resumen-reserva'
 
-export type Reserva = { code: string; status: string; check_in: string; check_out: string; adults: number; children: number; total: number | null
-  room: string; alojamiento: string; slug: string; whatsapp: string | null
-  limpieza: number | null; iva: number | null; iva_modo: string | null
-  titular: string | null; sena: number | null }
+export type Reserva = ResumenReserva
 export type Resultado = { reserva?: Reserva; email?: string; error?: string } | null
 
 export async function consultarReserva(_: Resultado, fd: FormData): Promise<Resultado> {

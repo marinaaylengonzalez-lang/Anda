@@ -15,7 +15,7 @@ const ICONOS = {
 }
 
 /** Barra de abajo del panel en el celular: lo que se usa todos los días a un toque, y el menú completo en una hoja. */
-export default function BarraMovil({ pendientes, children }: { pendientes: number; children: React.ReactNode }) {
+export default function BarraMovil({ pendientes, soloLimpieza, inicio = ['/business', 'Hoy'], children }: { pendientes: number; soloLimpieza?: boolean; inicio?: [string, string]; children: React.ReactNode }) {
   const ruta = usePathname()
   const hoja = useRef<HTMLDialogElement>(null)
   useEffect(() => { hoja.current?.close() }, [ruta])
@@ -24,13 +24,14 @@ export default function BarraMovil({ pendientes, children }: { pendientes: numbe
   return (
     <>
       <nav className="tabbar" aria-label="Accesos rápidos">
-        <Link href="/business" aria-current={actual('/business', true)}><Icono d={ICONOS.hoy} />Hoy</Link>
+        {soloLimpieza ? <Link href="/business/limpieza" aria-current={actual('/business/limpieza')}><Icono d={ICONOS.hoy} />Limpieza</Link> : <>
+        <Link href={inicio[0]} aria-current={actual(inicio[0], true)}><Icono d={ICONOS.hoy} />{inicio[1]}</Link>
         <Link href="/business/calendario" aria-current={actual('/business/calendario')}><Icono d={ICONOS.calendario} />Calendario</Link>
         <Link href="/business/reservas/nueva" className="boton-nueva" aria-current={actual('/business/reservas/nueva')}><span className="circulo"><Icono d={ICONOS.mas} /></span>Reserva</Link>
         <Link href="/business/reservas" aria-current={ruta === '/business/reservas' ? 'page' : undefined}>
           <Icono d={ICONOS.reservas} />Reservas
           {pendientes > 0 && <span className="badge" aria-label={`${pendientes} solicitudes por responder`}>{pendientes}</span>}
-        </Link>
+        </Link></>}
         <button type="button" onClick={() => hoja.current?.showModal()} aria-haspopup="dialog"><Icono d={ICONOS.menu} />Más</button>
       </nav>
       <dialog ref={hoja} className="hoja" aria-label="Menú del panel"

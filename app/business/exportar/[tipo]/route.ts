@@ -1,5 +1,6 @@
 import { contextoNegocio } from '@/lib/negocio'
 import { ESTADOS } from '@/lib/formato'
+import { veIngresos } from '@/lib/roles'
 
 // Planilla para el contador o para Excel: separador ";" y BOM para que Excel en castellano lea bien los acentos.
 // Las celdas que empiezan con = + - @ se anteponen con ' para que la planilla no las ejecute como fórmula.
@@ -15,8 +16,9 @@ type Res = { code: string; status: string; check_in: string; check_out: string; 
 
 export async function GET(_: Request, { params }: { params: Promise<{ tipo: string }> }) {
   const { tipo } = await params
-  const { sb, est, tiene } = await contextoNegocio()
+  const { sb, est, tiene, rol } = await contextoNegocio()
   if (!est) return new Response('Sin alojamiento', { status: 404 })
+  if (!veIngresos(rol)) return new Response('Sin permiso', { status: 403 })
   let contenido: string
   if (tipo === 'reservas' && tiene('reservas')) {
     const { data } = await sb.from('reservations')

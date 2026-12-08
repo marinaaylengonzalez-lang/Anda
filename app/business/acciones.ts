@@ -1,5 +1,8 @@
 'use server'
-import { avisarConfirmacion, avisarSena } from '@/lib/email'
+import { avisarViajero, enviarEmail } from '@/lib/email'
+import type { ResumenReserva } from '@/lib/resumen-reserva'
+import type { Idioma } from '@/lib/idioma-textos'
+import { SITIO } from '@/lib/seo'
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -281,26 +284,18 @@ export async function cambiarEstadoReserva(_: Estado, fd: FormData): Promise<Est
   const { error } = await sb.from('reservations').update({ status: estado }).eq('id', id).eq('establishment_id', est.id)
   if (error) return { error: mensajeError(error) }
   revalidatePath('/business', 'layout')
-  // Al confirmar una solicitud, le avisamos al viajero por email
-  if (estado === 'confirmada' && antes && ['pendiente', 'sena_pendiente'].includes(antes.status)) {
+  // Al confirmar una solicitud o pedir la seña, le mandamos al viajero el resumen por email
+  const avisar = (estado === 'confirmada' && antes && ['pendiente', 'sena_pendiente'].includes(antes.status)) || (estado === 'sena_pendiente' && antes?.status === 'pendiente')
+  if (avisar) {
     const [{ data: r }, { data: e }] = await Promise.all([
-      sb.from('reservations').select('code, check_in, check_out, adults, children, total_ars, lang, guests(full_name, email), rooms(type_name)').eq('id', id).single(),
-      sb.from('establishments').select('name, address, city, check_in_time, whatsapp, email').eq('id', est.id).single(),
+      sb.from('reservations').select('code, lang, guests(email)').eq('id', id).single(),
+      sb.from('establishments').select('email').eq('id', est.id).single(),
     ])
-    if (r && e && (await avisarConfirmacion(r as never, e))) return { ok: 'Reserva confirmada. Le avisamos al viajero por email.' }
-  }
-  // Al pedir la seña por Mercado Pago, le mandamos al viajero el enlace para pagarla
-  if (estado === 'sena_pendiente' && antes?.status === 'pendiente') {
-    const [{ data: r }, { data: e }, { data: cuenta }] = await Promise.all([
-      sb.from('reservations').select('code, check_in, check_out, adults, children, total_ars, lang, guests(full_name, email), rooms(type_name)').eq('id', id).single(),
-      sb.from('establishments').select('name, email').eq('id', est.id).single(),
-      sb.rpc('mp_mi_cuenta', { p_org: est.org_id }),
-    ])
-    const c = cuenta as { titular: string; sena_pct: number } | null
-    if (r && e && c && r.total_ars && (await avisarSena(r as never, e, Math.round(Number(r.total_ars) * c.sena_pct / 100), c.titular))) {
-      return { ok: 'Le mandamos al viajero el enlace para pagar la seña. Cuando la pague, la reserva se actualiza sola.' }
-    }
-    return { ok: 'Reserva en espera de seña. Pasale al viajero el enlace de "Seguí tu reserva" para pagarla.' }
+    const para = (r?.guests as unknown as { email: string | null } | null)?.email
+    const { data: resumen } = r && para ? await sb.rpc('consultar_reserva', { p_code: r.code, p_email: para }) : { data: null }
+    const enviado = resumen && para ? await avisarViajero(resumen as ResumenReserva, para, (['es', 'en', 'pt'].includes(r!.lang) ? r!.lang : 'es') as Idioma, e?.email) : false
+    if (estado === 'confirmada') return { ok: enviado ? 'Reserva confirmada. Le mandamos al viajero el resumen por email.' : 'Reserva confirmada.' }
+    return { ok: enviado ? 'Le mandamos al viajero el enlace para pagar la seña. Cuando la pague, la reserva se actualiza sola.' : 'Reserva en espera de seña. Pasale al viajero el enlace de "Seguí tu reserva" para pagarla.' }
   }
   return { ok: 'Estado actualizado.' }
 }
@@ -684,4 +679,100 @@ export async function cancelarRenovacion(_: Estado): Promise<Estado> {
   }
   revalidatePath('/business/plan')
   return { ok: 'Listo: no se va a cobrar más. Tu plan sigue hasta el final del período pagado.' }
+}
+
+// ---------- Equipo ----------
+
+const ROLES_EQUIPO = ['admin', 'recepcion', 'limpieza']
+
+export type EstadoInvitacion = { ok?: string; error?: string; enlace?: string; email?: string } | null
+
+export async function invitarEquipo(_: EstadoInvitacion, fd: FormData): Promise<EstadoInvitacion> {
+  const { sb, est } = await ctx()
+  const email = campo(fd, 'email', 160).toLowerCase(), rol = campo(fd, 'rol', 20)
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: 'Revisá el email.' }
+  if (!ROLES_EQUIPO.includes(rol)) return { error: 'Elegí qué va a hacer esa persona.' }
+  const { data: token, error } = await sb.rpc('crear_invitacion', { p_org: est.org_id, p_email: email, p_rol: rol })
+  if (error) return { error: mensajeError(error) }
+  const enlace = `${SITIO}/unirme?t=${token}`
+  const enviado = await enviarEmail({
+    para: email,
+    asunto: `Te invitaron al equipo de ${est.name} en RentalMundo`,
+    titulo: `Sumate al equipo de ${est.name}`,
+    lineas: ['Te invitaron a usar el panel de RentalMundo para ayudar con el día a día del alojamiento.', 'Entrá o creá tu cuenta con este mismo email y aceptá la invitación. El enlace vence en 7 días.'],
+    boton: { texto: 'Aceptar la invitación', url: enlace },
+  })
+  revalidatePath('/business/equipo')
+  return { ok: enviado ? `Le mandamos la invitación a ${email}.` : 'Invitación creada. Mandale este enlace por WhatsApp o email:', enlace, email }
+}
+
+export async function cambiarRol(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const usuario = campo(fd, 'usuario', 40), rol = campo(fd, 'rol', 20)
+  if (!UUID.test(usuario) || !ROLES_EQUIPO.includes(rol)) return { error: 'Cambio inválido.' }
+  const { error } = await sb.rpc('cambiar_rol', { p_org: est.org_id, p_user: usuario, p_rol: rol })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/equipo')
+  return { ok: 'Rol actualizado.' }
+}
+
+export async function quitarMiembro(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est } = await ctx()
+  const usuario = campo(fd, 'usuario', 40)
+  if (!UUID.test(usuario)) return { error: 'Persona inválida.' }
+  const { error } = await sb.rpc('quitar_miembro', { p_org: est.org_id, p_user: usuario })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/equipo')
+  return { ok: 'Listo: ya no tiene acceso al panel.' }
+}
+
+export async function cancelarInvitacion(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb } = await ctx()
+  const id = campo(fd, 'id', 40)
+  if (!UUID.test(id)) return { error: 'Invitación inválida.' }
+  const { error } = await sb.rpc('cancelar_invitacion', { p_id: id })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/equipo')
+  return { ok: 'Invitación cancelada.' }
+}
+
+// ---------- Limpieza ----------
+
+export async function marcarLimpieza(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb } = await ctx()
+  const unidad = campo(fd, 'unidad', 40), estado = campo(fd, 'estado', 20)
+  if (!UUID.test(unidad) || !['lista', 'sucia', 'limpiando'].includes(estado)) return { error: 'Estado inválido.' }
+  const { error } = await sb.rpc('marcar_limpieza', { p_room: unidad, p_estado: estado })
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business/limpieza')
+  return { ok: estado === 'lista' ? '¡Lista para el próximo huésped!' : 'Actualizado.' }
+}
+
+// ---------- Cómo se reciben las reservas online y avisos al celular ----------
+
+export async function guardarConfirmacion(_: Estado, fd: FormData): Promise<Estado> {
+  const { sb, est, rol } = await ctx()
+  if (rol !== 'owner' && rol !== 'admin') return { error: 'Solo un administrador puede cambiar esto.' }
+  const automatica = fd.get('modo') === 'automatica'
+  const { error } = await sb.from('establishments').update({ confirmacion_automatica: automatica }).eq('id', est.id)
+  if (error) return { error: mensajeError(error) }
+  revalidatePath('/business', 'layout')
+  return { ok: automatica ? 'Listo: las reservas online se confirman solas.' : 'Listo: vas a confirmar cada solicitud.' }
+}
+
+const ENDPOINT = /^https:\/\/[^\s]{10,590}$/
+
+/** Este celular recibe avisos de reservas nuevas del alojamiento activo. */
+export async function activarAvisos(endpoint: string): Promise<Estado> {
+  const { sb, est } = await ctx()
+  if (typeof endpoint !== 'string' || !ENDPOINT.test(endpoint)) return { error: 'Este navegador no permite avisos.' }
+  const { error } = await sb.rpc('push_activar', { p_org: est.org_id, p_endpoint: endpoint })
+  return error ? { error: mensajeError(error, 'No pudimos activar los avisos. Probá de nuevo.') } : { ok: 'Avisos activados en este celular.' }
+}
+
+export async function desactivarAvisos(endpoint: string): Promise<Estado> {
+  const { sb } = await ctx()
+  if (typeof endpoint !== 'string' || !ENDPOINT.test(endpoint)) return { error: 'Dato inválido.' }
+  await sb.rpc('push_desactivar', { p_endpoint: endpoint })
+  return { ok: 'Avisos desactivados en este celular.' }
 }

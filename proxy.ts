@@ -11,6 +11,8 @@ export async function proxy(request: NextRequest) {
   const cabeceras = new Headers(request.headers)
   if (lang === 'es' || lang === 'en' || lang === 'pt') cabeceras.set('x-idioma', lang)
   else cabeceras.delete('x-idioma')
+  // El panel usa la ruta para mostrar a cada rol solo lo suyo
+  cabeceras.set('x-ruta', request.nextUrl.pathname)
   // Copia la cabecera de cookies cada vez: la sesión renovada por Supabase tiene que llegar a la página
   const seguir = () => { cabeceras.set('cookie', request.headers.get('cookie') ?? ''); return NextResponse.next({ request: { headers: cabeceras } }) }
   let respuesta = seguir()

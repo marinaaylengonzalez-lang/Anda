@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import type { Idioma } from './idioma-textos'
 
 // Ayudas de SEO compartidas: direcciones por idioma (hreflang), canónica y datos de la marca para JSON-LD.
-export const SITIO = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
+export const SITIO = (process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === 'production' ? 'https://www.rentalmundo.com' : 'http://localhost:3000')).replace(/\/$/, '')
 export const MARCA = 'RentalMundo'
 export const LOCALE: Record<Idioma, string> = { es: 'es_AR', en: 'en_US', pt: 'pt_BR' }
 

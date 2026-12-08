@@ -1,4 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
+import { avisarViajero } from '@/lib/email'
+import type { Idioma } from '@/lib/idioma-textos'
+import type { ResumenReserva } from '@/lib/resumen-reserva'
 import { claveServidor, consultarPago, mpListo, tokenVigente, type CuentaCifrada } from '@/lib/mercadopago'
 
 // Aviso de Mercado Pago. No confiamos en lo que llega: volvemos a consultar el pago con el token del alojamiento
@@ -23,8 +26,14 @@ export async function POST(req: Request) {
   try {
     const p = await consultarPago(await tokenVigente(sb, d), pago)
     if (p.status !== 'approved' || p.external_reference !== res || p.currency_id !== 'ARS' || p.transaction_amount < Number(d.monto) - 1) return new Response('ok')
-    const { error: e2 } = await sb.rpc('mp_registrar_sena', { p_clave: claveServidor(), p_res: res, p_pago: String(p.id), p_monto: p.transaction_amount })
+    const { data: nuevo, error: e2 } = await sb.rpc('mp_registrar_sena', { p_clave: claveServidor(), p_res: res, p_pago: String(p.id), p_monto: p.transaction_amount })
     if (e2) throw e2
+    // Seña pagada: la reserva queda confirmada y el viajero recibe el resumen por email
+    if (nuevo !== 'repetido' && d.status === 'sena_pendiente') {
+      const { data: m } = await sb.rpc('resumen_para_email', { p_clave: claveServidor(), p_res: res })
+      const x = m as { resumen: ResumenReserva | null; email: string; lang: string; email_alojamiento: string | null } | null
+      if (x?.resumen) await avisarViajero(x.resumen, x.email, (['en', 'pt'].includes(x.lang) ? x.lang : 'es') as Idioma, x.email_alojamiento)
+    }
     return new Response('ok')
   } catch (e) {
     console.error('Aviso de Mercado Pago', e)
