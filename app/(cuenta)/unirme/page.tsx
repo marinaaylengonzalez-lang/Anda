@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import TraducirPt from '@/components/TraducirPt'
+import { idioma } from '@/lib/idioma'
 import Formulario from '@/components/Formulario'
 import { usuarioActual } from '@/lib/supabase'
 import { ROLES, type Rol } from '@/lib/roles'
@@ -12,9 +14,9 @@ export default async function Unirme({ searchParams }: { searchParams: Promise<{
   const valido = /^[0-9a-f]{64}$/.test(t)
   const { sb, user } = await usuarioActual()
   const volver = encodeURIComponent(`/unirme?t=${t}`)
-  if (!valido) return <><h1 className="titulo" style={{ fontSize: 32 }}>Enlace inválido</h1><p>Pedile a quien te invitó que te mande uno nuevo.</p></>
+  if (!valido) return <>{(await idioma()) === "pt" && <TraducirPt />}<h1 className="titulo" style={{ fontSize: 32 }}>Enlace inválido</h1><p>Pedile a quien te invitó que te mande uno nuevo.</p></>
   if (!user) return (
-    <>
+    <>{(await idioma()) === "pt" && <TraducirPt />}
       <h1 className="titulo" style={{ fontSize: 32 }}>Te invitaron a un equipo</h1>
       <p style={{ margin: 0 }}>Para aceptar, entrá o creá tu cuenta con el mismo email al que te llegó la invitación. Si recién la creás, después volvé a abrir este enlace.</p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -25,9 +27,9 @@ export default async function Unirme({ searchParams }: { searchParams: Promise<{
   )
   const { data } = await sb.rpc('ver_invitacion', { p_token: t })
   const inv = data as { alojamiento: string; rol: Rol; email: string; vencida: boolean } | null
-  if (!inv || inv.vencida) return <><h1 className="titulo" style={{ fontSize: 32 }}>La invitación venció</h1><p>Pedile a quien te invitó que te mande una nueva desde su panel, en Equipo.</p></>
+  if (!inv || inv.vencida) return <>{(await idioma()) === "pt" && <TraducirPt />}<h1 className="titulo" style={{ fontSize: 32 }}>La invitación venció</h1><p>Pedile a quien te invitó que te mande una nueva desde su panel, en Equipo.</p></>
   return (
-    <>
+    <>{(await idioma()) === "pt" && <TraducirPt />}
       <h1 className="titulo" style={{ fontSize: 32 }}>Sumate a {inv.alojamiento}</h1>
       <p style={{ margin: 0 }}>Vas a entrar como <strong>{ROLES[inv.rol].nombre}</strong>: {ROLES[inv.rol].detalle.toLowerCase()}</p>
       {user.email?.toLowerCase() !== inv.email

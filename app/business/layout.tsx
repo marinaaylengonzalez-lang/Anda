@@ -9,6 +9,8 @@ import { redirect } from 'next/navigation'
 import { contextoNegocio } from '@/lib/negocio'
 import { inicioDe, permitido, ROLES } from '@/lib/roles'
 import { getPlanes, getProvincias, getTipos, planQueIncluye } from '@/lib/datos'
+import { idioma } from '@/lib/idioma'
+import TraducirPt from '@/components/TraducirPt'
 import PaisProvincia from '@/components/PaisProvincia'
 import { elegirAlojamiento, crearMiAlojamiento } from './acciones'
 import { salir } from '../(cuenta)/acciones'
@@ -20,11 +22,14 @@ export const metadata: Metadata = {
 }
 
 export default async function LayoutNegocio({ children }: { children: React.ReactNode }) {
-  const { sb, establecimientos, est, plan, tiene, rol, pausado } = await contextoNegocio()
+  const [{ sb, establecimientos, est, plan, tiene, rol, pausado }, l] = await Promise.all([contextoNegocio(), idioma()])
+  // Panel en portugués: se traduce en el navegador con el diccionario de lib/panel-pt
+  const pt = l === 'pt'
+  const traducir = pt ? <TraducirPt /> : null
 
   // Equipo en pausa: el plan del alojamiento ya no incluye equipo
   if (pausado) return (
-    <main id="contenido" tabIndex={-1} className="banda">
+    <main id="contenido" tabIndex={-1} className={`banda${pt ? ' pt-panel' : ''}`}>{traducir}
       <div className="tarjeta" style={{ maxWidth: 560, margin: '0 auto', display: 'grid', gap: 14 }}>
         <Logo negativo />
         <h1 className="titulo" style={{ fontSize: 30 }}>Tu acceso está en pausa</h1>
@@ -38,7 +43,7 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
   if (!est) {
     const [provincias, tipos] = await Promise.all([getProvincias(sb), getTipos(sb)])
     return (
-      <main id="contenido" tabIndex={-1} className="banda">
+      <main id="contenido" tabIndex={-1} className={`banda${pt ? ' pt-panel' : ''}`}>{traducir}
         <div className="tarjeta" style={{ maxWidth: 560, margin: '0 auto', display: 'grid', gap: 16 }}>
           <Logo negativo />
           <h1 className="titulo" style={{ fontSize: 34 }}>Sumá tu alojamiento</h1>
@@ -107,12 +112,14 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
           <span>{rol && rol !== 'owner' ? `${ROLES[rol].nombre} · ` : ''}Plan {plan?.name ?? '—'} · {est.status === 'publicado' ? 'Publicado' : est.status === 'suspendido' ? 'Suspendido' : 'Borrador'}</span>
           {est.status === 'publicado' && <Link href={`/alojamiento/${est.slug}`} target="_blank">Ver mi ficha pública</Link>}
           <Link href="/mi-cuenta">Mi cuenta</Link>
+          <span className="idioma-panel" aria-label="Idioma del panel"><a href="/idioma?l=es&volver=/business" aria-current={pt ? undefined : 'true'} lang="es">ES</a> <a href="/idioma?l=pt&volver=/business" aria-current={pt ? 'true' : undefined} lang="pt">PT</a></span>
           <form action={salir}><button className="btn linea chico" type="submit" style={{ color: 'inherit' }}>Salir</button></form>
     </div>
   )
 
   return (
-    <div className="panel">
+    <div className={`panel${pt ? ' pt-panel' : ''}`}>
+      {traducir}
       <aside className="lateral">
         <Logo href={inicioDe(rol)} negativo />
         {menu}

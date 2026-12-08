@@ -499,3 +499,10 @@ main:focus { outline: none }
   .cal-resumen strong { font-size: 19px }
 }
 @media (prefers-reduced-motion: reduce) { .calendario { scroll-behavior: auto } }
+
+/* Panel en portugués: se oculta un instante hasta traducir (si algo falla, aparece igual a los 0,8 s) */
+html:not(.pt-listo) .pt-panel { opacity: 0; animation: pt-mostrar 0s .8s forwards }
+@keyframes pt-mostrar { to { opacity: 1 } }
+.idioma-panel { display: flex; gap: 6px; font-size: 13px }
+.idioma-panel a { text-decoration: none; padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .3); color: inherit }
+.idioma-panel a[aria-current] { background: rgba(255, 255, 255, .18); font-weight: 700 }

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import TraducirPt from '@/components/TraducirPt'
+import { idioma } from '@/lib/idioma'
 import Formulario from '@/components/Formulario'
 import { registrarAlojamiento } from '../acciones'
 import { supabaseServidor } from '@/lib/supabase'
@@ -12,7 +14,7 @@ export default async function RegistroEstablecimiento() {
   const sb = await supabaseServidor()
   const [provincias, tipos] = await Promise.all([getProvincias(sb), getTipos(sb)])
   return (
-    <>
+    <>{(await idioma()) === "pt" && <TraducirPt />}
       <h1 className="titulo" style={{ fontSize: 36 }}>Que aparezca tu alojamiento en RentalMundo</h1>
       <p style={{ margin: 0 }}>Empezás gratis con el plan Aparecé. Sin comisión por reserva, nunca. Después completás fotos, descripción y habitaciones desde tu panel.</p>
       <Formulario accion={registrarAlojamiento} boton="Registrar mi alojamiento" terminado={<>

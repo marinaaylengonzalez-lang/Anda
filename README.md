@@ -69,6 +69,8 @@ Hecho con Next.js 16 (App Router), TypeScript y Supabase (base de datos, cuentas
 
 **Brasil:** al registrarse, el alojamiento elige país (Argentina o Brasil) y provincia o estado. La moneda sale del país: pesos o reales, en la ficha, la cotización, las reservas y los emails. Por ahora en Brasil el plan se paga por PIX (el pedido llega a Administración → Pedidos marcado "BRASIL") y el cobro de señas con Mercado Pago es solo para Argentina.
 
+**Panel en portugués:** cada persona elige ES o PT abajo en el menú del panel (si su navegador está en portugués, arranca solo en PT). La traducción está en `lib/panel-pt.ts`: para sumar un texto nuevo, agregá la línea "castellano": "português". Lo que no esté ahí se ve en castellano.
+
 **Reservas online:** al reservar, el viajero pasa a una pantalla con su código y el resumen (habitación, fechas, horarios, total, dirección y cómo llegar) y recibe el mismo resumen por email. Cada alojamiento elige en Panel → Reservas si confirma cada solicitud o si se confirman solas (con seña por Mercado Pago si la tiene conectada). Cuando se confirma o se paga la seña, al viajero le llega el email de confirmación.
 
 **Avisos al celular:** en Hoy (o Recepción) cada persona toca **Activar avisos** y su celular o compu recibe una notificación por cada reserva nueva. Usa `CRON_SECRET` (si lo cambiás, hay que volver a activarlos). En iPhone funciona con la app instalada (Safari → Compartir → Agregar a inicio).
