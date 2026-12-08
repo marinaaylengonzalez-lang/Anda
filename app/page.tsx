@@ -5,6 +5,7 @@ import { alternos, LOCALE, MARCA, OG_IMAGEN, ORGANIZACION, SITIO } from '@/lib/s
 import Encabezado from '@/components/Encabezado'
 import Pie from '@/components/Pie'
 import Escenas from '@/components/Escenas'
+import Ruta from '@/components/Ruta'
 import Buscador from '@/components/Buscador'
 import { rutaDestino } from '@/lib/destinos'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
@@ -87,19 +88,11 @@ export default async function Inicio() {
         </section>
 
 
-        <section className="banda banda-e" id="por-que" data-bg="#F5F9FC" data-fg="#183247" style={escena('#F5F9FC', '#183247', '#0877B8')} aria-labelledby="tpq">
-          <div className="ancho">
-            <div className="cabeza"><div>
-              <h2 id="tpq" className="titulo">{t({ es: '¿Por qué en RentalMundo puede salirte más barato?', en: 'Why can RentalMundo be cheaper?', pt: 'Por que no RentalMundo pode sair mais barato?' })}</h2>
-              <p>{t({ es: 'Porque nadie se queda con una parte de tu reserva. Los alojamientos le pagan a RentalMundo un plan fijo por mes, no un porcentaje de lo que vos pagás.', en: 'Because nobody takes a cut of your booking. Hosts pay RentalMundo a fixed monthly plan, not a percentage of what you pay.', pt: 'Porque ninguém fica com uma parte da sua reserva. As hospedagens pagam ao RentalMundo um plano mensal fixo, não uma porcentagem do que você paga.' })}</p>
-            </div></div>
-            <div className="planes">
-              <article className="tarjeta"><p className="titulo" style={{ margin: 0 }}>0%</p><h3 className="subtitulo">{t({ es: 'Sin comisión por reserva', en: 'No booking commission', pt: 'Sem comissão por reserva' })}</h3><p>{t({ es: 'El alojamiento cobra el 100% de lo que pagás. No tiene que inflar la tarifa para cubrir a un intermediario.', en: 'Your host receives 100% of what you pay. No need to inflate the rate to cover a middleman.', pt: 'A hospedagem recebe 100% do que você paga. Não precisa inflar a tarifa para cobrir um intermediário.' })}</p></article>
-              <article className="tarjeta"><p className="titulo" style={{ margin: 0 }}>1 a 1</p><h3 className="subtitulo">{t({ es: 'Contacto directo', en: 'Direct contact', pt: 'Contato direto' })}</h3><p>{t({ es: 'Escribile por WhatsApp a quien te recibe: preguntás, consultás y acordás sin pasar por un call center.', en: 'Message your host on WhatsApp: ask, check and agree on details without any call center.', pt: 'Fale pelo WhatsApp com quem te recebe: pergunte, consulte e combine sem passar por call center.' })}</p></article>
-              <article className="tarjeta"><p className="titulo" style={{ margin: 0 }}>2</p><h3 className="subtitulo">{t({ es: 'Argentina y Brasil', en: 'Argentina and Brazil', pt: 'Argentina e Brasil' })}</h3><p>{t({ es: 'Alojamientos de las 23 provincias, la Ciudad de Buenos Aires y los 27 estados de Brasil, de la cabaña rural al hotel boutique.', en: 'Places in all 23 provinces, Buenos Aires City and the 27 states of Brazil, from country cabins to boutique hotels.', pt: 'Hospedagens nas 23 províncias, na Cidade de Buenos Aires e nos 27 estados do Brasil, do chalé rural ao hotel boutique.' })}</p></article>
-            </div>
-          </div>
-        </section>
+        <Ruta enlaces={{
+          chalten: enlaceDestino({ p: 'Santa Cruz', c: 'El Chaltén' }),
+          bariloche: enlaceDestino({ p: 'Río Negro', c: 'Bariloche' }),
+          iguazu: enlaceDestino({ p: 'Misiones', c: 'Puerto Iguazú' }),
+        }} />
 
         <section className="banda banda-e" id="destinos" data-bg="#FFFFFF" data-fg="#183247" style={escena('#FFFFFF', '#183247', '#0877B8')} aria-labelledby="t2">
           <div className="ancho" style={{ display: 'grid', gap: 24 }}>

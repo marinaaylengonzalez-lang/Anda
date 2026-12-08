@@ -607,3 +607,95 @@ html:not(.pt-listo) .pt-panel { opacity: 0; animation: pt-mostrar 0s .8s forward
 .asistente-hoja[hidden] { display: none }
 .buscar-ia .pedido-ia { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--petroleo); color: var(--blanco); justify-self: end; max-width: 85% }
 .asistente-hoja .buscar-ia .fila-chat { flex-wrap: wrap }
+
+/* La ruta: por qué sale más barato, como un viaje de sur a norte (components/Ruta.tsx).
+   Sin JS o con movimiento reducido: grilla de postales quietas. Con .activa: escena fija con scroll. */
+.ruta { padding: clamp(48px, 7vw, 96px) max(5vw, 16px); background: var(--gris); color: var(--petroleo) }
+.ruta-cabeza h2 { margin: 0 0 .4em; font-size: clamp(1.7rem, 3.4vw, 2.6rem); line-height: 1.1; letter-spacing: -.02em }
+.ruta-cabeza p { margin: 0; max-width: 62ch; color: var(--suave) }
+.ruta-linea, .ruta-puntos, .parada-gigante, .flota, .postal-dorso { display: none }
+.ruta-paradas { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px }
+.parada { display: grid; gap: 12px; align-content: start; padding: 14px; border-radius: var(--radio); background: var(--p-bg); color: var(--p-fg) }
+.postal-frente { margin: 0 }
+.postal-frente img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px }
+.postal-frente figcaption { display: none }
+.parada-pre { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .8 }
+.parada-texto h3 { margin: .2em 0 .3em; font-size: 1.35rem; line-height: 1.15 }
+.parada-texto p:not(.parada-pre) { margin: 0 0 14px; font-size: 15px }
+
+.ruta.activa { height: calc(var(--n-paradas, 5) * 100svh); padding: 0; background: none }
+.ruta.activa .ruta-escenario { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--r-bg, #EEF6FB); color: var(--r-fg, #073B68); transition: background-color .8s ease, color .8s ease }
+.ruta.activa .ruta-cabeza { position: absolute; z-index: 4; left: max(5vw, 16px); top: 88px; max-width: min(36ch, 60vw) }
+.ruta.activa .ruta-cabeza h2 { font-size: clamp(1rem, 1.5vw, 1.3rem); line-height: 1.25 }
+.ruta.activa .ruta-cabeza p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.ruta.activa .ruta-paradas { position: absolute; inset: 0; margin: 0; display: block }
+.ruta.activa .parada { position: absolute; inset: 0; display: block; padding: 0; border-radius: 0; background: none; color: inherit; visibility: hidden; transition: visibility 0s .9s }
+.ruta.activa .parada.on { visibility: visible; transition-delay: 0s }
+
+/* palabra gigante detrás de la postal, entra letra por letra */
+.ruta.activa .parada-gigante { display: block; position: absolute; z-index: 0; left: 50%; top: 38%; margin: 0; white-space: nowrap; pointer-events: none; color: var(--p-ac); font-size: clamp(3.5rem, calc(88vw / (var(--letras) * .64)), 17rem); font-weight: 800; line-height: .85; letter-spacing: -.045em; transform: translate(calc(-50% + (.5 - var(--lp, .5)) * 8vw), -50%) }
+.ruta.activa .parada-gigante i { display: inline-block; font-style: normal; opacity: 0; transform: translateY(.5em) rotate(6deg); transition: opacity .5s ease, transform .8s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--i, 0) * 55ms) }
+.ruta.activa .parada.on .parada-gigante i { opacity: 1; transform: none }
+.ruta.activa .parada.pasada .parada-gigante i { transform: translateY(-.4em); transition-delay: 0s }
+
+/* la postal: llega desde abajo, se da vuelta a mitad de la parada y se va hacia arriba */
+.ruta.activa .postal { position: absolute; z-index: 2; left: 56%; top: 57%; width: min(23vw, 40svh, 340px); aspect-ratio: 3 / 4; perspective: 1200px; translate: -50% -50%; opacity: 0; transform: translateY(70svh) rotate(14deg); transition: transform 1s cubic-bezier(.2, .8, .2, 1), opacity .5s ease }
+.ruta.activa .parada.on .postal { opacity: 1; transform: none }
+.ruta.activa .parada.pasada .postal { transform: translateY(-80svh) rotate(-12deg) }
+.ruta.activa .postal-giro { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(calc(var(--my, 0) * -6deg)) rotateY(calc(var(--giro, 0deg) + var(--mx, 0) * 8deg)) }
+.ruta.activa .postal-cara { position: absolute; inset: 0; margin: 0; border-radius: 6px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 30px 60px -22px rgba(4, 24, 42, .5) }
+.ruta.activa .postal-frente { padding: 10px 10px 40px; background: #FFFFFF }
+.ruta.activa .postal-frente img { height: 100%; aspect-ratio: auto; border-radius: 3px }
+.ruta.activa .postal-frente figcaption { display: block; position: absolute; left: 14px; bottom: 11px; margin: 0; color: var(--carbon); font-size: 13px; opacity: 1 }
+.ruta.activa .postal-dorso { display: grid; grid-template-rows: auto 1fr auto auto; gap: 10px; padding: 18px; background: #FFF8EC; color: var(--carbon); transform: rotateY(180deg) }
+.postal-estampilla { justify-self: end; padding: 10px 9px; background: var(--petroleo); color: #FFFFFF; font-size: 20px; font-weight: 800; line-height: 1; outline: 2px dashed #FFFFFF; outline-offset: -6px; rotate: 4deg }
+.postal-nota { align-self: center; margin: 0; font: italic 500 clamp(1rem, 1.5vw, 1.3rem)/1.3 Georgia, 'Times New Roman', serif }
+.postal-firma { font: italic 15px Georgia, serif; color: var(--suave) }
+.postal-para { padding-top: 8px; border-top: 1px solid #D9CBB2; font-size: 13px; color: var(--suave) }
+
+/* objetos que flotan alrededor: etiquetas, tickets, chat */
+@keyframes boya-ruta { 50% { translate: 0 -10px } }
+.ruta.activa .flota { display: block; position: absolute; z-index: 3; max-width: 230px; padding: 10px 14px; border-radius: 12px; background: #FFFFFF; color: var(--carbon); font-size: 14px; font-weight: 600; line-height: 1.3; box-shadow: 0 14px 30px -12px rgba(4, 24, 42, .4); opacity: 0; transform: translateY(30px) scale(.92); transition: opacity .5s ease .25s, transform .8s cubic-bezier(.2, .8, .2, 1) .25s }
+.ruta.activa .parada.on .flota { opacity: 1; transform: translate(calc(var(--mx, 0) * 14px), calc(var(--my, 0) * 14px + (var(--lp, .5) - .5) * -70px)); animation: boya-ruta 6s ease-in-out infinite }
+.ruta.activa .f1 { left: 34%; top: 31% }
+.ruta.activa .f2 { right: 11%; top: 66%; animation-delay: -3s }
+.ruta.activa .flota.etiqueta { border-radius: 999px; background: var(--ambar); color: var(--petroleo) }
+.ruta.activa .flota.ticket { border-left: 5px dashed var(--ambar); border-radius: 6px }
+.ruta.activa .flota.globo { border-radius: 16px 16px 16px 4px }
+.ruta.activa .flota.globo.resp { background: #DCF8C6; border-radius: 16px 16px 4px 16px }
+.ruta.activa .flota.chip { border: 1px solid rgba(255, 255, 255, .4); border-radius: 999px; background: rgba(255, 255, 255, .12); color: #FFFFFF; box-shadow: none }
+.ruta.activa .flota.chip.claro { border: 0; background: #7FD1A6; color: #103A2E }
+.ruta.activa .flota.llave { background: var(--petroleo); color: #FFFFFF }
+.ruta.activa .flota.sello { display: grid; place-content: center; width: 112px; height: 112px; padding: 12px; border-radius: 50%; background: var(--ambar); color: var(--petroleo); text-align: center; font-size: 13px; font-weight: 800; rotate: -8deg }
+
+/* texto de la parada, abajo a la izquierda */
+.ruta.activa .parada-texto { position: absolute; z-index: 3; left: max(5vw, 16px); bottom: 7svh; width: min(400px, 34vw); opacity: 0; transform: translateY(24px); transition: opacity .5s ease .15s, transform .7s cubic-bezier(.2, .8, .2, 1) .15s }
+.ruta.activa .parada.on .parada-texto { opacity: 1; transform: none }
+.ruta.activa .parada-texto h3 { font-size: clamp(1.8rem, 3.4vw, 3rem); line-height: 1.05; letter-spacing: -.02em }
+.ruta.activa .parada-texto p:not(.parada-pre) { font-size: 16px; margin-bottom: 18px }
+
+/* la línea que se dibuja con el pin y los puntos para saltar de parada */
+.ruta.activa .ruta-linea { display: block; position: absolute; z-index: 1; right: max(3vw, 14px); top: 20%; width: 56px; height: 62%; overflow: visible }
+.ruta-fondo { fill: none; stroke: currentColor; stroke-width: 2; stroke-dasharray: 4 8; opacity: .25 }
+.ruta-trazo { fill: none; stroke: var(--ambar); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1 }
+.ruta-pin { fill: var(--ambar); stroke: var(--r-bg, #EEF6FB); stroke-width: 3 }
+.ruta.activa .ruta-puntos { display: flex; position: absolute; z-index: 4; right: max(5vw, 16px); bottom: 7svh; gap: 2px; margin: 0; padding: 0; list-style: none }
+.ruta-puntos button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer }
+.ruta-puntos button::before { content: ''; width: 10px; height: 10px; border-radius: 999px; background: currentColor; opacity: .35; transition: width .3s ease, opacity .3s ease }
+.ruta-puntos button[aria-current='step']::before { width: 22px; opacity: 1; background: var(--ambar) }
+.ruta-puntos span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+@media (max-width: 760px) {
+  .ruta.activa .ruta-cabeza { top: 76px; right: 16px; max-width: none }
+  .ruta.activa .ruta-cabeza h2 { font-size: 15px }
+  .ruta.activa .parada-gigante { top: 24%; font-size: clamp(3rem, calc(92vw / (var(--letras) * .62)), 8rem) }
+  .ruta.activa .postal { left: 50%; top: 43%; width: min(50vw, 30svh, 230px) }
+  .ruta.activa .flota { max-width: 44vw; padding: 8px 11px; font-size: 12px }
+  .ruta.activa .f1 { left: 3%; top: 31% }
+  .ruta.activa .f2 { right: 3%; top: 59% }
+  .ruta.activa .flota.sello { width: 88px; height: 88px; font-size: 11px }
+  .ruta.activa .parada-texto { left: 16px; right: 16px; bottom: max(3svh, 16px); width: auto }
+  .ruta.activa .parada-texto h3 { font-size: 1.6rem }
+  .ruta.activa .parada-texto p:not(.parada-pre) { font-size: 14px; margin-bottom: 12px }
+  .ruta.activa .ruta-linea, .ruta.activa .ruta-puntos { display: none }
+}
