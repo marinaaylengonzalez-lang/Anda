@@ -26,7 +26,8 @@ function Marca({ e, valor }: { e?: EstadoDato; valor: unknown }) {
 
 export default async function CrearConIA({ searchParams }: { searchParams: Promise<{ revisar?: string }> }) {
   const [{ sb, user, est, rol, tiene }, l, { revisar }] = await Promise.all([contextoNegocio(), idioma(), searchParams])
-  if (est && rol !== 'owner' && rol !== 'admin') redirect('/business')
+  // Con alojamiento ya creado, la ayuda es el asistente flotante del panel; esta pantalla queda para el alta nueva
+  if (est?.id) redirect('/business')
 
   let q = sb.from('asistente_sesiones').select('id, mensajes, datos').eq('user_id', user.id).eq('estado', 'abierta')
   q = est ? q.eq('establishment_id', est.id) : q.is('establishment_id', null)

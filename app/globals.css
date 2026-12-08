@@ -566,3 +566,30 @@ html:not(.pt-listo) .pt-panel { opacity: 0; animation: pt-mostrar 0s .8s forward
 .buscar-ia { display: grid; gap: 12px }
 .buscar-ia .respuesta-ia { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--hielo); color: var(--carbon); line-height: 1.5 }
 .btn.grabando { color: var(--error) }
+
+/* Texto propio de cada destino (páginas /alojamientos/provincia/ciudad) */
+.texto-destino { max-width: 75ch; display: grid; gap: 10px }
+.texto-destino h2 { margin: 0 }
+.texto-destino p { margin: 0; line-height: 1.6 }
+
+/* Asistente flotante del panel */
+.asistente-fab { position: fixed; right: 20px; bottom: 20px; z-index: 70; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--petroleo); color: var(--blanco); font: 600 15px var(--fuente), sans-serif; cursor: pointer; box-shadow: 0 8px 24px rgba(7, 59, 104, .3) }
+.asistente-fab:hover { background: #0A4A7F }
+.asistente-hoja { position: fixed; right: 20px; bottom: 84px; z-index: 70; width: min(420px, calc(100vw - 24px)); max-height: min(640px, calc(100svh - 120px)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 10px; padding: 16px; border-radius: 18px; background: var(--blanco); color: var(--carbon); box-shadow: 0 20px 60px rgba(7, 59, 104, .28) }
+.asistente-hoja header { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.asistente-hoja header > div { display: flex; gap: 6px; align-items: center }
+.asistente-hoja h2 { margin: 0; font-size: 18px }
+.asistente-hoja .cerrar { width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: inherit }
+.asistente-hoja .charla { max-height: none; overflow-y: auto; min-height: 120px }
+.asistente-hoja .cambios { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--exito) }
+.asistente-hoja .sugerencias { display: flex; flex-wrap: wrap; gap: 6px }
+.asistente-hoja textarea { flex: 1; min-width: 0; resize: none }
+.charla li.pensando { display: flex; gap: 4px; align-items: center }
+.charla li.pensando i { width: 7px; height: 7px; border-radius: 50%; background: var(--turquesa); animation: punto 1s infinite ease-in-out }
+.charla li.pensando i:nth-child(2) { animation-delay: .15s } .charla li.pensando i:nth-child(3) { animation-delay: .3s }
+@keyframes punto { 0%, 100% { opacity: .3 } 50% { opacity: 1 } }
+@media (max-width: 900px) {
+  .asistente-fab { bottom: calc(80px + env(safe-area-inset-bottom)); right: 14px; padding: 0 14px }
+  .asistente-hoja { right: 12px; left: 12px; width: auto; bottom: calc(142px + env(safe-area-inset-bottom)); max-height: calc(100svh - 170px) }
+}
+@media (prefers-reduced-motion: reduce) { .charla li.pensando i { animation: none; opacity: 1 } }

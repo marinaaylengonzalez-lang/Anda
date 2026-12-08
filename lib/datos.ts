@@ -34,8 +34,8 @@ export async function getCambio(sb: SupabaseClient): Promise<Cambio> {
 }
 
 export async function getProvincias(sb: SupabaseClient) {
-  const { data } = await sb.from('provinces').select('id, name, pais').order('pais').order('name')
-  return (data ?? []) as { id: number; name: string; pais: string }[]
+  const { data } = await sb.from('provinces').select('id, name, slug, pais').order('pais').order('name')
+  return (data ?? []) as { id: number; name: string; slug: string; pais: string }[]
 }
 
 export async function getTipos(sb: SupabaseClient) {

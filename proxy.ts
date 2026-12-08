@@ -4,7 +4,7 @@ import { COOKIE_IDIOMA } from '@/lib/idioma-textos'
 
 const PRIVADAS = ['/business', '/mi-cuenta', '/actualizar-clave', '/admin']
 // Páginas públicas con versión por idioma: sin ?lang= siempre son en castellano (una URL = un idioma para Google)
-const PUBLICA = (r: string) => r === '/' || r === '/alojamientos' || r.startsWith('/alojamiento/')
+const PUBLICA = (r: string) => r === '/' || r === '/alojamientos' || r.startsWith('/alojamientos/') || r.startsWith('/alojamiento/')
 // Buscadores y vistas previas (WhatsApp, redes) nunca se redirigen: ven la URL tal cual
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|google|bing|yandex|gpt|claude|perplexity|anthropic/i
 const IDIOMAS = ['es', 'en', 'pt']

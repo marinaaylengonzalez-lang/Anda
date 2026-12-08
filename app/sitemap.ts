@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { createClient } from '@supabase/supabase-js'
 import { enIdioma, SITIO } from '@/lib/seo'
+import { rutaDestino, slugCiudad, textoDestino, TEXTOS_DESTINO } from '@/lib/destinos'
 
 // Se arma en cada pedido (con caché de 1 hora), no durante la compilación.
 export const dynamic = 'force-dynamic'
@@ -27,22 +28,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!url || !clave) return fijas
   try {
     const sb = createClient(url, clave, { auth: { persistSession: false } })
-    const { data } = await sb.from('establishments').select('slug, updated_at, city, province_id, type_code, claimed')
-      .eq('status', 'publicado').is('deleted_at', null).limit(5000)
+    const [{ data }, { data: provs }] = await Promise.all([
+      sb.from('establishments').select('slug, updated_at, city, province_id, type_code, claimed').eq('status', 'publicado').is('deleted_at', null).limit(5000),
+      sb.from('provinces').select('id, slug'),
+    ])
     const lista = (data ?? []) as Est[]
-    // Páginas de búsqueda por provincia, ciudad y tipo, solo si tienen algo para mostrar (y con la misma forma que su canónica)
+    const slugProv = new Map((provs ?? []).map((p) => [p.id as number, p.slug as string]))
+    // Páginas de destino con dirección legible. Van al mapa solo si tienen texto propio o algún alojamiento reclamado
+    // (las que solo muestran perfiles informativos se consideran contenido pobre y no se indexan).
     const busquedas = new Map<string, string>()
-    const nueva = (q: Record<string, string | number | null | undefined>, fecha: string) => {
-      const p = new URLSearchParams(Object.entries(q).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)]))
-      const ruta = `/alojamientos?${p}`
-      if ((busquedas.get(ruta) ?? '') < fecha) busquedas.set(ruta, fecha)
-    }
+    const nueva = (ruta: string, fecha: string) => { if ((busquedas.get(ruta) ?? '') < fecha) busquedas.set(ruta, fecha) }
     for (const e of lista) {
-      if (!e.province_id) continue
-      nueva({ provincia: e.province_id }, e.updated_at)
-      if (e.city) nueva({ provincia: e.province_id, ciudad: e.city }, e.updated_at)
-      if (e.type_code) nueva({ provincia: e.province_id, tipo: e.type_code }, e.updated_at)
-      if (e.city && e.type_code) nueva({ provincia: e.province_id, ciudad: e.city, tipo: e.type_code }, e.updated_at)
+      const prov = e.province_id ? slugProv.get(e.province_id) : undefined
+      if (!prov) continue
+      const ciudad = e.city ? slugCiudad(e.city) : undefined
+      if (e.claimed || textoDestino(prov)) nueva(rutaDestino(prov), e.updated_at)
+      if (ciudad && (e.claimed || textoDestino(prov, ciudad))) nueva(rutaDestino(prov, e.city), e.updated_at)
+      if (e.claimed && e.type_code) {
+        nueva(`${rutaDestino(prov)}?tipo=${e.type_code}`, e.updated_at)
+        if (ciudad) nueva(`${rutaDestino(prov, e.city)}?tipo=${e.type_code}`, e.updated_at)
+      }
+    }
+    // Destinos con texto propio aunque todavía no tengan alojamientos
+    for (const clave of Object.keys(TEXTOS_DESTINO)) {
+      const [prov, ciudad] = clave.split('/')
+      nueva(`/alojamientos/${prov}${ciudad ? `/${ciudad}` : ''}`, hoy)
     }
     return [
       ...fijas,

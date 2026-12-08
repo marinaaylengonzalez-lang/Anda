@@ -3,6 +3,7 @@ import Link from 'next/link'
 import Logo from '@/components/Logo'
 import NavPanel from '@/components/NavPanel'
 import BarraMovil from '@/components/BarraMovil'
+import AsistentePanel from '@/components/AsistentePanel'
 import Formulario from '@/components/Formulario'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -104,7 +105,6 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
     ] },
     { titulo: 'Mi alojamiento', items: [
       { href: '/business/alojamiento', texto: 'Datos y servicios' },
-      { href: '/business/crear-con-ia', texto: 'Completar hablando con IA' },
       { href: '/business/habitaciones', texto: 'Habitaciones', candado: desde('reservas') },
       { href: '/business/fotos', texto: 'Fotos', candado: desde('fotos') },
       { href: '/business/videos', texto: 'Videos tipo reel', candado: desde('videos') },
@@ -151,6 +151,7 @@ export default async function LayoutNegocio({ children }: { children: React.Reac
         <span>{est.name}</span>
       </header>
       <main id="contenido" tabIndex={-1} className="contenido">{prueba}{children}</main>
+      {(rol === 'owner' || rol === 'admin') && <AsistentePanel pt={pt} />}
       <BarraMovil pendientes={pendientes ?? 0} soloLimpieza={rol === 'limpieza'} inicio={rol === 'recepcion' ? ['/business/recepcion', 'Recepción'] : ['/business', 'Hoy']}>{menu}{pie}</BarraMovil>
     </div>
   )

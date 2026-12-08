@@ -7,6 +7,7 @@ import Pie from '@/components/Pie'
 import Escenas from '@/components/Escenas'
 import Buscador from '@/components/Buscador'
 import BuscarIA from '@/components/BuscarIA'
+import { rutaDestino } from '@/lib/destinos'
 import TarjetaAlojamiento, { type Resultado } from '@/components/TarjetaAlojamiento'
 import { Cabana } from '@/components/Dibujos'
 import { supabaseServidor } from '@/lib/supabase'
@@ -54,10 +55,9 @@ export default async function Inicio() {
     sb.rpc('buscar_alojamientos', { p_limite: 8 }).then((r) => conMoneda(sb, (r.data ?? []) as Resultado[])),
     getCambio(sb),
   ])
-  const idProv = (nombre: string) => provincias.find((p) => p.name === nombre)?.id
   // El argentino ve una playa de Brasil (la página no es solo de Argentina); el brasileño, las Cataratas del lado argentino
   const portada = l === 'es' ? 'rio' : 'iguazu'
-  const enlaceDestino = (d: { p: string; c?: string }) => `/alojamientos?${new URLSearchParams({ ...(idProv(d.p) ? { provincia: String(idProv(d.p)) } : {}), ...(d.c ? { ciudad: d.c } : {}) })}`
+  const enlaceDestino = (d: { p: string; c?: string }) => { const pr = provincias.find((x) => x.name === d.p); return pr ? rutaDestino(pr.slug, d.c) : `/alojamientos${d.c ? `?ciudad=${encodeURIComponent(d.c)}` : ''}` }
 
   const datos = {
     '@context': 'https://schema.org',
