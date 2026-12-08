@@ -518,7 +518,9 @@ html:not(.pt-listo) .pt-panel { opacity: 0; animation: pt-mostrar 0s .8s forward
 .portada-texto .portada-pre { font-size: 16px; font-weight: 600; color: #BFE3F7 }
 .portada .buscador { max-width: 1240px; width: 100%; margin: 0 auto }
 .destinos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 210px; gap: 16px }
+.destinos { grid-auto-flow: dense }
 .destinos li:first-child { grid-row: span 2 }
+.destinos li.ancho2 { grid-column: span 2 }
 .destino { position: relative; display: block; height: 100%; border-radius: 18px; overflow: hidden; color: #FFFFFF; text-decoration: none }
 .destino img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease }
 .destino:hover img, .destino:focus-visible img { transform: scale(1.04) }
@@ -530,3 +532,6 @@ html:not(.pt-listo) .pt-panel { opacity: 0; animation: pt-mostrar 0s .8s forward
 .cta-foto p { margin: 0 }
 @media (max-width: 900px) { .destinos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 180px } .cta-foto { grid-template-columns: minmax(0, 1fr) } .cta-foto img { max-height: 280px } }
 @media (prefers-reduced-motion: reduce) { .destino img { transition: none } }
+.mas-destinos { display: grid; gap: 10px }
+.mas-destinos h3 { margin: 8px 0 0; font-size: 17px }
+.mas-destinos ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none }

@@ -40,7 +40,7 @@ export async function GET() {
 ## Para alojamientos
 - Publicar un alojamiento y ver los planes: ${SITIO}/publicar-alojamiento
 - Sin comisión por reserva en ningún plan. Herramientas incluidas según el plan: reservas online, calendario, sincronización de calendario con Booking y Airbnb (iCal), tarifas y promociones, estadísticas, ficha de huéspedes y app para el celular.
-${planes ? `\n### Planes\n${planes}\n` : ''}${alojamientos ? `\n## Alojamientos destacados\n${alojamientos}\n` : ''}
+${planes ? `\n### Planes\n${planes}\n- Todo alojamiento nuevo arranca con 30 días gratis del plan Reservá (reservas online y gestor de reservas). Después sigue en el plan gratis sin perder nada.\n` : ''}${alojamientos ? `\n## Alojamientos destacados\n${alojamientos}\n` : ''}
 ## Más información
 - Mapa del sitio: ${SITIO}/sitemap.xml
 `

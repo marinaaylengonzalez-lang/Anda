@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: { default: 'RentalMundo · Alojamientos en Argentina y Brasil, sin comisiones', template: '%s · RentalMundo' },
   description: 'Reservá directo con el alojamiento. RentalMundo no cobra comisión por reserva: hoteles, cabañas y departamentos de todo el país.',
   applicationName: 'RentalMundo',
-  openGraph: { type: 'website', locale: 'es_AR', siteName: 'RentalMundo', images: [{ url: '/og-rentalmundo.jpg', width: 1200, height: 630, alt: 'RentalMundo · Viajes, estadías y experiencias' }] },
+  openGraph: { type: 'website', locale: 'es_AR', siteName: 'RentalMundo', images: [{ url: '/og-rentalmundo-es.jpg', width: 1200, height: 630, alt: 'RentalMundo · Viajes, estadías y experiencias' }] },
   twitter: { card: 'summary_large_image' },
   formatDetection: { telephone: false },
 }

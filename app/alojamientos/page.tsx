@@ -44,7 +44,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const variante = ['entrada', 'salida', 'huespedes', 'vista', 'pagina'].some((k) => uno(sp[k]))
   return {
     title: titulo, description: descripcion, alternates: alternos(ruta, l),
-    openGraph: { title: `${titulo} · ${MARCA}`, description: descripcion, locale: LOCALE[l], siteName: MARCA, images: [OG_IMAGEN] },
+    openGraph: { title: `${titulo} · ${MARCA}`, description: descripcion, url: ruta, type: 'website', locale: LOCALE[l], siteName: MARCA, images: [OG_IMAGEN] },
     robots: variante ? { index: false, follow: true } : undefined,
   }
 }

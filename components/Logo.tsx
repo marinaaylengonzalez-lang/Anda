@@ -4,7 +4,7 @@ import Link from 'next/link'
 export default function Logo({ href = '/', negativo = false }: { href?: string; negativo?: boolean }) {
   return (
     <Link className="logo" href={href} aria-label="RentalMundo, ir al inicio">
-      <img src={negativo ? '/logo-negativo.png' : '/logo.png'} alt="RentalMundo" width={900} height={221} />
+      <img src={negativo ? '/logo-negativo.png' : '/logo.png'} alt="RentalMundo" width={600} height={147} />
     </Link>
   )
 }

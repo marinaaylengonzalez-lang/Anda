@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: 'Publicá tu alojamiento sin comisiones',
   description: 'Sumá tu hotel, cabaña o departamento a RentalMundo. Plan mensual fijo, cero comisiones por reserva. Empezás gratis.',
   alternates: { canonical: '/publicar-alojamiento' },
-  openGraph: { title: 'Publicá tu alojamiento sin comisiones · RentalMundo', siteName: MARCA, locale: 'es_AR', images: [OG_IMAGEN] },
+  openGraph: { title: 'Publicá tu alojamiento sin comisiones · RentalMundo', description: 'Sumá tu hotel, cabaña o departamento a RentalMundo. Plan mensual fijo, cero comisiones por reserva. Empezás gratis.', url: '/publicar-alojamiento', type: 'website', siteName: MARCA, locale: 'es_AR', images: [OG_IMAGEN] },
 }
 
 const HERRAMIENTAS = [

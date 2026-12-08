@@ -70,7 +70,8 @@ async function cargar(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const [r, { l, t }] = await Promise.all([cargar(slug), textos()])
-  if (!r?.ficha) return { title: t({ es: 'Alojamiento no encontrado', en: 'Place not found', pt: 'Hospedagem não encontrada' }), robots: { index: false } }
+  // Sin ficha: 404 real desde acá, antes de que la página empiece a enviarse
+  if (!r?.ficha) notFound()
   const f = r.ficha
   const { ars, moneda } = r
   const paisNombre = r.pais === 'BR' ? 'Brasil' : 'Argentina'
